@@ -891,6 +891,61 @@ class AppStateManager {
         this.commits = JSON.parse(JSON.stringify(DEFAULT_COMMITS));
         this.pullRequests = JSON.parse(JSON.stringify(DEFAULT_PULL_REQUESTS));
 
+        // Ensure sprints list contains all 6 default sprints for PRJ-01 and PRJ-02
+        if (!this.sprints || this.sprints.length === 0) {
+            this.sprints = JSON.parse(JSON.stringify(DEFAULT_SPRINTS));
+        } else {
+            DEFAULT_SPRINTS.forEach(dsp => {
+                if (!this.sprints.some(sp => sp.id === dsp.id)) {
+                    this.sprints.push(JSON.parse(JSON.stringify(dsp)));
+                }
+            });
+        }
+
+        // Ensure complete multi-sprint sample tasks for PRJ-01 and PRJ-02 across all user sessions
+        const masterSprintTasks = [
+            // PRJ-01: Sprint 1 (Completed - 100% DONE)
+            { id: "TASK-PRJ01-S1-01", issueKey: "TF-100", issueType: "STORY", epicKey: "TF-100", sprintId: "SPR-01", storyPoints: 5, reporter: "Nguyễn Minh Anh", title: "Khởi tạo kiến trúc hệ thống & Thiết lập CSDL MySQL", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "Ứng dụng Kết nối Trường", projectId: "PRJ-01", dueDate: "2026-10-10", priority: "high", status: "DONE", assignedTo: "Nguyễn Minh Anh", description: "Thiết lập cấu trúc thư mục, khởi tạo Hibernate DAO và cấu hình JPA." },
+            { id: "TASK-PRJ01-S1-02", issueKey: "TF-106", issueType: "TASK", epicKey: "TF-100", sprintId: "SPR-01", storyPoints: 3, reporter: "Lê Thu Hà", title: "Đặc tả Use Case & Thiết kế Mockup Figma màn hình chính", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "Ứng dụng Kết nối Trường", projectId: "PRJ-01", dueDate: "2026-10-12", priority: "medium", status: "DONE", assignedTo: "Lê Thu Hà", description: "Vẽ wireframe và thiết kế layout responsive trên Figma." },
+            { id: "TASK-PRJ01-S1-03", issueKey: "TF-110", issueType: "TASK", epicKey: "TF-100", sprintId: "SPR-01", storyPoints: 5, reporter: "Trần Minh Huy", title: "Cấu hình Spring Boot 3 & Tích hợp Camunda BPMN Engine", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "Ứng dụng Kết nối Trường", projectId: "PRJ-01", dueDate: "2026-10-14", priority: "urgent", status: "DONE", assignedTo: "Thái Hoàng Nguyễn", description: "Cài đặt Camunda starter, nạp sơ đồ BPMN task_approval_process.bpmn." },
+
+            // PRJ-01: Sprint 2 (Active - TODO, DOING, REVIEW)
+            { id: "TASK-01", issueKey: "TF-101", issueType: "TASK", epicKey: "TF-100", sprintId: "SPR-02", storyPoints: 5, reporter: "Nguyễn Minh Anh", title: "Nộp bản phân tích đặc tả yêu cầu phần mềm (SRS)", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "Ứng dụng Kết nối Trường", projectId: "PRJ-01", dueDate: "2026-10-09", priority: "urgent", status: "overdue", assignedTo: "Nguyễn Minh Anh", description: "Hoàn thiện và gửi bản phân tích đặc tả yêu cầu người dùng (SRS) lên cổng học tập." },
+            { id: "TASK-02", issueKey: "TF-102", issueType: "STORY", epicKey: "TF-100", sprintId: "SPR-02", storyPoints: 3, reporter: "Lê Thu Hà", title: "Hoàn thiện bộ câu hỏi khảo sát người dùng", courseName: "DES210 · Thiết kế tương tác", projectName: "Ứng dụng Kết nối Trường", projectId: "PRJ-01", dueDate: "2026-10-12", priority: "medium", status: "review", assignedTo: "Lê Thu Hà", description: "Phỏng vấn 15 sinh viên và 3 giảng viên để thu thập insight giao diện." },
+            { id: "TASK-03", issueKey: "TF-103", issueType: "TASK", epicKey: "TF-100", sprintId: "SPR-02", storyPoints: 3, reporter: "Trần Minh Huy", title: "Viết báo cáo tiến độ giai đoạn 1 (Midterm Report)", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "Ứng dụng Kết nối Trường", projectId: "PRJ-01", dueDate: "2026-10-14", priority: "high", status: "todo", assignedTo: "Trần Minh Huy", description: "Tổng hợp kết quả Sprint 1 và kế hoạch giải phóng mã nguồn." },
+            { id: "TASK-04", issueKey: "TF-104", issueType: "STORY", epicKey: "TF-100", sprintId: "SPR-02", storyPoints: 5, reporter: "Thái Hoàng Nguyễn", title: "Kiểm thử giao diện đăng nhập và phân quyền JWT", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "Ứng dụng Kết nối Trường", projectId: "PRJ-01", dueDate: "2026-10-15", priority: "high", status: "in_progress", assignedTo: "Thái Hoàng Nguyễn", description: "Viết Unit Test cho AuthController và kiểm tra hạn ngạch Token." },
+
+            // PRJ-01: Sprint 3 (Future - All TODO)
+            { id: "TASK-PRJ01-S3-01", issueKey: "TF-105", issueType: "STORY", epicKey: "TF-100", sprintId: "SPR-03", storyPoints: 3, reporter: "Phạm Quang", title: "Hệ thống thông báo đẩy & Email xác nhận đăng ký", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "Ứng dụng Kết nối Trường", projectId: "PRJ-01", dueDate: "2026-11-15", priority: "medium", status: "todo", assignedTo: "Phạm Quang", description: "Cấu hình JavaMailSender gửi email tự động khi có thông báo." },
+            { id: "TASK-PRJ01-S3-02", issueKey: "TF-111", issueType: "TASK", epicKey: "TF-100", sprintId: "SPR-03", storyPoints: 5, reporter: "Nguyễn Minh Anh", title: "Tối ưu hóa Lighthouse Core Web Vitals trên Mobile", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "Ứng dụng Kết nối Trường", projectId: "PRJ-01", dueDate: "2026-11-18", priority: "high", status: "todo", assignedTo: "Thái Hoàng Nguyễn", description: "Nén tài nguyên tĩnh và cải thiện điểm hiệu năng trên di động." },
+            { id: "TASK-PRJ01-S3-03", issueKey: "TF-112", issueType: "TASK", epicKey: "TF-100", sprintId: "SPR-03", storyPoints: 5, reporter: "Lê Thu Hà", title: "Tích hợp cổng thanh toán VNPay Sandbox thực tế", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "Ứng dụng Kết nối Trường", projectId: "PRJ-01", dueDate: "2026-11-20", priority: "medium", status: "todo", assignedTo: "Lê Thu Hà", description: "Xử lý IPN webhook và kiểm tra bảo mật checksum SHA-512." },
+
+            // PRJ-02: Sprint 1 (Completed - 100% DONE)
+            { id: "TASK-PRJ02-S1-01", issueKey: "CS-201", issueType: "STORY", sprintId: "SPR-04", storyPoints: 5, reporter: "Trần Minh Huy", title: "Khảo sát đặc tả yêu cầu phân hệ thời khóa biểu", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "API quản lý lịch học", projectId: "PRJ-02", dueDate: "2026-10-10", priority: "high", status: "DONE", assignedTo: "Trần Minh Huy", description: "Phỏng vấn phòng đào tạo và xây dựng biểu mẫu đăng ký lịch học." },
+            { id: "TASK-PRJ02-S1-02", issueKey: "CS-202", issueType: "TASK", sprintId: "SPR-04", storyPoints: 5, reporter: "Nguyễn Minh Anh", title: "Thiết kế CSDL lịch giảng dạy & phòng máy thực hành", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "API quản lý lịch học", projectId: "PRJ-02", dueDate: "2026-10-14", priority: "medium", status: "DONE", assignedTo: "Thái Hoàng Nguyễn", description: "Tạo bảng cơ sở dữ liệu và các ràng buộc toàn vẹn khóa ngoại." },
+
+            // PRJ-02: Sprint 2 (Active - IN_PROGRESS, REVIEW, TODO)
+            { id: "TASK-PRJ02-S2-01", issueKey: "CS-203", issueType: "STORY", sprintId: "SPR-05", storyPoints: 5, reporter: "Trần Minh Huy", title: "Xây dựng REST API đăng ký lịch học tín chỉ", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "API quản lý lịch học", projectId: "PRJ-02", dueDate: "2026-10-25", priority: "urgent", status: "in_progress", assignedTo: "Trần Minh Huy", description: "Xây dựng các endpoint GET, POST xử lý đăng ký môn học trực tuyến." },
+            { id: "TASK-PRJ02-S2-02", issueKey: "CS-204", issueType: "TASK", sprintId: "SPR-05", storyPoints: 8, reporter: "Lê Thu Hà", title: "Xử lý thuật toán giải quyết xung đột phòng học qua Camunda", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "API quản lý lịch học", projectId: "PRJ-02", dueDate: "2026-10-28", priority: "high", status: "review", assignedTo: "Thái Hoàng Nguyễn", description: "Kiểm tra trùng phòng và gửi duyệt quy trình xếp lịch tự động." },
+            { id: "TASK-PRJ02-S2-03", issueKey: "CS-206", issueType: "BUG", sprintId: "SPR-05", storyPoints: 3, reporter: "Phạm Quang", title: "Sửa lỗi tràn bộ nhớ khi tải danh sách 500 sinh viên", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "API quản lý lịch học", projectId: "PRJ-02", dueDate: "2026-10-30", priority: "medium", status: "todo", assignedTo: "Phạm Quang", description: "Phân trang dữ liệu Pageable để giảm tải bộ nhớ heap JVM." },
+
+            // PRJ-02: Sprint 3 (Future)
+            { id: "TASK-PRJ02-S3-01", issueKey: "CS-205", issueType: "STORY", sprintId: "SPR-06", storyPoints: 5, reporter: "Nguyễn Minh Anh", title: "Giao diện Web Client sinh viên tra cứu lịch thi", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "API quản lý lịch học", projectId: "PRJ-02", dueDate: "2026-11-20", priority: "medium", status: "todo", assignedTo: "Lê Thu Hà", description: "Xây dựng trang xem lịch thi cá nhân và xuất file iCal/Google Calendar." }
+        ];
+
+        masterSprintTasks.forEach(mst => {
+            const idx = this.tasks.findIndex(t => t.id === mst.id || t.issueKey === mst.issueKey);
+            if (idx === -1) {
+                this.tasks.push(mst);
+            } else {
+                this.tasks[idx].sprintId = mst.sprintId;
+                this.tasks[idx].projectId = mst.projectId;
+                if (!this.tasks[idx].storyPoints) this.tasks[idx].storyPoints = mst.storyPoints;
+                if (!this.tasks[idx].status) this.tasks[idx].status = mst.status;
+                if (!this.tasks[idx].courseName) this.tasks[idx].courseName = mst.courseName;
+            }
+        });
+
         // Ensure all tasks have issueKey and Jira fields
         this.tasks.forEach((t, idx) => {
             if (!t.issueKey) t.issueKey = `TF-${101 + idx}`;
@@ -1605,6 +1660,7 @@ function navigateTo(tabName, param = null, options = null) {
 // ==========================================================================
 function handleProjectContextChange(projectId) {
     window.appState.selectedProjectId = projectId;
+    window.appState.selectedSprintId = null;
     const select = document.getElementById('global-project-context-select');
     if (select) select.value = projectId;
 
@@ -1643,8 +1699,8 @@ function renderDashboard() {
     const filteredTasks = currentProjId ? s.tasks.filter(t => t.projectId === currentProjId) : s.tasks;
     const filteredSprints = currentProjId ? s.sprints.filter(sp => sp.projectId === currentProjId) : s.sprints;
 
-    // 1. Active Sprint calculation
-    const activeSprint = filteredSprints.find(sp => sp.status === 'ACTIVE') || s.sprints.find(sp => sp.status === 'ACTIVE') || s.sprints[0];
+    // 1. Active Sprint calculation (Strictly scoped by selected project)
+    const activeSprint = filteredSprints.find(sp => sp.status === 'ACTIVE') || (currentProjId ? (filteredSprints[0] || null) : (s.sprints.find(sp => sp.status === 'ACTIVE') || s.sprints[0] || null));
     const sprintTasks = activeSprint ? s.tasks.filter(t => t.sprintId === activeSprint.id) : [];
     
     const sprintTotalSP = sprintTasks.reduce((sum, t) => sum + (parseInt(t.storyPoints) || 0), 0);
@@ -4812,12 +4868,51 @@ function completeActiveSprint(sprintId) {
 // ==========================================================================
 // 10.3 SCRUM BOARD (ACTIVE SPRINT INTERFACE)
 // ==========================================================================
+
+function onScrumBoardSprintChange(sprintId) {
+    if (window.appState) {
+        window.appState.selectedSprintId = sprintId;
+        renderScrumBoard();
+        const sp = (window.appState.sprints || []).find(s => s.id === sprintId);
+        if (sp) {
+            showToast(`Đã chuyển sang xem ${cleanSprintName(sp.name)} (${sp.status})`, 'info');
+        }
+    }
+}
+window.onScrumBoardSprintChange = onScrumBoardSprintChange;
+
 function renderScrumBoard() {
     const s = window.appState;
     const currentProjId = s.selectedProjectId;
     const filteredSprints = currentProjId ? s.sprints.filter(sp => sp.projectId === currentProjId) : s.sprints;
-    // Strict scoping: DO NOT fallback to other project's sprints when currentProjId is specified!
-    const activeSprint = filteredSprints.find(sp => sp.status === 'ACTIVE') || (currentProjId ? (filteredSprints[0] || null) : (s.sprints.find(sp => sp.status === 'ACTIVE') || s.sprints[0] || null));
+
+    // Support selecting any Sprint in current project via dropdown
+    let activeSprint = null;
+    if (s.selectedSprintId) {
+        activeSprint = filteredSprints.find(sp => sp.id === s.selectedSprintId);
+    }
+    if (!activeSprint) {
+        activeSprint = filteredSprints.find(sp => sp.status === 'ACTIVE') || (currentProjId ? (filteredSprints[0] || null) : (s.sprints.find(sp => sp.status === 'ACTIVE') || s.sprints[0] || null));
+        if (activeSprint) s.selectedSprintId = activeSprint.id;
+    }
+
+    // Populate the Sprint Selector dropdown
+    const sprintSelect = document.getElementById('scrum-board-sprint-select');
+    if (sprintSelect) {
+        if (filteredSprints && filteredSprints.length > 0) {
+            sprintSelect.style.display = 'inline-block';
+            let optsHtml = '';
+            filteredSprints.forEach(sp => {
+                const isSelected = activeSprint && sp.id === activeSprint.id ? 'selected' : '';
+                const stText = sp.status === 'ACTIVE' ? 'Đang diễn ra' : (sp.status === 'COMPLETED' ? 'Đã hoàn thành' : 'Kế hoạch');
+                optsHtml += `<option value="${sp.id}" ${isSelected}>${cleanSprintName(sp.name)} (${stText})</option>`;
+            });
+            sprintSelect.innerHTML = optsHtml;
+            if (activeSprint) sprintSelect.value = activeSprint.id;
+        } else {
+            sprintSelect.style.display = 'none';
+        }
+    }
 
     const badgeEl = document.getElementById('scrum-board-sprint-badge');
     const goalEl = document.getElementById('scrum-board-sprint-goal');
@@ -10244,6 +10339,7 @@ window.toggleSidebarCollapse = toggleSidebarCollapse;
 function handleQuickSwitchProject(projectId) {
     if (window.appState) {
         window.appState.selectedProjectId = projectId;
+    window.appState.selectedSprintId = null;
         window.appState.save();
         if (typeof populateProjectSelectOptions === 'function') populateProjectSelectOptions();
         if (typeof updateProjectRoleUI === 'function') updateProjectRoleUI();

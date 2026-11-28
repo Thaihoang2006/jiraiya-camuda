@@ -897,8 +897,9 @@
                 <section id="view-scrum-board" class="view-section" style="display: none;">
                     <div class="page-header" style="margin-bottom: 14px;">
                         <div>
-                            <div style="display: flex; align-items: center; gap: 10px;">
+                            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                                 <h1 style="margin: 0;">Bảng Sprint</h1>
+                                <select id="scrum-board-sprint-select" onchange="onScrumBoardSprintChange(this.value)" style="padding: 5px 12px; border-radius: 6px; border: 1.5px solid #CBD5E1; background: #FFFFFF; font-size: 13px; font-weight: 600; color: #1E293B; cursor: pointer; outline: none; box-shadow: 0 1px 2px rgba(0,0,0,0.05);"></select>
                                 <span class="badge" id="scrum-board-sprint-badge" style="font-size: 12px; font-weight: 700; background: #FEF3C7; color: #B45309; border: 1px solid #FCD34D;">Sprint 2 (ACTIVE)</span>
                             </div>
                             <p style="color: var(--text-muted); font-size: 13px; margin-top: 4px;" id="scrum-board-sprint-goal">
