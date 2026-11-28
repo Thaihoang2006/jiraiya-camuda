@@ -137,4 +137,4 @@ Mặc dù hiện tại dự án được hoàn thiện làm **Đồ án Môn h�
 ---
 
 ## 📄 7. BẢN QUYỀN & GIẤY PHÉP
-Dự án được xây dựng phục vụ mục đích học tập và nghiên cứu môn học. Bản quyền thuộc về sinh viên thực hiện và Bộ môn Công nghệ Phần mềm.
+Dự án được xây dựng phục vụ mục đích học tập và nghiên cứu môn học. Bản quyền thuộc về sinh viên thực hiện và thầy Nguyễn Văn Tình-Giảng viên hướng dẫn.
