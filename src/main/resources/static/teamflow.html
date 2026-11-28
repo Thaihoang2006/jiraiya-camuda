@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="blue">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TeamFlow - Học tập cùng nhau, tiến độ rõ ràng</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- TeamFlow Design System -->
+    <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+
+    <!-- ====================================================================
+         1. AUTHENTICATION & LOGIN SCREEN (Split Layout from team.fig)
+         ==================================================================== -->
+    <div id="auth-screen" class="auth-wrapper" style="display: none;">
+        <!-- Left Banner -->
+        <div class="auth-banner">
+            <div class="auth-banner-header">
+                <div class="brand-logo-icon">TF</div>
+                <h3 style="color: #FFFFFF; font-weight: 700;">TeamFlow</h3>
+            </div>
+            <div class="auth-banner-content">
+                <p style="font-size: 12px; font-weight: 700; letter-spacing: 0.1em; color: rgba(255,255,255,0.7); text-transform: uppercase;" data-i18n="brand_tagline">HỌC TẬP CÙNG NHAU, TIẾN ĐỘ RÕ RÀNG</p>
+                <h2 data-i18n="brand_name">TeamFlow</h2>
+                <p data-i18n="brand_desc">Quản lý môn học, dự án nhóm và hạn nộp tại một nơi. Dành thời gian cho những việc quan trọng.</p>
+                
+                <ul class="feature-checklist">
+                    <li class="feature-item">
+                        <div class="feature-item-icon">📚</div>
+                        <div class="feature-item-text">
+                            <h4 data-i18n="benefit_1_title">Mọi môn học trong một nơi</h4>
+                            <p data-i18n="benefit_1_desc">Sắp xếp dự án và tài liệu thật gọn gàng.</p>
+                        </div>
+                    </li>
+                    <li class="feature-item">
+                        <div class="feature-item-icon">👥</div>
+                        <div class="feature-item-text">
+                            <h4 data-i18n="benefit_2_title">Cả nhóm cùng tiến</h4>
+                            <p data-i18n="benefit_2_desc">Phân công rõ ràng, nhiệm vụ minh bạch, phối hợp dễ dàng.</p>
+                        </div>
+                    </li>
+                    <li class="feature-item">
+                        <div class="feature-item-icon">⏳</div>
+                        <div class="feature-item-text">
+                            <h4 data-i18n="benefit_3_title">Chủ động với hạn nộp</h4>
+                            <p data-i18n="benefit_3_desc">Biết việc gì sắp đến và tập trung đúng ưu tiên.</p>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+            <div style="font-size: 12px; color: rgba(255,255,255,0.6);">
+                © 2026 TeamFlow Education. All rights reserved.
+            </div>
+        </div>
+
+        <!-- Right Form -->
+        <div class="auth-form-side">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                <span style="font-size: 13px; color: var(--text-muted);" data-i18n="login_prompt_register">Bạn chưa có tài khoản?</span>
+                <button type="button" class="btn btn-sm btn-subtle" data-i18n="login_btn_register" onclick="openModal('modal-register')">Tạo tài khoản</button>
+            </div>
+
+            <form onsubmit="handleLoginSubmit(event)" style="flex: 1; display: flex; flex-direction: column; justify-content: center;">
+                <div class="auth-form-header">
+                    <h2 data-i18n="login_title">Chào mừng bạn trở lại</h2>
+                    <p data-i18n="login_desc">Bắt đầu dự án tiếp theo cùng nhóm của bạn.</p>
+                </div>
+
+                <!-- Role Selection -->
+                <div style="margin: 20px 0 16px;">
+                    <label style="font-size: 12.5px; font-weight: 600;" data-i18n="login_role_title">Bạn tham gia với vai trò:</label>
+                    <div class="role-cards-grid">
+                        <div class="role-card selected" data-role="student" onclick="selectRole('student')">
+                            <input type="radio" name="role" class="role-radio" checked>
+                            <div class="role-details">
+                                <h4 data-i18n="role_student">Sinh viên</h4>
+                                <p data-i18n="role_student_desc">Quản lý môn học và cộng tác cùng nhóm.</p>
+                            </div>
+                        </div>
+                        <div class="role-card" data-role="teacher" onclick="selectRole('teacher')">
+                            <input type="radio" name="role" class="role-radio">
+                            <div class="role-details">
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <h4 data-i18n="role_teacher">Giảng viên</h4>
+                                    <span class="badge badge-purple" style="font-size: 10px;" data-i18n="status_coming_soon">Sắp ra mắt</span>
+                                </div>
+                                <p data-i18n="role_teacher_desc">Hỗ trợ sinh viên và theo dõi dự án.</p>
+                            </div>
+                        </div>
+                        <div class="role-card" data-role="guest" onclick="selectRole('guest')">
+                            <input type="radio" name="role" class="role-radio">
+                            <div class="role-details">
+                                <h4 data-i18n="role_guest">Cá nhân / Doanh nghiệp</h4>
+                                <p data-i18n="role_guest_desc">Quản lý công việc cá nhân và chuyên môn.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Inputs -->
+                <div style="display: flex; flex-direction: column; gap: 14px;">
+                    <div>
+                        <label data-i18n="email_label">Email sinh viên / tài khoản</label>
+                        <input type="email" id="auth-email" value="minhanh@sv.edu.vn" required data-i18n-placeholder="email_placeholder" placeholder="tenban@daihoc.edu.vn">
+                    </div>
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <label data-i18n="password_label">Mật khẩu</label>
+                            <a href="#" style="font-size: 12px; color: var(--color-royal); text-decoration: none;" data-i18n="forgot_password">Quên mật khẩu?</a>
+                        </div>
+                        <input type="password" id="auth-password" value="123456" required data-i18n-placeholder="password_placeholder" placeholder="Nhập mật khẩu của bạn">
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+                        <input type="checkbox" id="remember-me" checked>
+                        <label for="remember-me" style="margin: 0; font-size: 13px; font-weight: 500; cursor: pointer;" data-i18n="remember_me">Ghi nhớ đăng nhập</label>
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-submit-login" class="btn btn-primary" style="width: 100%; margin-top: 22px; padding: 11px;" data-i18n="btn_login_student">
+                    Đăng nhập với vai trò Sinh viên
+                </button>
+
+                <p style="font-size: 12px; color: var(--text-muted); text-align: center; margin-top: 14px;" data-i18n="security_note">
+                    🔒 Không gian làm việc của bạn luôn được bảo mật an toàn.
+                </p>
+            </form>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 20px; border-top: 1px solid var(--border-color);">
+                <div class="lang-toggle">
+                    <button class="lang-btn active" data-lang="vi" onclick="window.i18n.setLanguage('vi')">VI</button>
+                    <button class="lang-btn" data-lang="en" onclick="window.i18n.setLanguage('en')">EN</button>
+                </div>
+                <div class="theme-popover-container" id="auth-theme-popover-container">
+                    <button class="btn-theme-trigger" type="button" style="background: var(--bg-page); border-color: var(--border-color); color: var(--text-body);" aria-haspopup="dialog" aria-expanded="false" data-i18n-title="btn_theme_tooltip" title="Đổi giao diện" onclick="toggleThemePopover(event, 'auth-theme-popover-container')">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/>
+                            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
+                            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>
+                            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+                            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.563-2.512 5.563-5.563C22 6.5 17.5 2 12 2z"/>
+                        </svg>
+                    </button>
+
+                    <!-- Popover Menu -->
+                    <div class="theme-popover-menu" id="auth-theme-popover-menu" style="right: 0; left: auto;" role="dialog" aria-label="Giao diện" aria-modal="false">
+                        <div class="theme-popover-header">
+                            <h4 class="theme-popover-title">
+                                <span>🎨</span>
+                                <span data-i18n="theme_dropdown_title">Giao diện</span>
+                            </h4>
+                            <p class="theme-popover-subtitle" data-i18n="theme_dropdown_subtitle">Chọn bảng màu phù hợp với bạn</p>
+                        </div>
+
+                        <div class="theme-options-grid" role="radiogroup" aria-label="Danh sách giao diện">
+                            <!-- 1. Xanh dương – Midnight Velvet -->
+                            <button type="button" class="theme-option-card active" data-theme-value="blue" onclick="setTheme('blue')" role="radio" aria-checked="true">
+                                <div class="theme-card-top">
+                                    <span class="theme-name" data-i18n="theme_blue_name">Xanh dương – Midnight Velvet</span>
+                                    <span class="theme-check-icon" aria-hidden="true">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                    </span>
+                                </div>
+                                <div class="theme-swatches" aria-hidden="true">
+                                    <span class="swatch" style="background-color: #536DA8;" title="#536DA8"></span>
+                                    <span class="swatch" style="background-color: #253B73;" title="#253B73"></span>
+                                    <span class="swatch" style="background-color: #E8EAF7;" title="#E8EAF7"></span>
+                                </div>
+                            </button>
+
+                            <!-- 2. Xanh lá – Botanical Green -->
+                            <button type="button" class="theme-option-card" data-theme-value="botanical" onclick="setTheme('botanical')" role="radio" aria-checked="false">
+                                <div class="theme-card-top">
+                                    <span class="theme-name" data-i18n="theme_botanical_name">Xanh lá – Botanical Green</span>
+                                    <span class="theme-check-icon" aria-hidden="true">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                    </span>
+                                </div>
+                                <div class="theme-swatches" aria-hidden="true">
+                                    <span class="swatch" style="background-color: #2D6A4F;" title="#2D6A4F"></span>
+                                    <span class="swatch" style="background-color: #1B4332;" title="#1B4332"></span>
+                                    <span class="swatch" style="background-color: #E6F4EA;" title="#E6F4EA"></span>
+                                </div>
+                            </button>
+
+                            <!-- 3. Hồng – Pink -->
+                            <button type="button" class="theme-option-card" data-theme-value="pink" onclick="setTheme('pink')" role="radio" aria-checked="false">
+                                <div class="theme-card-top">
+                                    <span class="theme-name" data-i18n="theme_pink_name">Hồng – Pink</span>
+                                    <span class="theme-check-icon" aria-hidden="true">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                    </span>
+                                </div>
+                                <div class="theme-swatches" aria-hidden="true">
+                                    <span class="swatch" style="background-color: #BE185D;" title="#BE185D"></span>
+                                    <span class="swatch" style="background-color: #831843;" title="#831843"></span>
+                                    <span class="swatch" style="background-color: #FCE7F3;" title="#FCE7F3"></span>
+                                </div>
+                            </button>
+
+                            <!-- 4. Đỏ rượu – Cherry Wine -->
+                            <button type="button" class="theme-option-card" data-theme-value="cherry" onclick="setTheme('cherry')" role="radio" aria-checked="false">
+                                <div class="theme-card-top">
+                                    <span class="theme-name" data-i18n="theme_cherry_name">Đỏ rượu – Cherry Wine</span>
+                                    <span class="theme-check-icon" aria-hidden="true">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                    </span>
+                                </div>
+                                <div class="theme-swatches" aria-hidden="true">
+                                    <span class="swatch" style="background-color: #6D0808;" title="#6D0808"></span>
+                                    <span class="swatch" style="background-color: #2D0000;" title="#2D0000"></span>
+                                    <span class="swatch" style="background-color: #EEEAD7;" title="#EEEAD7"></span>
+                                </div>
+                            </button>
+
+                            <!-- 5. Tím lavender – Lavender Smoke -->
+                            <button type="button" class="theme-option-card" data-theme-value="lavender" onclick="setTheme('lavender')" role="radio" aria-checked="false">
+                                <div class="theme-card-top">
+                                    <span class="theme-name" data-i18n="theme_lavender_name">Tím lavender – Lavender Smoke</span>
+                                    <span class="theme-check-icon" aria-hidden="true">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                    </span>
+                                </div>
+                                <div class="theme-swatches" aria-hidden="true">
+                                    <span class="swatch" style="background-color: #9B7EBD;" title="#9B7EBD"></span>
+                                    <span class="swatch" style="background-color: #C7B5D8;" title="#C7B5D8"></span>
+                                    <span class="swatch" style="background-color: #F3EAF7;" title="#F3EAF7"></span>
+                                </div>
+                            </button>
+
+                            <!-- 6. Xanh ngọc – Emerald Green -->
+                            <button type="button" class="theme-option-card" data-theme-value="green" onclick="setTheme('green')" role="radio" aria-checked="false">
+                                <div class="theme-card-top">
+                                    <span class="theme-name" data-i18n="theme_green_name">Xanh ngọc – Emerald Green</span>
+                                    <span class="theme-check-icon" aria-hidden="true">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                    </span>
+                                </div>
+                                <div class="theme-swatches" aria-hidden="true">
+                                    <span class="swatch" style="background-color: #15803D;" title="#15803D"></span>
+                                    <span class="swatch" style="background-color: #14532D;" title="#14532D"></span>
+                                    <span class="swatch" style="background-color: #DCFCE7;" title="#DCFCE7"></span>
+                                </div>
+                            </button>
+
+                            <!-- 7. Đỏ Polo – Polo Burgundy -->
+                            <button type="button" class="theme-option-card" data-theme-value="polo" onclick="setTheme('polo')" role="radio" aria-checked="false">
+                                <div class="theme-card-top">
+                                    <span class="theme-name" data-i18n="theme_polo_name">Đỏ Polo – Polo Burgundy</span>
+                                    <span class="theme-check-icon" aria-hidden="true">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                    </span>
+                                </div>
+                                <div class="theme-swatches" aria-hidden="true">
+                                    <span class="swatch" style="background-color: #641E2A;" title="Chủ đạo: #641E2A"></span>
+                                    <span class="swatch" style="background-color: #C9B99A;" title="Phụ: #C9B99A"></span>
+                                    <span class="swatch" style="background-color: #18352B;" title="Nền/Điểm nhấn: #18352B"></span>
+                                </div>
+                            </button>
+
+                            <!-- 8. Trà xanh – Fresh Matcha -->
+                            <button type="button" class="theme-option-card" data-theme-value="matcha" onclick="setTheme('matcha')" role="radio" aria-checked="false">
+                                <div class="theme-card-top">
+                                    <span class="theme-name" data-i18n="theme_matcha_name">Trà xanh – Fresh Matcha</span>
+                                    <span class="theme-check-icon" aria-hidden="true">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                    </span>
+                                </div>
+                                <div class="theme-swatches" aria-hidden="true">
+                                    <span class="swatch" style="background-color: #7A9255;" title="Chủ đạo: #7A9255"></span>
+                                    <span class="swatch" style="background-color: #C99A62;" title="Phụ: #C99A62"></span>
+                                    <span class="swatch" style="background-color: #F3E5C8;" title="Nền sáng: #F3E5C8"></span>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ====================================================================
+         2. MAIN APPLICATION WORKSPACE
+         ==================================================================== -->
+    <div id="app-screen" class="app-container">
+
+        <!-- A. SIDEBAR -->
+        <aside class="app-sidebar">
+            <div class="sidebar-header">
+                <div class="brand-box">
+                    <div class="brand-logo-icon">TF</div>
+                    <div>
+                        <div class="brand-name">TeamFlow</div>
+                        <div class="workspace-label" data-i18n="workspace_label">KHÔNG GIAN HỌC TẬP</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <ul class="sidebar-nav">
+                <li class="nav-section-title" data-i18n="workspace_label">KHÔNG GIAN LÀM VIỆC</li>
+                <li class="nav-item active" data-tab="dashboard" onclick="navigateTo('dashboard')">
+                    <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg></span>
+                    <span data-i18n="nav_dashboard">Trang tổng quan</span>
+                </li>
+                <li class="nav-item" data-tab="courses" onclick="navigateTo('courses')">
+                    <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+                    <span data-i18n="nav_courses">Môn học & dự án</span>
+                </li>
+                <li class="nav-item" data-tab="tasks" onclick="navigateTo('tasks')">
+                    <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+                    <span data-i18n="nav_tasks">Nhiệm vụ của tôi</span>
+                    <span class="nav-badge" id="sidebar-tasks-count">12</span>
+                </li>
+                <li class="nav-item" data-tab="calendar" onclick="navigateTo('calendar')">
+                    <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+                    <span data-i18n="nav_calendar">Lịch học & lịch</span>
+                </li>
+                <li class="nav-item" data-tab="chat" onclick="navigateTo('chat')">
+                    <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+                    <span data-i18n="nav_chat">Trao đổi nhóm</span>
+                </li>
+
+                <li class="nav-section-title" style="margin-top: 14px;" data-i18n="nav_profile">CÁ NHÂN</li>
+                <li class="nav-item" data-tab="profile" onclick="navigateTo('profile')">
+                    <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                    <span data-i18n="nav_profile">Hồ sơ cá nhân</span>
+                </li>
+            </ul>
+
+            <!-- Help Card -->
+            <div style="padding: 10px 14px;">
+                <div class="card" style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.08); padding: 14px;">
+                    <div style="font-weight: 700; font-size: 13px; color: #FFFFFF;" data-i18n="nav_help_title">Cần hỗ trợ?</div>
+                    <p style="font-size: 11.5px; color: #94A3B8; margin: 4px 0 8px;" data-i18n="nav_help_desc">Mẹo giúp bạn quản lý học kỳ hiệu quả hơn.</p>
+                    <a href="#" style="font-size: 12px; color: #60A5FA; text-decoration: none; font-weight: 600;" data-i18n="nav_help_link">Xem trung tâm trợ giúp →</a>
+                </div>
+            </div>
+
+            <!-- Sidebar Footer (Settings & Single Theme popover button) -->
+            <div class="sidebar-footer">
+                <div class="theme-settings-row">
+                    <!-- Nút Cài đặt -->
+                    <button class="btn-settings-trigger" onclick="navigateTo('profile')" data-i18n-title="nav_settings">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        <span data-i18n="nav_settings">Cài đặt</span>
+                    </button>
+                    <!-- Nút Giao diện duy nhất (chỉ icon palette, có tooltip) -->
+                    <div class="theme-popover-container" id="theme-popover-container">
+                        <button class="btn-theme-trigger" id="theme-trigger-btn" type="button" aria-haspopup="dialog" aria-expanded="false" data-i18n-title="btn_theme_tooltip" title="Đổi giao diện" onclick="toggleThemePopover(event, 'theme-popover-container')">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/>
+                                <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
+                                <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>
+                                <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+                                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.563-2.512 5.563-5.563C22 6.5 17.5 2 12 2z"/>
+                            </svg>
+                        </button>
+
+                        <!-- Popover Menu (Tất cả theme trong 1 bảng duy nhất) -->
+                        <div class="theme-popover-menu" id="theme-popover-menu" role="dialog" aria-label="Giao diện" aria-modal="false">
+                            <div class="theme-popover-header">
+                                <h4 class="theme-popover-title">
+                                    <span>🎨</span>
+                                    <span data-i18n="theme_dropdown_title">Giao diện</span>
+                                </h4>
+                                <p class="theme-popover-subtitle" data-i18n="theme_dropdown_subtitle">Chọn bảng màu phù hợp với bạn</p>
+                            </div>
+
+                            <div class="theme-options-grid" role="radiogroup" aria-label="Danh sách giao diện">
+                                <!-- 1. Xanh dương – Midnight Velvet -->
+                                <button type="button" class="theme-option-card active" data-theme-value="blue" onclick="setTheme('blue')" role="radio" aria-checked="true">
+                                    <div class="theme-card-top">
+                                        <span class="theme-name" data-i18n="theme_blue_name">Xanh dương – Midnight Velvet</span>
+                                        <span class="theme-check-icon" aria-hidden="true">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                        </span>
+                                    </div>
+                                    <div class="theme-swatches" aria-hidden="true">
+                                        <span class="swatch" style="background-color: #536DA8;" title="#536DA8"></span>
+                                        <span class="swatch" style="background-color: #253B73;" title="#253B73"></span>
+                                        <span class="swatch" style="background-color: #E8EAF7;" title="#E8EAF7"></span>
+                                    </div>
+                                </button>
+
+                                <!-- 2. Xanh lá – Botanical Green -->
+                                <button type="button" class="theme-option-card" data-theme-value="botanical" onclick="setTheme('botanical')" role="radio" aria-checked="false">
+                                    <div class="theme-card-top">
+                                        <span class="theme-name" data-i18n="theme_botanical_name">Xanh lá – Botanical Green</span>
+                                        <span class="theme-check-icon" aria-hidden="true">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                        </span>
+                                    </div>
+                                    <div class="theme-swatches" aria-hidden="true">
+                                        <span class="swatch" style="background-color: #2D6A4F;" title="#2D6A4F"></span>
+                                        <span class="swatch" style="background-color: #1B4332;" title="#1B4332"></span>
+                                        <span class="swatch" style="background-color: #E6F4EA;" title="#E6F4EA"></span>
+                                    </div>
+                                </button>
+
+                                <!-- 3. Hồng – Pink -->
+                                <button type="button" class="theme-option-card" data-theme-value="pink" onclick="setTheme('pink')" role="radio" aria-checked="false">
+                                    <div class="theme-card-top">
+                                        <span class="theme-name" data-i18n="theme_pink_name">Hồng – Pink</span>
+                                        <span class="theme-check-icon" aria-hidden="true">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                        </span>
+                                    </div>
+                                    <div class="theme-swatches" aria-hidden="true">
+                                        <span class="swatch" style="background-color: #BE185D;" title="#BE185D"></span>
+                                        <span class="swatch" style="background-color: #831843;" title="#831843"></span>
+                                        <span class="swatch" style="background-color: #FCE7F3;" title="#FCE7F3"></span>
+                                    </div>
+                                </button>
+
+                                <!-- 4. Đỏ rượu – Cherry Wine -->
+                                <button type="button" class="theme-option-card" data-theme-value="cherry" onclick="setTheme('cherry')" role="radio" aria-checked="false">
+                                    <div class="theme-card-top">
+                                        <span class="theme-name" data-i18n="theme_cherry_name">Đỏ rượu – Cherry Wine</span>
+                                        <span class="theme-check-icon" aria-hidden="true">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                        </span>
+                                    </div>
+                                    <div class="theme-swatches" aria-hidden="true">
+                                        <span class="swatch" style="background-color: #6D0808;" title="#6D0808"></span>
+                                        <span class="swatch" style="background-color: #2D0000;" title="#2D0000"></span>
+                                        <span class="swatch" style="background-color: #EEEAD7;" title="#EEEAD7"></span>
+                                    </div>
+                                </button>
+
+                                <!-- 5. Tím lavender – Lavender Smoke -->
+                                <button type="button" class="theme-option-card" data-theme-value="lavender" onclick="setTheme('lavender')" role="radio" aria-checked="false">
+                                    <div class="theme-card-top">
+                                        <span class="theme-name" data-i18n="theme_lavender_name">Tím lavender – Lavender Smoke</span>
+                                        <span class="theme-check-icon" aria-hidden="true">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                        </span>
+                                    </div>
+                                    <div class="theme-swatches" aria-hidden="true">
+                                        <span class="swatch" style="background-color: #9B7EBD;" title="#9B7EBD"></span>
+                                        <span class="swatch" style="background-color: #C7B5D8;" title="#C7B5D8"></span>
+                                        <span class="swatch" style="background-color: #F3EAF7;" title="#F3EAF7"></span>
+                                    </div>
+                                </button>
+
+                                <!-- 6. Xanh ngọc – Emerald Green -->
+                                <button type="button" class="theme-option-card" data-theme-value="green" onclick="setTheme('green')" role="radio" aria-checked="false">
+                                    <div class="theme-card-top">
+                                        <span class="theme-name" data-i18n="theme_green_name">Xanh ngọc – Emerald Green</span>
+                                        <span class="theme-check-icon" aria-hidden="true">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                        </span>
+                                    </div>
+                                    <div class="theme-swatches" aria-hidden="true">
+                                        <span class="swatch" style="background-color: #15803D;" title="#15803D"></span>
+                                        <span class="swatch" style="background-color: #14532D;" title="#14532D"></span>
+                                        <span class="swatch" style="background-color: #DCFCE7;" title="#DCFCE7"></span>
+                                    </div>
+                                </button>
+
+                                <!-- 7. Đỏ Polo – Polo Burgundy -->
+                                <button type="button" class="theme-option-card" data-theme-value="polo" onclick="setTheme('polo')" role="radio" aria-checked="false">
+                                    <div class="theme-card-top">
+                                        <span class="theme-name" data-i18n="theme_polo_name">Đỏ Polo – Polo Burgundy</span>
+                                        <span class="theme-check-icon" aria-hidden="true">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                        </span>
+                                    </div>
+                                    <div class="theme-swatches" aria-hidden="true">
+                                        <span class="swatch" style="background-color: #641E2A;" title="Chủ đạo: #641E2A"></span>
+                                        <span class="swatch" style="background-color: #C9B99A;" title="Phụ: #C9B99A"></span>
+                                        <span class="swatch" style="background-color: #18352B;" title="Nền/Điểm nhấn: #18352B"></span>
+                                    </div>
+                                </button>
+
+                                <!-- 8. Trà xanh – Fresh Matcha -->
+                                <button type="button" class="theme-option-card" data-theme-value="matcha" onclick="setTheme('matcha')" role="radio" aria-checked="false">
+                                    <div class="theme-card-top">
+                                        <span class="theme-name" data-i18n="theme_matcha_name">Trà xanh – Fresh Matcha</span>
+                                        <span class="theme-check-icon" aria-hidden="true">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                        </span>
+                                    </div>
+                                    <div class="theme-swatches" aria-hidden="true">
+                                        <span class="swatch" style="background-color: #7A9255;" title="Chủ đạo: #7A9255"></span>
+                                        <span class="swatch" style="background-color: #C99A62;" title="Phụ: #C99A62"></span>
+                                        <span class="swatch" style="background-color: #F3E5C8;" title="Nền sáng: #F3E5C8"></span>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 4px;">
+                    <!-- Nút chuyển ngôn ngữ VI | EN -->
+                    <div class="lang-toggle">
+                        <button class="lang-btn active" data-lang="vi" onclick="window.i18n.setLanguage('vi')">VI</button>
+                        <button class="lang-btn" data-lang="en" onclick="window.i18n.setLanguage('en')">EN</button>
+                    </div>
+                    <button class="btn-settings-trigger" style="color: #F87171; font-size: 12px;" onclick="handleLogout()">
+                        <span style="display: inline-flex; align-items: center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span> <span data-i18n="nav_logout">Đăng xuất</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- B. MAIN WORKSPACE -->
+        <main class="app-main">
+
+            <!-- Topbar -->
+            <header class="top-navbar">
+                <div class="navbar-breadcrumb">
+                    <span data-i18n="workspace_label">Không gian học tập</span>
+                    <span>/</span>
+                    <span class="current" id="breadcrumb-current" data-i18n="nav_dashboard">Trang tổng quan</span>
+                </div>
+
+                <div class="navbar-actions">
+                    <div class="search-wrapper">
+                        <span class="search-icon-inside">🔍</span>
+                        <input type="text" id="global-search-input" data-i18n-placeholder="search_placeholder" placeholder="Tìm kiếm trong TeamFlow...">
+                    </div>
+                    <button class="btn btn-sm btn-secondary" onclick="openCreateTaskModalGlobal()">
+                        + <span data-i18n="btn_create_task">Tạo việc</span>
+                    </button>
+                    <div class="user-profile-menu" onclick="navigateTo('profile')">
+                        <div class="user-avatar-circle">MA</div>
+                        <div class="user-name-role">
+                            <h5 id="topbar-user-name">Nguyễn Minh Anh</h5>
+                            <p data-i18n="role_badge_student">Sinh viên</p>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Content Area with Multi-tab Views -->
+            <div class="app-content">
+
+                <!-- VIEW 1: DASHBOARD -->
+                <section id="view-dashboard" class="view-section">
+                    <div class="page-header">
+                        <div>
+                            <h1 data-i18n="dash_title">Tổng quan</h1>
+                            <p data-i18n="dash_subtitle">Dưới đây là thông tin nhanh về các dự án và nhiệm vụ của bạn.</p>
+                        </div>
+                        <button class="btn btn-primary" onclick="openCreateProjectModalGlobal()" data-i18n="btn_create_project">+ Tạo dự án</button>
+                    </div>
+
+                    <!-- 4 Summary Stat Cards -->
+                    <div class="stats-row">
+                        <div class="stat-box">
+                            <div class="stat-box-title">
+                                <span data-i18n="stat_courses">Môn học đang theo</span>
+                            </div>
+                            <div class="stat-box-number" id="dash-stat-courses">0</div>
+                            <div class="stat-box-hint" data-i18n="stat_courses_sub">Trong kỳ học hiện tại</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-box-title">
+                                <span data-i18n="stat_tasks_pending">Nhiệm vụ đang chờ</span>
+                            </div>
+                            <div class="stat-box-number" id="dash-stat-tasks">0</div>
+                            <div class="stat-box-hint" style="color: #EA580C;" id="dash-stat-urgent">0 cần xử lý ngay</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-box-title">
+                                <span data-i18n="stat_deadlines_near">Hạn chót sắp tới</span>
+                            </div>
+                            <div class="stat-box-number" id="dash-stat-deadlines">0</div>
+                            <div class="stat-box-hint" data-i18n="stat_deadlines_sub">Trong 7 ngày tới</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-box-title">
+                                <span data-i18n="stat_projects_active">Dự án đang làm</span>
+                            </div>
+                            <div class="stat-box-number" id="dash-stat-projects">0</div>
+                            <div class="stat-box-hint" data-i18n="stat_projects_sub">Đang triển khai nhóm</div>
+                        </div>
+                    </div>
+
+                    <!-- Priority Projects Section -->
+                    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+                        <div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                                <h3 data-i18n="priority_projects_title">Dự án cần ưu tiên</h3>
+                                <span style="font-size: 12px; color: var(--text-muted);" data-i18n="priority_projects_sub">Theo hạn gần nhất</span>
+                            </div>
+                            <div id="dash-priority-projects">
+                                <!-- Rendered dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- Mini Calendar / Quick Tasks Box -->
+                        <div>
+                            <div class="card" style="margin-bottom: 16px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                                    <h4 data-i18n="cal_upcoming_events">Sự kiện sắp tới</h4>
+                                    <span style="font-size: 11.5px; color: var(--color-royal); cursor: pointer;" onclick="navigateTo('calendar')">Xem tất cả →</span>
+                                </div>
+                                <div id="dash-upcoming-events-list" style="display: flex; flex-direction: column; gap: 10px; font-size: 13px;">
+                                    <!-- Rendered dynamically -->
+                                </div>
+                            </div>
+
+                            <div class="card" style="background: var(--color-cream); border-color: var(--color-cream-border);">
+                                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                                    <span style="color: #eab308; font-size: 18px;">📁</span>
+                                    <h4 style="color: var(--color-midnight); margin: 0;">Kho tài liệu số</h4>
+                                </div>
+                                <p style="font-size: 12px; color: var(--text-body); margin-bottom: 12px;">
+                                    Lưu trữ giáo trình, đề cương, bài tập và mã nguồn đồ án an toàn, bảo mật.
+                                </p>
+                                <button class="btn btn-sm btn-primary" onclick="openDocsModal('CS301', 'Tài liệu môn học CS301')">
+                                    <span style="color: #fef08a; margin-right: 4px;">📁</span> Xem tài liệu môn học
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+
+                <!-- VIEW 2: COURSES & PROJECTS -->
+                <section id="view-courses" class="view-section" style="display: none;">
+                    <div class="page-header">
+                        <div>
+                            <h1 data-i18n="courses_title">Môn học & Dự án</h1>
+                            <p data-i18n="courses_subtitle">Tất cả môn học, nhóm và dự án trong một nơi.</p>
+                        </div>
+                        <div style="display: flex; gap: 10px;">
+                            <button class="btn btn-secondary" onclick="openModal('modal-create-course')" data-i18n="btn_create_course">+ Tạo môn học</button>
+                            <button class="btn btn-primary" onclick="openCreateProjectModalGlobal()" data-i18n="btn_create_project">+ Tạo dự án</button>
+                        </div>
+                    </div>
+
+                    <!-- Toolbar Tabs & Filters -->
+                    <div class="card" style="padding: 12px 18px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                        <div class="table-tabs" id="course-tabs">
+                            <button class="tab-btn active" data-tab="my_courses" onclick="switchCourseTab('my_courses')" data-i18n="tab_my_courses">Môn học của tôi</button>
+                            <button class="tab-btn" data-tab="archived" onclick="switchCourseTab('archived')" data-i18n="tab_archived">Đã lưu trữ</button>
+                        </div>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="text" id="course-search-input" data-i18n-placeholder="search_courses_placeholder" placeholder="Tìm môn học hoặc dự án..." style="width: 240px; padding: 6px 12px;" oninput="renderCourses()">
+                        </div>
+                    </div>
+
+                    <!-- Course Grid -->
+                    <div class="courses-grid" id="courses-grid-container">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </section>
+
+
+                <!-- VIEW 3: MY TASKS (Priority sorting: Overdue and upcoming first!) -->
+                <section id="view-tasks" class="view-section" style="display: none;">
+                    <div class="page-header">
+                        <div>
+                            <h1 data-i18n="tasks_title">Nhiệm vụ của tôi</h1>
+                            <p data-i18n="tasks_subtitle">Theo dõi việc cần làm trên tất cả môn học và dự án.</p>
+                        </div>
+                        <button class="btn btn-primary" onclick="openCreateTaskModalGlobal()" data-i18n="btn_create_task">+ Tạo nhiệm vụ mới</button>
+                    </div>
+
+                    <!-- Quick Task Stats -->
+                    <div class="stats-row" style="margin-bottom: 16px;">
+                        <div class="stat-box clickable-stat-card" style="padding: 14px 18px; cursor: pointer;" onclick="setTaskQuickFilter('all')" title="Xem tất cả nhiệm vụ">
+                            <div class="stat-box-title" data-i18n="stat_total_tasks">Tổng nhiệm vụ</div>
+                            <div class="stat-box-number" id="tasks-stat-total" style="font-size: 22px;">0</div>
+                        </div>
+                        <div class="stat-box clickable-stat-card" style="padding: 14px 18px; cursor: pointer;" onclick="setTaskQuickFilter('in_progress')" title="Lọc nhiệm vụ đang thực hiện">
+                            <div class="stat-box-title" data-i18n="stat_in_progress">Đang thực hiện</div>
+                            <div class="stat-box-number" id="tasks-stat-progress" style="font-size: 22px; color: #2563EB;">0</div>
+                        </div>
+                        <div class="stat-box clickable-stat-card" style="padding: 14px 18px; cursor: pointer;" onclick="setTaskQuickFilter('today_week')" title="Lọc nhiệm vụ trong 7 ngày tới">
+                            <div class="stat-box-title" data-i18n="stat_near_due">Sắp đến hạn</div>
+                            <div class="stat-box-number" id="tasks-stat-near" style="font-size: 22px; color: #D97706;">0</div>
+                        </div>
+                        <div class="stat-box clickable-stat-card" style="padding: 14px 18px; cursor: pointer;" onclick="setTaskQuickFilter('overdue')" title="Lọc nhiệm vụ quá hạn">
+                            <div class="stat-box-title" data-i18n="stat_overdue">Quá hạn</div>
+                            <div class="stat-box-number" id="tasks-stat-overdue" style="font-size: 22px; color: #DC2626;">0</div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Deadline & Status Filter Tabs -->
+                    <div class="deadline-filter-tabs" id="task-quick-filter-container">
+                        <button type="button" class="deadline-pill-btn active" data-filter="all" onclick="setTaskQuickFilter('all')">
+                            <span data-i18n="filter_pill_all">Tất cả</span>
+                            <span class="pill-badge" id="filter-count-all">0</span>
+                        </button>
+                        <button type="button" class="deadline-pill-btn" data-filter="overdue" onclick="setTaskQuickFilter('overdue')">
+                            <span data-i18n="filter_pill_overdue">🚨 Quá hạn</span>
+                            <span class="pill-badge" id="filter-count-overdue">0</span>
+                        </button>
+                        <button type="button" class="deadline-pill-btn" data-filter="today_week" onclick="setTaskQuickFilter('today_week')">
+                            <span data-i18n="filter_pill_near">⏰ 7 ngày tới</span>
+                            <span class="pill-badge" id="filter-count-near">0</span>
+                        </button>
+                        <button type="button" class="deadline-pill-btn" data-filter="in_progress" onclick="setTaskQuickFilter('in_progress')">
+                            <span data-i18n="filter_pill_progress">⏳ Đang làm</span>
+                            <span class="pill-badge" id="filter-count-progress">0</span>
+                        </button>
+                        <button type="button" class="deadline-pill-btn" data-filter="done" onclick="setTaskQuickFilter('done')">
+                            <span data-i18n="filter_pill_done">✅ Hoàn thành</span>
+                            <span class="pill-badge" id="filter-count-done">0</span>
+                        </button>
+                    </div>
+
+                    <!-- Tasks Container (List & Kanban Views) -->
+                    <div class="table-container" id="tasks-list-view">
+                        <div class="table-toolbar">
+                            <div style="display: flex; gap: 10px; align-items: center; flex: 1; flex-wrap: wrap;">
+                                <input type="text" id="task-search-input" data-i18n-placeholder="search_placeholder" placeholder="Tìm kiếm nhiệm vụ..." style="max-width: 260px;" oninput="handleTaskFilterChange()">
+                                <select id="task-filter-status" onchange="handleTaskFilterChange()" style="max-width: 160px;">
+                                    <option value="" data-i18n="col_status">Tất cả trạng thái</option>
+                                    <option value="in_progress" data-i18n="status_doing">Đang thực hiện</option>
+                                    <option value="todo" data-i18n="status_todo">Chưa bắt đầu</option>
+                                    <option value="overdue" data-i18n="status_overdue_badge">Quá hạn</option>
+                                    <option value="done" data-i18n="status_done">Hoàn thành</option>
+                                </select>
+                                <select id="task-filter-priority" onchange="handleTaskFilterChange()" style="max-width: 150px;">
+                                    <option value="" data-i18n="col_priority">Tất cả ưu tiên</option>
+                                    <option value="urgent" data-i18n="priority_urgent">Khẩn cấp</option>
+                                    <option value="high" data-i18n="priority_high">Ưu tiên cao</option>
+                                    <option value="medium" data-i18n="priority_medium">Trung bình</option>
+                                    <option value="low" data-i18n="priority_low">Thấp</option>
+                                </select>
+                                <div class="view-mode-toggle" style="margin-left: auto;">
+                                    <button type="button" class="view-toggle-btn active" id="btn-tasks-view-list" onclick="setTasksViewMode('list')" data-i18n="view_toggle_list">☰ Danh sách</button>
+                                    <button type="button" class="view-toggle-btn" id="btn-tasks-view-kanban" onclick="setTasksViewMode('kanban')" data-i18n="view_toggle_kanban">☷ Bảng Kanban</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th data-i18n="col_task">NHIỆM VỤ</th>
+                                    <th data-i18n="col_project">MÔN HỌC / DỰ ÁN</th>
+                                    <th data-i18n="col_due_date">HẠN NỘP</th>
+                                    <th data-i18n="col_priority">ƯU TIÊN</th>
+                                    <th data-i18n="col_status">TRẠNG THÁI</th>
+                                    <th style="text-align: right;" data-i18n="col_actions">THAO TÁC</th>
+                                </tr>
+                            </thead>
+                            <tbody id="all-tasks-table-body">
+                                <!-- Rendered dynamically with overdue/upcoming at top -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Kanban Board Container -->
+                    <div id="tasks-kanban-view" style="display: none;">
+                        <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
+                            <div class="view-mode-toggle">
+                                <button type="button" class="view-toggle-btn" onclick="setTasksViewMode('list')" data-i18n="view_toggle_list">☰ Danh sách</button>
+                                <button type="button" class="view-toggle-btn active" onclick="setTasksViewMode('kanban')" data-i18n="view_toggle_kanban">☷ Bảng Kanban</button>
+                            </div>
+                        </div>
+                        <div class="kanban-board-container">
+                            <!-- Column 1: TODO -->
+                            <div class="kanban-column" id="kanban-col-todo" data-status="TODO" ondragover="handleKanbanDragOver(event)" ondragleave="handleKanbanDragLeave(event)" ondrop="handleKanbanDrop(event, 'TODO')">
+                                <div class="kanban-column-header">
+                                    <span class="kanban-column-title">
+                                        <span style="color: #64748B;">📋</span> <span data-i18n="kanban_col_todo">Cần làm</span>
+                                    </span>
+                                    <span class="kanban-column-badge" id="kanban-count-todo">0</span>
+                                </div>
+                                <div class="kanban-card-list" id="kanban-list-todo"></div>
+                            </div>
+
+                            <!-- Column 2: DOING -->
+                            <div class="kanban-column" id="kanban-col-doing" data-status="DOING" ondragover="handleKanbanDragOver(event)" ondragleave="handleKanbanDragLeave(event)" ondrop="handleKanbanDrop(event, 'DOING')">
+                                <div class="kanban-column-header">
+                                    <span class="kanban-column-title">
+                                        <span style="color: #2563EB;">⏳</span> <span data-i18n="kanban_col_doing">Đang làm</span>
+                                    </span>
+                                    <span class="kanban-column-badge" id="kanban-count-doing">0</span>
+                                </div>
+                                <div class="kanban-card-list" id="kanban-list-doing"></div>
+                            </div>
+
+                            <!-- Column 3: BLOCKED -->
+                            <div class="kanban-column" id="kanban-col-blocked" data-status="BLOCKED" ondragover="handleKanbanDragOver(event)" ondragleave="handleKanbanDragLeave(event)" ondrop="handleKanbanDrop(event, 'BLOCKED')">
+                                <div class="kanban-column-header">
+                                    <span class="kanban-column-title">
+                                        <span style="color: #DC2626;">🚨</span> <span data-i18n="kanban_col_blocked">Đang chờ / Bị chặn</span>
+                                    </span>
+                                    <span class="kanban-column-badge" id="kanban-count-blocked">0</span>
+                                </div>
+                                <div class="kanban-card-list" id="kanban-list-blocked"></div>
+                            </div>
+
+                            <!-- Column 4: DONE -->
+                            <div class="kanban-column" id="kanban-col-done" data-status="DONE" ondragover="handleKanbanDragOver(event)" ondragleave="handleKanbanDragLeave(event)" ondrop="handleKanbanDrop(event, 'DONE')">
+                                <div class="kanban-column-header">
+                                    <span class="kanban-column-title">
+                                        <span style="color: #16A34A;">✅</span> <span data-i18n="kanban_col_done">Hoàn thành</span>
+                                    </span>
+                                    <span class="kanban-column-badge" id="kanban-count-done">0</span>
+                                </div>
+                                <div class="kanban-card-list" id="kanban-list-done"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+
+                <!-- VIEW 4: CALENDAR / SCHEDULE -->
+                <section id="view-calendar" class="view-section" style="display: none;">
+                    <div class="page-header">
+                        <div>
+                            <h1 data-i18n="calendar_title">Lịch học & lịch</h1>
+                            <p data-i18n="calendar_subtitle">Lịch học, họp nhóm và hạn nộp trong cùng một lịch.</p>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <div class="table-tabs">
+                                <button class="tab-btn active" data-i18n="cal_month">Tháng</button>
+                                <button class="tab-btn" data-i18n="cal_week">Tuần</button>
+                                <button class="tab-btn" data-i18n="cal_day">Ngày</button>
+                            </div>
+                            <button class="btn btn-primary" onclick="alert('Đã đồng bộ lịch học với thời khóa biểu trường!')" data-i18n="cal_add_event">+ Thêm sự kiện</button>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 3fr 1fr; gap: 20px;">
+                        <div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                                <h3 style="color: var(--text-heading);">Tháng 10, 2026</h3>
+                                <div style="display: flex; gap: 12px; font-size: 12px;">
+                                    <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 8px; height: 8px; border-radius: 50%; background: #16A34A;"></span> Lịch học</span>
+                                    <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 8px; height: 8px; border-radius: 50%; background: #EF4444;"></span> Hạn nộp</span>
+                                    <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 8px; height: 8px; border-radius: 50%; background: #4338CA;"></span> Họp nhóm</span>
+                                </div>
+                            </div>
+
+                            <div class="calendar-grid">
+                                <div class="calendar-day-header">Thứ Hai</div>
+                                <div class="calendar-day-header">Thứ Ba</div>
+                                <div class="calendar-day-header">Thứ Tư</div>
+                                <div class="calendar-day-header">Thứ Năm</div>
+                                <div class="calendar-day-header">Thứ Sáu</div>
+                                <div class="calendar-day-header">Thứ Bảy</div>
+                                <div class="calendar-day-header">Chủ Nhật</div>
+                                <!-- Days grid rendered dynamically -->
+                                <div id="calendar-days-grid" style="display: contents;"></div>
+                            </div>
+                        </div>
+
+                        <!-- Sidebar Events List -->
+                        <div>
+                            <h3 style="margin-bottom: 12px;" data-i18n="cal_upcoming_events">Sự kiện sắp tới</h3>
+                            <div id="calendar-upcoming-list">
+                                <!-- Rendered dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+
+                <!-- VIEW 5: TEAM CHAT -->
+                <section id="view-chat" class="view-section" style="display: none;">
+                    <div class="page-header">
+                        <div>
+                            <h1 data-i18n="chat_title">Trao đổi nhóm</h1>
+                            <p data-i18n="chat_subtitle">Trao đổi theo từng dự án, giữ thông tin nhóm ở đúng nơi.</p>
+                        </div>
+                    </div>
+
+                    <div class="chat-layout">
+                        <!-- Channels list -->
+                        <div class="chat-channel-list">
+                            <div style="padding: 14px 16px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); border-bottom: 1px solid var(--border-color);" data-i18n="chat_channels">
+                                KÊNH TRAO ĐỔI DỰ ÁN
+                            </div>
+                            <div id="chat-channels-container">
+                                <!-- Rendered dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- Message thread -->
+                        <div class="chat-main-area">
+                            <div class="chat-messages-box" id="chat-messages-container">
+                                <!-- Rendered dynamically -->
+                            </div>
+
+                            <div class="chat-input-bar">
+                                <input type="text" id="chat-input-box" data-i18n-placeholder="chat_input_placeholder" placeholder="Nhập tin nhắn cho nhóm…" onkeydown="if(event.key==='Enter') sendChatMessage()">
+                                <button class="btn btn-primary" onclick="sendChatMessage()" data-i18n="btn_send">Gửi</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+
+                <!-- VIEW 6: PROJECT DETAIL (With 5 Tabs) -->
+                <section id="view-project-detail" class="view-section" style="display: none;">
+                    <div class="page-header" style="margin-bottom: 16px;">
+                        <div>
+                            <span style="font-size: 12px; font-weight: 600; color: var(--color-royal);" id="project-detail-course">CS301 · Kỹ thuật phần mềm</span>
+                            <h1 id="project-detail-title" style="margin-top: 2px;">Ứng dụng Kết nối Trường</h1>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn btn-secondary" onclick="navigateTo('courses')">← Quay lại</button>
+                            <button class="btn btn-primary" onclick="openDocsModal(window.appState.selectedProjectId, document.getElementById('project-detail-title').textContent)">📁 MinIO Files</button>
+                        </div>
+                    </div>
+
+                    <!-- Progress Indicator -->
+                    <div class="card" style="margin-bottom: 20px; padding: 14px 20px;">
+                        <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px;">
+                            <span style="font-weight: 600;" data-i18n="project_progress">Tiến độ dự án</span>
+                            <strong id="project-detail-progress-text" style="color: var(--color-royal);">75%</strong>
+                        </div>
+                        <div class="progress-bar-track" style="height: 9px;">
+                            <div id="project-detail-progress-bar" class="progress-bar-fill" style="width: 75%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Project Tabs Navbar -->
+                    <div class="table-tabs" id="project-nav-tabs" style="margin-bottom: 18px; border-bottom: 1px solid var(--border-color); padding-bottom: 6px;">
+                        <button class="tab-btn active" data-subtab="overview" onclick="switchProjectSubTab('overview')" data-i18n="tab_overview">Tổng quan</button>
+                        <button class="tab-btn" data-subtab="work" onclick="switchProjectSubTab('work')" data-i18n="tab_work">Công việc</button>
+                        <button class="tab-btn" data-subtab="members" onclick="switchProjectSubTab('members')" data-i18n="tab_members">Thành viên</button>
+                        <button class="tab-btn" data-subtab="docs" onclick="switchProjectSubTab('docs')" data-i18n="tab_docs">Tài liệu</button>
+                        <button class="tab-btn" data-subtab="chat" onclick="switchProjectSubTab('chat')" data-i18n="tab_chat">Trao đổi</button>
+                        <button class="tab-btn" data-subtab="reports" onclick="switchProjectSubTab('reports')" data-i18n="tab_reports">Báo cáo</button>
+                    </div>
+
+                    <!-- Tab 1: Overview -->
+                    <div id="subtab-overview" class="project-subtab-content">
+                        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+                            <div class="card">
+                                <h3 style="margin-bottom: 10px;">Mục tiêu & Mô tả dự án</h3>
+                                <p id="project-overview-desc" style="color: var(--text-body); line-height: 1.6;"></p>
+                                <div style="margin-top: 20px;">
+                                    <h4 style="margin-bottom: 10px;">Các mốc tiến độ chính:</h4>
+                                    <div id="project-milestone-list"></div>
+                                </div>
+                            </div>
+                            <div class="card">
+                                <h4 style="margin-bottom: 12px;">Thông tin dự án</h4>
+                                <div style="font-size: 13px; display: flex; flex-direction: column; gap: 10px;">
+                                    <div><small style="color: var(--text-muted);">Mã Foreign Key:</small> <div style="font-weight: 700; color: var(--color-royal);">APP-CONN-01</div></div>
+                                    <div><small style="color: var(--text-muted);">Hạn hoàn thành:</small> <div style="font-weight: 600;">14/10/2026</div></div>
+                                    <div><small style="color: var(--text-muted);">Trưởng nhóm:</small> <div style="font-weight: 600;">Nguyễn Minh Anh</div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 2: Work (Tasks) -->
+                    <div id="subtab-work" class="project-subtab-content" style="display: none;">
+                        <div class="table-container">
+                            <div class="table-toolbar" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <h4 data-i18n="project_tasks_title" style="margin: 0;">Nhiệm vụ trong dự án này</h4>
+                                    <span style="font-size: 12px; color: var(--text-muted);">Phân công và theo dõi tiến độ công việc của từng thành viên</span>
+                                </div>
+                                <button class="btn btn-sm btn-primary" onclick="openCreateTaskForCurrentProject()">+ Thêm nhiệm vụ</button>
+                            </div>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th data-i18n="col_task">NHIỆM VỤ</th>
+                                        <th data-i18n="col_project">DỰ ÁN</th>
+                                        <th data-i18n="col_due_date">HẠN NỘP</th>
+                                        <th data-i18n="col_priority">ƯU TIÊN</th>
+                                        <th data-i18n="col_status">TRẠNG THÁI</th>
+                                        <th style="text-align: right;" data-i18n="col_actions">THAO TÁC</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="project-tasks-list"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Tab 3: Members -->
+                    <div id="subtab-members" class="project-subtab-content" style="display: none;">
+                        <div class="table-container">
+                            <div class="table-toolbar">
+                                <h4 data-i18n="active_members_title">Thành viên hiện tại</h4>
+                                <button class="btn btn-sm btn-primary" onclick="openModal('modal-invite-member')" data-i18n="btn_invite_member">+ Mời thành viên</button>
+                            </div>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Thành viên</th>
+                                        <th>Vai trò</th>
+                                        <th>Trạng thái</th>
+                                        <th style="text-align: right;">Hành động</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="project-members-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Tab 4: Docs -->
+                    <div id="subtab-docs" class="project-subtab-content" style="display: none;">
+                        <div class="card" style="margin-bottom: 16px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <h4 data-i18n="docs_title" style="display: flex; align-items: center; gap: 8px;">
+                                        <span style="color: #eab308; font-size: 18px;">📁</span> Quản lý tài liệu dự án
+                                    </h4>
+                                    <p style="font-size: 12px; color: var(--text-muted);" data-i18n="docs_dropzone_desc">Tự động tăng version v1.0, v2.0 khi tải file trùng tên</p>
+                                </div>
+                                <div>
+                                    <input type="file" id="subtab-file-uploader" multiple style="display: none;" onchange="handleMinIOUpload(event)">
+                                    <button class="btn btn-primary" onclick="document.getElementById('subtab-file-uploader').click()" data-i18n="docs_btn_select">
+                                        <span style="color: #fef08a; margin-right: 4px;">📁</span> + Tải tệp lên
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="project-docs-container"></div>
+                    </div>
+
+                    <!-- Tab 5: Chat -->
+                    <div id="subtab-chat" class="project-subtab-content" style="display: none;">
+                        <div class="card">
+                            <p style="color: var(--text-muted); font-size: 13px;">Kênh trò chuyện cho dự án này đang hoạt động trong mục Trao đổi nhóm.</p>
+                            <button class="btn btn-primary" style="margin-top: 10px;" onclick="navigateTo('chat')">Mở khung chat đầy đủ →</button>
+                        </div>
+                    </div>
+
+                    <!-- Tab 6: Reports & Progress -->
+                    <div id="subtab-reports" class="project-subtab-content" style="display: none;">
+                        <div class="stats-row" style="margin-bottom: 20px;">
+                            <div class="stat-box">
+                                <div class="stat-box-title" data-i18n="reports_total_tasks">Tổng nhiệm vụ</div>
+                                <div class="stat-box-number" id="report-stat-total">0</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-box-title" data-i18n="reports_completed_tasks">Đã hoàn thành</div>
+                                <div class="stat-box-number" id="report-stat-done" style="color: #16A34A;">0</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-box-title" data-i18n="reports_in_progress_tasks">Đang thực hiện</div>
+                                <div class="stat-box-number" id="report-stat-doing" style="color: #2563EB;">0</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-box-title" data-i18n="reports_blocked_tasks">Bị chặn / Chờ</div>
+                                <div class="stat-box-number" id="report-stat-blocked" style="color: #DC2626;">0</div>
+                            </div>
+                        </div>
+
+                        <div class="reports-grid">
+                            <div class="card">
+                                <h4 data-i18n="reports_task_breakdown" style="margin-bottom: 16px;">Phân bố trạng thái nhiệm vụ</h4>
+                                <div id="reports-status-breakdown" style="display: flex; flex-direction: column; gap: 12px;"></div>
+                            </div>
+                            <div class="card">
+                                <h4 data-i18n="reports_member_distribution" style="margin-bottom: 16px;">Phân bổ khối lượng theo thành viên</h4>
+                                <div id="reports-member-breakdown" style="display: flex; flex-direction: column; gap: 14px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+
+                <!-- VIEW 7: PROFILE & SETTINGS -->
+                <section id="view-profile" class="view-section" style="display: none;">
+                    <div class="page-header">
+                        <div>
+                            <h1 data-i18n="nav_profile">Hồ sơ cá nhân</h1>
+                            <p>Quản lý thông tin tài khoản và cách bạn sử dụng TeamFlow.</p>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 280px 1fr; gap: 24px;">
+                        <!-- Left Profile Box -->
+                        <div class="card" style="text-align: center; padding: 32px 20px;">
+                            <div class="user-avatar-circle" style="width: 72px; height: 72px; font-size: 26px; margin: 0 auto 14px;">MA</div>
+                            <h3 id="prof-name-display">Nguyễn Minh Anh</h3>
+                            <p id="prof-email-display" style="font-size: 13px; color: var(--text-muted);">minhanh@sv.edu.vn</p>
+                            <span class="badge badge-blue" style="margin-top: 10px;">Sinh viên</span>
+                            <div style="border-top: 1px solid var(--border-color); margin-top: 20px; padding-top: 16px; font-size: 12px; color: var(--text-muted);">
+                                Trường Đại học Việt Nhật (VJU) • ĐHQGHN
+                            </div>
+                        </div>
+
+                        <!-- Right Profile Form -->
+                        <div class="card">
+                            <h3 style="margin-bottom: 18px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">Thông tin chi tiết</h3>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                                <div>
+                                    <label>Mã sinh viên</label>
+                                    <input type="text" id="prof-student-id" readonly style="background: var(--bg-page);">
+                                </div>
+                                <div>
+                                    <label>Họ và tên</label>
+                                    <input type="text" id="prof-name-input">
+                                </div>
+                                <div>
+                                    <label>Email liên hệ</label>
+                                    <input type="email" id="prof-email-input">
+                                </div>
+                                <div>
+                                    <label>Khoa / Ngành học</label>
+                                    <input type="text" id="prof-dept-input">
+                                </div>
+                            </div>
+
+                            <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end;">
+                                <button class="btn btn-primary" onclick="saveProfileChanges()" data-i18n="btn_save">Lưu thay đổi</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+
+    <!-- ====================================================================
+         3. MODALS SYSTEM
+         ==================================================================== -->
+
+    <!-- MODAL 1: CREATE COURSE -->
+    <div class="modal-overlay" id="modal-create-course">
+        <div class="modal-window">
+            <div class="modal-header">
+                <h3 data-i18n="btn_create_course">Tạo môn học mới</h3>
+                <button class="modal-close-btn" onclick="closeModal('modal-create-course')">&times;</button>
+            </div>
+            <form onsubmit="handleCreateCourseSubmit(event)">
+                <div class="modal-body">
+                    <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 12px;">
+                        <div>
+                            <label>Mã môn học *</label>
+                            <input type="text" id="new-course-code" placeholder="CS301" required>
+                        </div>
+                        <div>
+                            <label>Tên môn học *</label>
+                            <input type="text" id="new-course-name" placeholder="Kỹ thuật phần mềm" required>
+                        </div>
+                    </div>
+                    <div>
+                        <label>Giảng viên phụ trách</label>
+                        <input type="text" id="new-course-teacher" placeholder="Nguyễn Minh Anh">
+                    </div>
+                    <div>
+                        <label>Lịch học (Chọn thứ và ca học hoặc ngày từ lịch) *</label>
+                        <div style="display: flex; gap: 8px; margin-bottom: 6px;">
+                            <select id="new-course-day" style="flex: 1;" onchange="updateCourseSchedulePreview('new')">
+                                <option value="Thứ Hai">Thứ Hai</option>
+                                <option value="Thứ Ba">Thứ Ba</option>
+                                <option value="Thứ Tư">Thứ Tư</option>
+                                <option value="Thứ Năm">Thứ Năm</option>
+                                <option value="Thứ Sáu">Thứ Sáu</option>
+                                <option value="Thứ Bảy">Thứ Bảy</option>
+                                <option value="Chủ Nhật">Chủ Nhật</option>
+                                <option value="Thứ Hai & Tư">Thứ Hai & Tư</option>
+                                <option value="Thứ Ba & Năm">Thứ Ba & Năm</option>
+                                <option value="Thứ Tư & Sáu">Thứ Tư & Sáu</option>
+                                <option value="date_picker">📅 Chọn ngày từ lịch...</option>
+                            </select>
+                            <select id="new-course-time-preset" style="flex: 1;" onchange="updateCourseSchedulePreview('new')">
+                                <option value="08:00–10:00">Ca sáng 1: 08:00–10:00</option>
+                                <option value="10:00–11:30">Ca sáng 2: 10:00–11:30</option>
+                                <option value="13:30–15:30">Ca chiều 1: 13:30–15:30</option>
+                                <option value="15:30–17:30">Ca chiều 2: 15:30–17:30</option>
+                                <option value="18:00–20:00">Ca tối: 18:00–20:00</option>
+                                <option value="custom">Tùy chỉnh giờ...</option>
+                            </select>
+                        </div>
+                        <div id="new-course-custom-row" style="display: none; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px;">
+                            <input type="date" id="new-course-specific-date" onchange="updateCourseSchedulePreview('new')" value="2026-10-12">
+                            <div style="display: flex; align-items: center; gap: 4px;">
+                                <input type="time" id="new-course-time-start" value="08:00" onchange="updateCourseSchedulePreview('new')">
+                                <span>–</span>
+                                <input type="time" id="new-course-time-end" value="10:00" onchange="updateCourseSchedulePreview('new')">
+                            </div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px;">
+                            <input type="text" id="new-course-schedule" placeholder="Thứ Hai · 08:00–10:00" readonly style="background: var(--bg-page); font-weight: 600; color: var(--color-royal);">
+                            <input type="text" id="new-course-room" placeholder="Phòng học (VD: A1-101)">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('modal-create-course')" data-i18n="btn_cancel">Hủy</button>
+                    <button type="submit" class="btn btn-primary" data-i18n="btn_save">Lưu môn học</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- MODAL 2: CREATE PROJECT -->
+    <div class="modal-overlay" id="modal-create-project">
+        <div class="modal-window">
+            <div class="modal-header">
+                <h3 data-i18n="btn_create_project">Tạo dự án mới</h3>
+                <button class="modal-close-btn" onclick="closeModal('modal-create-project')">&times;</button>
+            </div>
+            <form onsubmit="handleCreateProjectSubmit(event)">
+                <div class="modal-body">
+                    <div>
+                        <label>Tên dự án nhóm *</label>
+                        <input type="text" id="new-proj-name" placeholder="Ví dụ: Ứng dụng Kết nối Trường" required>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div>
+                            <label>Thuộc môn học *</label>
+                            <select id="new-proj-course"></select>
+                            <div id="new-proj-course-fixed" style="display: none; padding: 9px 12px; background: var(--bg-page); border: 1px solid var(--border-subtle); border-radius: 7px; font-weight: 600; font-size: 13.5px; color: var(--color-royal);"></div>
+                        </div>
+                        <div>
+                            <label>Hạn hoàn thành dự án</label>
+                            <input type="date" id="new-proj-due" value="2026-10-30">
+                        </div>
+                    </div>
+                    <div>
+                        <label>Mô tả và mục tiêu dự án</label>
+                        <textarea id="new-proj-desc" rows="3" placeholder="Dự án giải quyết vấn đề gì? Kết quả mong muốn là gì?"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('modal-create-project')" data-i18n="btn_cancel">Hủy</button>
+                    <button type="submit" class="btn btn-primary" data-i18n="btn_save">Tạo dự án</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- MODAL 3: CREATE TASK -->
+    <div class="modal-overlay" id="modal-create-task">
+        <div class="modal-window">
+            <div class="modal-header">
+                <h3 data-i18n="btn_create_task">Tạo nhiệm vụ mới</h3>
+                <button class="modal-close-btn" onclick="closeModal('modal-create-task')">&times;</button>
+            </div>
+            <form onsubmit="handleCreateTaskSubmit(event)">
+                <div class="modal-body">
+                    <div>
+                        <label>Tên nhiệm vụ *</label>
+                        <input type="text" id="new-task-title" placeholder="Ví dụ: Hoàn thiện bản khảo sát người dùng" required>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div>
+                            <label>Thuộc dự án / Môn học *</label>
+                            <select id="new-task-project"></select>
+                            <div id="new-task-project-fixed" style="display: none; padding: 9px 12px; background: var(--bg-page); border: 1px solid var(--border-subtle); border-radius: 7px; font-weight: 600; font-size: 13.5px; color: var(--color-royal);"></div>
+                        </div>
+                        <div>
+                            <label>Mức độ ưu tiên *</label>
+                            <select id="new-task-priority">
+                                <option value="urgent">🔥 Khẩn cấp</option>
+                                <option value="high" selected>⚠️ Ưu tiên cao</option>
+                                <option value="medium">🔹 Trung bình</option>
+                                <option value="low">⚪ Thấp</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div>
+                            <label>Hạn nộp *</label>
+                            <input type="date" id="new-task-due" value="2026-10-15" required>
+                        </div>
+                        <div>
+                            <label>Thời gian dự kiến</label>
+                            <input type="text" id="new-task-est" value="4 giờ">
+                        </div>
+                    </div>
+                    <div>
+                        <label>Mô tả và tiêu chí hoàn thành</label>
+                        <textarea id="new-task-desc" rows="3" placeholder="Nêu rõ kết quả cần bàn giao cho nhóm..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('modal-create-task')" data-i18n="btn_cancel">Hủy</button>
+                    <button type="submit" class="btn btn-primary" data-i18n="btn_save">Lưu nhiệm vụ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- MODAL 4: TASK DETAILS (From team.fig screen 10) -->
+    <div class="modal-overlay" id="modal-task-detail">
+        <div class="modal-window" style="width: 720px;">
+            <div class="modal-header">
+                <div>
+                    <span id="task-modal-course-project" style="font-size: 11.5px; color: var(--color-royal); font-weight: 600;"></span>
+                    <h3 id="task-modal-title" style="margin-top: 2px;"></h3>
+                </div>
+                <button class="modal-close-btn" onclick="closeModal('modal-task-detail')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div>
+                    <h4 data-i18n="task_desc_title" style="margin-bottom: 6px;">Mô tả nhiệm vụ</h4>
+                    <p id="task-modal-desc" style="font-size: 13.5px; color: var(--text-body); line-height: 1.5;"></p>
+                </div>
+
+                <!-- Attributes Table -->
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; background: var(--bg-page); padding: 12px; border-radius: 8px;">
+                    <div><small style="color: var(--text-muted);" data-i18n="task_assigned_to">Người phụ trách:</small><div id="task-modal-assignee" style="font-weight: 600;"></div></div>
+                    <div><small style="color: var(--text-muted);" data-i18n="task_assigned_by">Người giao việc:</small><div id="task-modal-reporter" style="font-weight: 600;"></div></div>
+                    <div><small style="color: var(--text-muted);" data-i18n="col_due_date">Hạn hoàn thành:</small><div id="task-modal-due" style="font-weight: 700; color: #DC2626;"></div></div>
+                    <div><small style="color: var(--text-muted);" data-i18n="task_estimated_time">Thời gian dự kiến:</small><div id="task-modal-est" style="font-weight: 600;"></div></div>
+                    <div><small style="color: var(--text-muted);" data-i18n="task_spent_time">Thời gian đã dùng:</small><div id="task-modal-spent" style="font-weight: 600;"></div></div>
+                    <div><small style="color: var(--text-muted);" data-i18n="col_status">Trạng thái:</small><div id="task-modal-status-badge"></div></div>
+                </div>
+
+                <!-- Camunda BPMN Workflow Box -->
+                <div id="task-modal-workflow-box" class="workflow-review-box" style="display: none;">
+                    <h4><span style="font-size: 16px;">⚙️</span> <span id="workflow-banner-title">Quy trình Camunda BPMN 2.0</span></h4>
+                    <p id="workflow-banner-desc" style="font-size: 12.5px; margin: 4px 0 10px 0;"></p>
+                    <div id="workflow-leader-actions" style="display: none; gap: 8px; margin-top: 10px; align-items: center; flex-wrap: wrap;">
+                        <input type="text" id="workflow-review-comment-input" data-i18n-placeholder="workflow_review_comment" placeholder="Nhận xét / Góp ý duyệt hoặc yêu cầu sửa đổi..." style="font-size: 13px; flex: 1; min-width: 200px;">
+                        <button type="button" class="btn btn-sm btn-primary" onclick="submitLeaderReview(true)" style="background: #16A34A; border-color: #16A34A;" data-i18n="workflow_btn_approve">✓ Duyệt Đạt</button>
+                        <button type="button" class="btn btn-sm btn-danger" onclick="submitLeaderReview(false)" data-i18n="workflow_btn_rework">✕ Yêu cầu sửa</button>
+                    </div>
+                    <div id="workflow-member-rework-actions" style="display: none; margin-top: 8px;">
+                        <button type="button" class="btn btn-sm btn-primary" onclick="openWorkflowSubmitModal(currentModalTaskId, true)" data-i18n="workflow_resubmit_btn">Nộp lại bài nghiệm thu</button>
+                    </div>
+                </div>
+
+                <!-- Checklist Subtasks -->
+                <div>
+                    <h4 data-i18n="task_checklist_title" style="margin-bottom: 8px;">Danh sách việc nhỏ (Checklist)</h4>
+                    <div id="task-modal-checklist"></div>
+                </div>
+
+                <!-- Attachments for this task -->
+                <div class="card" style="padding: 12px; background: var(--color-cream); border-color: var(--color-cream-border);">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-weight: 600; font-size: 13px;" data-i18n="task_attachments">
+                            <span style="color: #eab308; margin-right: 4px;">📁</span> Tệp đính kèm
+                        </span>
+                        <button class="btn btn-sm btn-primary" onclick="openDocsModal('TASK-FILES', 'Tài liệu nhiệm vụ')">Quản lý tệp</button>
+                    </div>
+                </div>
+
+                <!-- Comments -->
+                <div>
+                    <h4 data-i18n="task_comments_title" style="margin-bottom: 8px;">Trao đổi & bình luận</h4>
+                    <div id="task-modal-comments"></div>
+                    <div style="display: flex; gap: 8px; margin-top: 8px;">
+                        <input type="text" id="task-new-comment-input" data-i18n-placeholder="task_comment_placeholder" placeholder="Viết bình luận hoặc cập nhật tiến độ…" onkeydown="if(event.key==='Enter') addCommentToTask()">
+                        <button class="btn btn-sm btn-primary" onclick="addCommentToTask()" data-i18n="btn_send">Gửi</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer" style="justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" id="btn-toggle-blocker" class="btn btn-danger" onclick="toggleTaskBlocker()" data-i18n="btn_mark_blocked">Báo bị chặn</button>
+                    <button type="button" id="btn-workflow-submit" class="btn btn-secondary" onclick="openWorkflowSubmitModal(currentModalTaskId)" style="background: #F3E8FF; color: #7E22CE; border-color: #D8B4FE;" data-i18n="workflow_submit_btn">⚙️ Nộp nghiệm thu (Camunda)</button>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('modal-task-detail')" data-i18n="btn_close">Đóng</button>
+                    <button type="button" class="btn btn-primary" onclick="markTaskComplete(currentModalTaskId); closeModal('modal-task-detail');" data-i18n="btn_complete">✓ Hoàn thành</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: SUBMIT TASK TO CAMUNDA WORKFLOW -->
+    <div class="modal-overlay" id="modal-submit-workflow">
+        <div class="modal-window" style="width: 520px;">
+            <div class="modal-header">
+                <div>
+                    <h3 data-i18n="workflow_submit_modal_title">Nộp bài nghiệm thu nhiệm vụ</h3>
+                    <small style="color: var(--text-muted);">Quy trình Camunda BPMN 2.0 tự động chuyển việc cho Nhóm trưởng</small>
+                </div>
+                <button class="modal-close-btn" onclick="closeModal('modal-submit-workflow')">&times;</button>
+            </div>
+            <form onsubmit="handleWorkflowSubmit(event)">
+                <div class="modal-body">
+                    <input type="hidden" id="workflow-submit-task-id">
+                    <input type="hidden" id="workflow-is-resubmit" value="false">
+                    <div>
+                        <label data-i18n="workflow_submission_url">Đường dẫn bài nộp / Git PR / Báo cáo *</label>
+                        <input type="url" id="workflow-submit-url" placeholder="https://github.com/... hoặc link Google Docs" required>
+                    </div>
+                    <div>
+                        <label data-i18n="workflow_submission_notes">Ghi chú nghiệm thu cho Nhóm trưởng</label>
+                        <textarea id="workflow-submit-notes" rows="3" placeholder="Mô tả kết quả đã làm, các điểm lưu ý hoặc file đính kèm..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('modal-submit-workflow')" data-i18n="btn_cancel">Hủy</button>
+                    <button type="submit" class="btn btn-primary" data-i18n="workflow_submit_confirm">Xác nhận nộp bài</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- MODAL 5: DOCUMENT MANAGER -->
+    <div class="modal-overlay" id="modal-minio-docs">
+        <div class="modal-window" style="width: 700px;">
+            <div class="modal-header">
+                <div>
+                    <h3 id="modal-docs-title" style="display: flex; align-items: center; gap: 8px;">
+                        <span style="color: #eab308;">📁</span> Quản lý tài liệu dự án
+                    </h3>
+                    <small style="color: var(--text-muted);">Mã liên kết: <strong id="modal-docs-appid" style="color: var(--color-royal);"></strong></small>
+                </div>
+                <button class="modal-close-btn" onclick="closeModal('modal-minio-docs')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- Dropzone Upload Area -->
+                <div class="card" style="border: 2px dashed var(--border-color); text-align: center; padding: 24px; background: var(--bg-page);">
+                    <div style="font-size: 32px; margin-bottom: 6px;">📤</div>
+                    <h4 data-i18n="docs_dropzone_title">Tải lên tài liệu mới</h4>
+                    <p style="font-size: 12px; color: var(--text-muted); margin: 4px 0 14px;" data-i18n="docs_dropzone_desc">
+                        Hỗ trợ file: PDF, DOCX, XLSX, PNG, JPG (Tự động đánh version v1.0, v2.0)
+                    </p>
+                    <input type="file" id="modal-file-input" multiple style="display: none;" onchange="handleMinIOUpload(event)">
+                    <button class="btn btn-primary" onclick="document.getElementById('modal-file-input').click()" data-i18n="docs_btn_select">
+                        <span style="color: #fef08a; margin-right: 4px;">📁</span> Chọn tệp từ máy tính
+                    </button>
+                </div>
+
+                <!-- Documents List -->
+                <div>
+                    <h4 style="margin-bottom: 10px;" data-i18n="docs_list_title">Danh sách tài liệu đã lưu:</h4>
+                    <div id="modal-minio-list-container"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('modal-minio-docs')" data-i18n="btn_close">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- MODAL 6: INVITE MEMBER -->
+    <div class="modal-overlay" id="modal-invite-member">
+        <div class="modal-window" style="width: 480px;">
+            <div class="modal-header">
+                <h3 data-i18n="btn_invite_member">Mời thành viên vào dự án</h3>
+                <button class="modal-close-btn" onclick="closeModal('modal-invite-member')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div>
+                    <label data-i18n="invite_email_label">Email sinh viên *</label>
+                    <input type="email" id="invite-email" placeholder="name@sv.edu.vn" required>
+                </div>
+                <div>
+                    <label data-i18n="invite_role_label">Vai trò trong dự án</label>
+                    <select id="invite-role">
+                        <option value="Thành viên">Thành viên</option>
+                        <option value="Trưởng nhóm">Trưởng nhóm</option>
+                        <option value="Quan sát viên">Quan sát viên</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('modal-invite-member')" data-i18n="btn_cancel">Hủy</button>
+                <button class="btn btn-primary" onclick="sendProjectInvitation()" data-i18n="btn_send_invite">Gửi lời mời</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- MODAL 7: REGISTER / CREATE ACCOUNT -->
+    <div class="modal-overlay" id="modal-register">
+        <div class="modal-window" style="width: 520px;">
+            <div class="modal-header">
+                <div>
+                    <h3 data-i18n="register_title">Tạo tài khoản TeamFlow</h3>
+                    <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Tham gia không gian học tập và làm việc nhóm</p>
+                </div>
+                <button class="modal-close-btn" onclick="closeModal('modal-register')">&times;</button>
+            </div>
+            <form onsubmit="handleRegisterSubmit(event)">
+                <div class="modal-body" style="display: flex; flex-direction: column; gap: 12px;">
+                    <div>
+                        <label>Họ và tên *</label>
+                        <input type="text" id="reg-name" placeholder="Ví dụ: Trần Minh Hoàng" required>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div>
+                            <label>Mã sinh viên / Cán bộ *</label>
+                            <input type="text" id="reg-student-id" placeholder="20260101" required>
+                        </div>
+                        <div>
+                            <label>Vai trò *</label>
+                            <select id="reg-role">
+                                <option value="student">Sinh viên</option>
+                                <option value="teacher">Giảng viên</option>
+                                <option value="guest">Cá nhân</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label>Email trường / cá nhân *</label>
+                        <input type="email" id="reg-email" placeholder="hoangtm@sv.edu.vn" required>
+                    </div>
+                    <div>
+                        <label>Khoa / Chuyên ngành</label>
+                        <input type="text" id="reg-dept" placeholder="Công nghệ thông tin">
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div>
+                            <label>Mật khẩu *</label>
+                            <input type="password" id="reg-password" placeholder="Tối thiểu 6 ký tự" required minlength="6">
+                        </div>
+                        <div>
+                            <label>Xác nhận mật khẩu *</label>
+                            <input type="password" id="reg-password-confirm" placeholder="Nhập lại mật khẩu" required minlength="6">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('modal-register')" data-i18n="btn_cancel">Hủy</button>
+                    <button type="submit" class="btn btn-primary" data-i18n="btn_register_submit">Tạo tài khoản</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- MODAL 8: COURSE DETAIL (Xem đầy đủ thông tin môn học) -->
+    <div class="modal-overlay" id="modal-course-detail">
+        <div class="modal-window" style="width: 760px; max-height: 88vh; display: flex; flex-direction: column;">
+            <div class="modal-header" style="align-items: flex-start;">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span class="course-code" id="course-detail-code">CS301</span>
+                        <span class="badge badge-blue" id="course-detail-credits">3 tín chỉ</span>
+                        <span class="badge badge-green" id="course-detail-semester">Học kỳ I · 2026-2027</span>
+                    </div>
+                    <h2 id="course-detail-name" style="margin-top: 6px; font-size: 20px;">Kỹ thuật phần mềm</h2>
+                </div>
+                <button class="modal-close-btn" onclick="closeModal('modal-course-detail')">&times;</button>
+            </div>
+            <div class="modal-body" style="overflow-y: auto; display: flex; flex-direction: column; gap: 18px;">
+                <!-- Course Metadata Grid (No messy emojis, clean monochrome labels) -->
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; background: var(--bg-page); padding: 14px; border-radius: 8px; border: 1px solid var(--border-subtle);">
+                    <div>
+                        <div style="font-size: 11.5px; color: var(--text-muted); font-weight: 500;">Giảng viên phụ trách</div>
+                        <div id="course-detail-teacher" style="font-weight: 600; margin-top: 2px;">Nguyễn Minh Anh</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 11.5px; color: var(--text-muted); font-weight: 500;">Lịch học trong tuần</div>
+                        <div id="course-detail-schedule" style="font-weight: 600; margin-top: 2px;">Thứ Ba & Năm · 10:00–11:30</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 11.5px; color: var(--text-muted); font-weight: 500;">Phòng học</div>
+                        <div id="course-detail-room" style="font-weight: 600; margin-top: 2px;">B2-405</div>
+                    </div>
+                </div>
+
+                <!-- Course Description -->
+                <div>
+                    <h4 style="font-size: 13.5px; margin-bottom: 6px;">Mô tả & Mục tiêu môn học</h4>
+                    <p id="course-detail-desc" style="font-size: 13px; color: var(--text-body); line-height: 1.5; margin: 0;"></p>
+                </div>
+
+                <!-- Projects under this course -->
+                <div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <h4 style="font-size: 13.5px; margin: 0;">Dự án / Đồ án nhóm trong môn này (<span id="course-detail-projects-count">0</span>)</h4>
+                        <button class="btn btn-sm btn-primary" onclick="openCreateProjectForCurrentCourse()">+ Tạo dự án mới</button>
+                    </div>
+                    <div id="course-detail-projects-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
+                </div>
+
+                <!-- Course Documents (Yellow file icon) -->
+                <div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <span style="color: #eab308; font-size: 16px;">📁</span>
+                            <h4 style="font-size: 13.5px; margin: 0;">Tài liệu & Đề cương môn học</h4>
+                        </div>
+                        <button class="btn btn-sm btn-secondary" id="btn-course-upload-doc">📁 Quản lý tài liệu</button>
+                    </div>
+                    <div id="course-detail-docs-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
+                </div>
+            </div>
+            <div class="modal-footer" style="justify-content: space-between;">
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" class="btn btn-secondary" onclick="openEditCourseCurrentModal()">✏️ Sửa môn học</button>
+                    <button type="button" class="btn btn-danger" onclick="deleteCurrentCourse()">🗑️ Xóa môn học</button>
+                </div>
+                <button type="button" class="btn btn-primary" onclick="closeModal('modal-course-detail')">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- MODAL 9: EDIT COURSE (Sửa môn học) -->
+    <div class="modal-overlay" id="modal-edit-course">
+        <div class="modal-window">
+            <div class="modal-header">
+                <h3>Chỉnh sửa thông tin môn học</h3>
+                <button class="modal-close-btn" onclick="closeModal('modal-edit-course')">&times;</button>
+            </div>
+            <form onsubmit="handleEditCourseSubmit(event)">
+                <input type="hidden" id="edit-course-id">
+                <div class="modal-body">
+                    <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 12px;">
+                        <div>
+                            <label>Mã môn học *</label>
+                            <input type="text" id="edit-course-code" required>
+                        </div>
+                        <div>
+                            <label>Tên môn học *</label>
+                            <input type="text" id="edit-course-name" required>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px;">
+                        <div>
+                            <label>Giảng viên phụ trách</label>
+                            <input type="text" id="edit-course-teacher">
+                        </div>
+                        <div>
+                            <label>Số tín chỉ</label>
+                            <input type="number" id="edit-course-credits" min="1" max="10" value="3">
+                        </div>
+                    </div>
+                    <div>
+                        <label>Lịch học (Chọn thứ và ca học hoặc ngày từ lịch) *</label>
+                        <div style="display: flex; gap: 8px; margin-bottom: 6px;">
+                            <select id="edit-course-day" style="flex: 1;" onchange="updateCourseSchedulePreview('edit')">
+                                <option value="Thứ Hai">Thứ Hai</option>
+                                <option value="Thứ Ba">Thứ Ba</option>
+                                <option value="Thứ Tư">Thứ Tư</option>
+                                <option value="Thứ Năm">Thứ Năm</option>
+                                <option value="Thứ Sáu">Thứ Sáu</option>
+                                <option value="Thứ Bảy">Thứ Bảy</option>
+                                <option value="Chủ Nhật">Chủ Nhật</option>
+                                <option value="Thứ Hai & Tư">Thứ Hai & Tư</option>
+                                <option value="Thứ Ba & Năm">Thứ Ba & Năm</option>
+                                <option value="Thứ Tư & Sáu">Thứ Tư & Sáu</option>
+                                <option value="date_picker">📅 Chọn ngày từ lịch...</option>
+                            </select>
+                            <select id="edit-course-time-preset" style="flex: 1;" onchange="updateCourseSchedulePreview('edit')">
+                                <option value="08:00–10:00">Ca sáng 1: 08:00–10:00</option>
+                                <option value="10:00–11:30">Ca sáng 2: 10:00–11:30</option>
+                                <option value="13:30–15:30">Ca chiều 1: 13:30–15:30</option>
+                                <option value="15:30–17:30">Ca chiều 2: 15:30–17:30</option>
+                                <option value="18:00–20:00">Ca tối: 18:00–20:00</option>
+                                <option value="custom">Tùy chỉnh giờ...</option>
+                            </select>
+                        </div>
+                        <div id="edit-course-custom-row" style="display: none; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px;">
+                            <input type="date" id="edit-course-specific-date" onchange="updateCourseSchedulePreview('edit')" value="2026-10-12">
+                            <div style="display: flex; align-items: center; gap: 4px;">
+                                <input type="time" id="edit-course-time-start" value="08:00" onchange="updateCourseSchedulePreview('edit')">
+                                <span>–</span>
+                                <input type="time" id="edit-course-time-end" value="10:00" onchange="updateCourseSchedulePreview('edit')">
+                            </div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px;">
+                            <input type="text" id="edit-course-schedule" placeholder="Thứ Hai · 08:00–10:00" readonly style="background: var(--bg-page); font-weight: 600; color: var(--color-royal);">
+                            <input type="text" id="edit-course-room" placeholder="Phòng học (VD: A1-101)">
+                        </div>
+                    </div>
+                    <div>
+                        <label>Mô tả và mục tiêu môn học</label>
+                        <textarea id="edit-course-desc" rows="3" placeholder="Giới thiệu nội dung môn học, chuẩn đầu ra..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('modal-edit-course')">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/i18n.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

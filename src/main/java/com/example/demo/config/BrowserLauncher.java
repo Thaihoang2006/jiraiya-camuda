@@ -5,42 +5,22 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
-import java.awt.Desktop;
-import java.net.URI;
-
+/**
+ * Hiển thị đường dẫn ứng dụng sau khi khởi động thành công vào Console,
+ * không tự động bật trình duyệt (tránh làm phiền khi demo/test).
+ */
 @Component
 public class BrowserLauncher {
 
-    @Value("${server.port:8080}")
+    @Value("${server.port:8081}")
     private int serverPort;
 
     @EventListener(ApplicationReadyEvent.class)
-    public void openBrowserOnStartup() {
+    public void printStartupBanner() {
         String url = "http://localhost:" + serverPort;
-        System.out.println("=================================================");
-        System.out.println("🚀 Ứng dụng đã khởi động thành công!");
-        System.out.println("🌐 Đang tự động mở trình duyệt tại: " + url);
-        System.out.println("=================================================");
-
-        openBrowser(url);
-    }
-
-    private void openBrowser(String url) {
-        try {
-            String os = System.getProperty("os.name").toLowerCase();
-
-            if (os.contains("win")) {
-                // Mở trình duyệt mặc định trên Windows
-                Runtime.getRuntime().exec(new String[]{"rundll32", "url.dll,FileProtocolHandler", url});
-            } else if (os.contains("mac")) {
-                Runtime.getRuntime().exec(new String[]{"open", url});
-            } else if (os.contains("nix") || os.contains("nux")) {
-                Runtime.getRuntime().exec(new String[]{"xdg-open", url});
-            } else if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
-                Desktop.getDesktop().browse(new URI(url));
-            }
-        } catch (Exception e) {
-            System.err.println("⚠️ Không thể tự động mở trình duyệt: " + e.getMessage());
-        }
+        System.out.println("\n=======================================================");
+        System.out.println("🚀 Ứng dụng TeamFlow đã khởi động THÀNH CÔNG!");
+        System.out.println("🌐 Link TeamFlow (nhấp Ctrl + Click để mở): " + url);
+        System.out.println("=======================================================\n");
     }
 }

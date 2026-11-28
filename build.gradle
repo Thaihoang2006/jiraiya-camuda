@@ -2,6 +2,7 @@ plugins {
     id 'java'
     id 'org.springframework.boot' version '4.1.1'
     id 'io.spring.dependency-management' version '1.1.7'
+    id 'jacoco'
 }
 
 group = 'com.example'
@@ -25,13 +26,87 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'io.minio:minio:8.5.17'
     implementation 'commons-io:commons-io:2.18.0'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
+    implementation 'io.swagger:swagger-annotations:1.6.14'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.5'
+    implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
+    implementation 'org.camunda.bpm.springboot:camunda-bpm-spring-boot-starter:7.22.0'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.6'
     runtimeOnly 'com.mysql:mysql-connector-j'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.security:spring-security-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 tasks.named('test') {
     useJUnitPlatform()
+    finalizedBy jacocoTestReport
+}
+
+jacoco {
+    toolVersion = "0.8.12"
+}
+
+jacocoTestReport {
+    dependsOn test
+    reports {
+        xml.required = true
+        csv.required = true
+        html.required = true
+    }
+    afterEvaluate {
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(dir: it, exclude: [
+                "**/hibernateDao/**",
+                "**/common/**",
+                "**/config/**",
+                "**/constant/**",
+                "**/DemoApplication*",
+                "**/MinioStorageService*"
+            ])
+        }))
+    }
+    doLast {
+        def reportFile = layout.buildDirectory.file("reports/jacoco/test/jacocoTestReport.csv").get().asFile
+        if (reportFile.exists()) {
+            println "\n==========================================================="
+            println "               JACOCO CODE COVERAGE SUMMARY                "
+            println "==========================================================="
+            println String.format("%-30s | %-10s | %-12s", "Class Name", "Coverage", "Lines Tested")
+            println "-------------------------------+------------+--------------"
+            long totalMissed = 0
+            long totalCovered = 0
+            reportFile.eachLine { line, index ->
+                if (index > 1) {
+                    def cols = line.split(',')
+                    if (cols.size() >= 9) {
+                        def pkg = cols[1]
+                        def cls = cols[2]
+                        long instMissed = cols[3].toLong()
+                        long instCovered = cols[4].toLong()
+                        long lineMissed = cols[7].toLong()
+                        long lineCovered = cols[8].toLong()
+                        long totalInst = instMissed + instCovered
+                        long totalLines = lineMissed + lineCovered
+                        if (totalInst > 0 && (pkg.contains("service") || pkg.contains("dao") || pkg.contains("controller"))) {
+                            int pct = (int) Math.round((instCovered * 100.0) / totalInst)
+                            println String.format("%-30s | %9d%% | %5d/%-5d", cls, pct, lineCovered, totalLines)
+                        }
+                        totalMissed += instMissed
+                        totalCovered += instCovered
+                    }
+                }
+            }
+            long total = totalMissed + totalCovered
+            int totalPct = total > 0 ? (int) Math.round((totalCovered * 100.0) / total) : 0
+            println "==========================================================="
+            println String.format(" TOTAL PROJECT COVERAGE: %d%%", totalPct)
+            println " HTML Report: ${layout.buildDirectory.file('reports/jacoco/test/html/index.html').get().asFile.toURI()}"
+            println "===========================================================\n"
+        }
+    }
 }

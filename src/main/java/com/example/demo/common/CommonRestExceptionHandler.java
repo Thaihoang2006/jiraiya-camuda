@@ -147,6 +147,20 @@ public class CommonRestExceptionHandler {
     }
 
     /**
+     * Xử lý lỗi phân quyền truy cập (Access Denied / Forbidden - 403)
+     */
+    @ExceptionHandler({
+            org.springframework.security.access.AccessDeniedException.class,
+            org.springframework.security.authorization.AuthorizationDeniedException.class
+    })
+    public ResponseEntity<ApiResponse<Object>> handleAccessDenied(Exception ex) {
+        logger.warn("Access denied / 403 Forbidden: {}", ex.getMessage());
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(ApiResponse.error(HttpStatus.FORBIDDEN.value(), "🚫 Bạn không có quyền thực hiện thao tác này! (403 Forbidden - Access Denied)"));
+    }
+
+    /**
      * Bắt mọi ngoại lệ không mong muốn còn lại (Internal Server Error - 500)
      */
     @ExceptionHandler(Exception.class)

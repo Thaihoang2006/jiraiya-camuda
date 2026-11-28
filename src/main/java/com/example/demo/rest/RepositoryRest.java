@@ -1,0 +1,29 @@
+package com.example.demo.rest;
+
+import com.example.demo.entity.Repository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@Tag(name = "8. Source Code & Git Repositories", description = "APIs quản lý kho mã nguồn phần mềm kết nối dự án và issues")
+@SecurityRequirement(name = "bearerAuth")
+public interface RepositoryRest {
+
+    @GetMapping
+    @Operation(summary = "Lấy danh sách kho mã nguồn theo dự án")
+    ResponseEntity<List<Repository>> getRepositories(
+            @Parameter(description = "Mã dự án (nếu không truyền sẽ lấy tất cả)") @RequestParam(required = false) String projectId);
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Lấy chi tiết kho mã nguồn theo ID")
+    ResponseEntity<Repository> getRepositoryById(@PathVariable String id);
+
+    @PostMapping
+    @Operation(summary = "Tạo hoặc liên kết kho mã nguồn mới")
+    ResponseEntity<Repository> createRepository(@RequestBody Repository repo);
+}

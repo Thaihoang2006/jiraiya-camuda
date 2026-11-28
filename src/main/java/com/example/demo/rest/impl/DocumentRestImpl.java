@@ -1,7 +1,8 @@
-package com.example.demo.controller;
+package com.example.demo.rest.impl;
 
 import com.example.demo.common.ApiResponse;
 import com.example.demo.entity.Document;
+import com.example.demo.rest.DocumentRest;
 import com.example.demo.service.DocumentService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -12,24 +13,25 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * REST Controller cho Quản lý Tài liệu (Document Management).
+ * REST Service cho Quản lý Tài liệu (Document Management).
  * Toàn bộ các API trả về ApiResponse thống nhất; các ngoại lệ sẽ tự động được
  * gom về CommonRestExceptionHandler.
  */
 @RestController
 @RequestMapping("/api/documents")
 @CrossOrigin
-public class DocumentController {
+public class DocumentRestImpl implements DocumentRest {
 
     private final DocumentService documentService;
 
-    public DocumentController(DocumentService documentService) {
+    public DocumentRestImpl(DocumentService documentService) {
         this.documentService = documentService;
     }
 
     /**
      * 1. Upload danh sách tài liệu
      */
+    @Override
     @PostMapping("/upload")
     public ApiResponse<List<Document>> uploadDocuments(
             @RequestParam("files") List<MultipartFile> files,
@@ -42,6 +44,7 @@ public class DocumentController {
     /**
      * 2. Download tài liệu qua file path hoặc document id
      */
+    @Override
     @GetMapping("/download")
     public ResponseEntity<byte[]> downloadDocument(
             @RequestParam(required = false) String filePath,
@@ -56,6 +59,7 @@ public class DocumentController {
     /**
      * 3. Download tài liệu trực tiếp theo ID trên URL
      */
+    @Override
     @GetMapping("/download/{id}")
     public ResponseEntity<byte[]> downloadDocumentById(@PathVariable String id) {
         return documentService.downloadById(id);
@@ -64,6 +68,7 @@ public class DocumentController {
     /**
      * 4. Xóa mềm tài liệu qua body JSON {"id": "..."} theo mẫu của thầy
      */
+    @Override
     @PostMapping(value = "/delete", produces = "application/json")
     public ApiResponse<String> deleteDocument(@RequestBody Map<String, String> idMap) {
         String result = documentService.delete(idMap);
@@ -73,6 +78,7 @@ public class DocumentController {
     /**
      * 5. Lấy danh sách tài liệu theo appId (Foreign Key nghiệp vụ)
      */
+    @Override
     @GetMapping("/by-app/{appId}")
     public ApiResponse<List<Document>> getDocumentsByAppId(@PathVariable String appId) {
         return ApiResponse.success(documentService.getDocumentsByAppId(appId));
@@ -81,6 +87,7 @@ public class DocumentController {
     /**
      * 6. Lấy toàn bộ tài liệu trong hệ thống
      */
+    @Override
     @GetMapping
     public ApiResponse<List<Document>> getAllDocuments() {
         return ApiResponse.success(documentService.getAllDocuments());
@@ -89,6 +96,7 @@ public class DocumentController {
     /**
      * 7. Tìm kiếm và phân trang tài liệu theo appId
      */
+    @Override
     @GetMapping("/search")
     public ApiResponse<Map<String, Object>> searchDocuments(
             @RequestParam String appId,
@@ -110,6 +118,7 @@ public class DocumentController {
     /**
      * 8. Xem lịch sử các phiên bản (Version History) của một file
      */
+    @Override
     @GetMapping("/history")
     public ApiResponse<List<Document>> getHistoryVersions(
             @RequestParam String fileName,
@@ -120,6 +129,7 @@ public class DocumentController {
     /**
      * 9. Lấy phiên bản mới nhất của một file
      */
+    @Override
     @GetMapping("/latest")
     public ApiResponse<Document> getLatestDocument(
             @RequestParam String fileName,
@@ -130,6 +140,7 @@ public class DocumentController {
     /**
      * 10. Xóa mềm toàn bộ tài liệu thuộc appId
      */
+    @Override
     @DeleteMapping("/by-app/{appId}")
     public ApiResponse<String> deleteDocumentsByAppId(@PathVariable String appId) {
         documentService.softDeleteByAppId(appId);
@@ -139,6 +150,7 @@ public class DocumentController {
     /**
      * 11. Lấy danh sách tài liệu theo người tải lên (owner)
      */
+    @Override
     @GetMapping("/by-owner/{owner}")
     public ApiResponse<List<Document>> getDocumentsByOwner(@PathVariable String owner) {
         return ApiResponse.success(documentService.getDocumentsByOwner(owner));

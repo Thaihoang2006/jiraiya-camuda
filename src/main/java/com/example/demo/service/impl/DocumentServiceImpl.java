@@ -116,11 +116,7 @@ public class DocumentServiceImpl implements DocumentService {
         return documentList;
     }
 
-    /**
-     * Tạo tài liệu phiên bản mới khi trùng tên file:
-     * - Bản ghi cũ: active = false
-     * - Bản ghi mới: version = bản cũ + 1.0, active = true
-     */
+    
     public Document createDocumentWithNewVersion(String fileName, String appId, String fileobj, Document documentDetail) {
         Document doc = new Document();
         setDocumentDetails(fileName, appId, fileobj, doc);
@@ -159,8 +155,8 @@ public class DocumentServiceImpl implements DocumentService {
     @Transactional
     public String delete(Map<String, String> id) {
         Document document = fetchAndValidateDocumentById(id);
-        logger.info("Soft deleting document name: {}, id: {}", document.getName(), document.getId());
-        documentDao.softDelete(document.getId());
+        document.setDeleted(true);
+        documentDao.update(document);
         return CoreConstants.SUCCESS_JSON;
     }
 

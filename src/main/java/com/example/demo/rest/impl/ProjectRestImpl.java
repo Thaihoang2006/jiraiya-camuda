@@ -1,0 +1,128 @@
+package com.example.demo.rest.impl;
+
+import com.example.demo.entity.Project;
+import com.example.demo.entity.ProjectMember;
+import com.example.demo.exception.BusinessException;
+import com.example.demo.rest.ProjectRest;
+import com.example.demo.service.TeamFlowService;
+import com.example.demo.wrapper.MemberWrapper;
+import com.example.demo.wrapper.ProjectWrapper;
+import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+/**
+ * Controller quản lý Dự án / Đồ án nhóm (Projects) và Thành viên nhóm (Project Members).
+ * Thực thi kiểm tra phân quyền nhóm: Nhóm trưởng (Leader), Thành viên (Member), Giảng viên và Quản trị viên.
+ */
+@RestController
+@RequestMapping("/api/projects")
+@CrossOrigin(origins = "*", maxAge = 3600)
+public class ProjectRestImpl implements ProjectRest {
+
+    private static final Logger logger = LoggerFactory.getLogger(ProjectRestImpl.class);
+
+    @Autowired
+    private TeamFlowService teamFlowService;
+
+    @Override
+    @GetMapping
+    public ResponseEntity<List<Project>> getMyProjects() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String username = auth != null ? auth.getName() : "student";
+        String role = "ROLE_STUDENT";
+        if (auth != null) {
+            for (GrantedAuthority ga : auth.getAuthorities()) {
+                role = ga.getAuthority();
+                break;
+            }
+        }
+
+        List<Project> list = teamFlowService.getProjectsForUser(username, role);
+        return ResponseEntity.ok(list);
+    }
+
+    @Override
+    @GetMapping("/{id}")
+    public ResponseEntity<Project> getProjectById(@PathVariable String id) {
+        Project project = teamFlowService.getProjectById(id);
+        if (project == null) {
+            throw new BusinessException("Không tìm thấy đồ án với mã: " + id);
+        }
+        return ResponseEntity.ok(project);
+    }
+
+    @Override
+    @PostMapping
+    public ResponseEntity<Project> createProject(@Valid @RequestBody ProjectWrapper wrapper) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String currentUsername = auth != null ? auth.getName() : "student";
+        String currentFullName = currentUsername;
+
+        Project created = teamFlowService.createProject(wrapper, currentUsername, currentFullName);
+        return ResponseEntity.ok(created);
+    }
+
+    @Override
+    @PutMapping("/{id}")
+    public ResponseEntity<Project> updateProject(@PathVariable String id, @RequestBody ProjectWrapper wrapper) {
+        Project updated = teamFlowService.updateProject(id, wrapper);
+        return ResponseEntity.ok(updated);
+    }
+
+    @Override
+    @DeleteMapping("/{id}")
+    public ResponseEntity<String> deleteProject(@PathVariable String id) {
+        boolean deleted = teamFlowService.deleteProject(id);
+        if (!deleted) {
+            throw new BusinessException("Không tìm thấy đồ án cần xóa với mã: " + id);
+        }
+        return ResponseEntity.ok("Xóa đồ án thành công!");
+    }
+
+    // ==========================================
+    // THÀNH VIÊN VÀ PHÂN QUYỀN TRONG NHÓM
+    // ==========================================
+
+    @Override
+    @GetMapping("/{id}/members")
+    public ResponseEntity<List<ProjectMember>> getProjectMembers(@PathVariable String id) {
+        List<ProjectMember> members = teamFlowService.getMembersByProjectId(id);
+        return ResponseEntity.ok(members);
+    }
+
+    @Override
+    @PostMapping("/{id}/members")
+    public ResponseEntity<ProjectMember> addMember(@PathVariable String id, @Valid @RequestBody MemberWrapper wrapper) {
+        ProjectMember member = teamFlowService.addMember(id, wrapper);
+        return ResponseEntity.ok(member);
+    }
+
+    @Override
+    @PutMapping("/{id}/members/{memberId}/role")
+    public ResponseEntity<ProjectMember> updateMemberRole(
+            @PathVariable String id,
+            @PathVariable String memberId,
+            @RequestParam String role) {
+        ProjectMember updated = teamFlowService.updateMemberRole(id, memberId, role);
+        return ResponseEntity.ok(updated);
+    }
+
+    @Override
+    @DeleteMapping("/{id}/members/{memberId}")
+    public ResponseEntity<String> removeMember(@PathVariable String id, @PathVariable String memberId) {
+        boolean removed = teamFlowService.removeMember(id, memberId);
+        if (!removed) {
+            throw new BusinessException("Không tìm thấy thành viên để xóa khỏi nhóm!");
+        }
+        return ResponseEntity.ok("Đã xóa thành viên khỏi nhóm thành công!");
+    }
+}

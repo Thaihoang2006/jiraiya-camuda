@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_TeamFlowTaskWorkflow"
+                  targetNamespace="http://bpmn.io/schema/bpmn"
+                  exporter="Camunda Modeler"
+                  exporterVersion="5.20.0">
+
+  <bpmn:process id="task-approval-process" name="Quy trình Nghiệm thu &amp; Duyệt Nhiệm vụ Đồ án" isExecutable="true" camunda:historyTimeToLive="P30D">
+    
+    <!-- 1. BẮT ĐẦU: Thành viên nộp bài hoàn thành nhiệm vụ -->
+    <bpmn:startEvent id="StartEvent_TaskSubmitted" name="Thành viên nộp nhiệm vụ">
+      <bpmn:outgoing>Flow_To_LeaderReview</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <!-- 2. USER TASK: Nhóm trưởng Review & Đánh giá kết quả -->
+    <bpmn:userTask id="UserTask_LeaderReview" name="Nhóm trưởng Review kết quả" camunda:candidateGroups="LEADER">
+      <bpmn:documentation>Nhóm trưởng kiểm tra chất lượng mã nguồn hoặc tài liệu của thành viên.</bpmn:documentation>
+      <bpmn:incoming>Flow_To_LeaderReview</bpmn:incoming>
+      <bpmn:incoming>Flow_Rework_To_Review</bpmn:incoming>
+      <bpmn:outgoing>Flow_To_ReviewGateway</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <!-- 3. EXCLUSIVE GATEWAY: Quyết định Đạt hay Cần sửa lại? -->
+    <bpmn:exclusiveGateway id="Gateway_ReviewDecision" name="Kết quả Review?">
+      <bpmn:incoming>Flow_To_ReviewGateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_Approved</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Rejected</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <!-- 4. SERVICE TASK: Tự động cập nhật trạng thái DONE và tính tiến độ đồ án -->
+    <bpmn:serviceTask id="ServiceTask_AutoComplete" name="Tự động hoàn thành Task &amp; Tính tiến độ" camunda:delegateExpression="${taskCompletionDelegate}">
+      <bpmn:incoming>Flow_Approved</bpmn:incoming>
+      <bpmn:outgoing>Flow_To_EndApproved</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <!-- 5. USER TASK: Thành viên sửa lại bài khi bị từ chối -->
+    <bpmn:userTask id="UserTask_MemberRework" name="Thành viên chỉnh sửa &amp; Bổ sung" camunda:assignee="${memberAssignee}">
+      <bpmn:documentation>Thành viên nhận phản hồi từ nhóm trưởng và chỉnh sửa lại công việc.</bpmn:documentation>
+      <bpmn:incoming>Flow_Rejected</bpmn:incoming>
+      <bpmn:outgoing>Flow_Rework_To_Review</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <!-- 6. KẾT THÚC: Nhiệm vụ hoàn thành xuất sắc -->
+    <bpmn:endEvent id="EndEvent_TaskApproved" name="Nhiệm vụ Đạt &amp; Hoàn tất">
+      <bpmn:incoming>Flow_To_EndApproved</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <!-- ĐƯỜNG ĐI (SEQUENCE FLOWS) -->
+    <bpmn:sequenceFlow id="Flow_To_LeaderReview" sourceRef="StartEvent_TaskSubmitted" targetRef="UserTask_LeaderReview" />
+    <bpmn:sequenceFlow id="Flow_To_ReviewGateway" sourceRef="UserTask_LeaderReview" targetRef="Gateway_ReviewDecision" />
+    
+    <bpmn:sequenceFlow id="Flow_Approved" name="Đạt yêu cầu" sourceRef="Gateway_ReviewDecision" targetRef="ServiceTask_AutoComplete">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${approved == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <bpmn:sequenceFlow id="Flow_Rejected" name="Cần sửa lại" sourceRef="Gateway_ReviewDecision" targetRef="UserTask_MemberRework">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${approved == false}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <bpmn:sequenceFlow id="Flow_Rework_To_Review" sourceRef="UserTask_MemberRework" targetRef="UserTask_LeaderReview" />
+    <bpmn:sequenceFlow id="Flow_To_EndApproved" sourceRef="ServiceTask_AutoComplete" targetRef="EndEvent_TaskApproved" />
+
+  </bpmn:process>
+
+  <!-- BPMN DIAGRAM VISUAL COORDINATES (Cho phép mở và xem trên Camunda Modeler) -->
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="task-approval-process">
+      <bpmndi:BPMNShape id="_BPMNShape_Start" bpmnElement="StartEvent_TaskSubmitted">
+        <dc:Bounds x="180" y="140" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="_BPMNShape_Review" bpmnElement="UserTask_LeaderReview">
+        <dc:Bounds x="280" y="118" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="_BPMNShape_Gateway" bpmnElement="Gateway_ReviewDecision" isMarkerVisible="true">
+        <dc:Bounds x="460" y="133" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="_BPMNShape_Complete" bpmnElement="ServiceTask_AutoComplete">
+        <dc:Bounds x="570" y="118" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="_BPMNShape_Rework" bpmnElement="UserTask_MemberRework">
+        <dc:Bounds x="425" y="260" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="_BPMNShape_End" bpmnElement="EndEvent_TaskApproved">
+        <dc:Bounds x="760" y="140" width="36" height="36" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="Edge_1" bpmnElement="Flow_To_LeaderReview">
+        <di:waypoint x="216" y="158" />
+        <di:waypoint x="280" y="158" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_2" bpmnElement="Flow_To_ReviewGateway">
+        <di:waypoint x="400" y="158" />
+        <di:waypoint x="460" y="158" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_3" bpmnElement="Flow_Approved">
+        <di:waypoint x="510" y="158" />
+        <di:waypoint x="570" y="158" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_4" bpmnElement="Flow_Rejected">
+        <di:waypoint x="485" y="183" />
+        <di:waypoint x="485" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_5" bpmnElement="Flow_Rework_To_Review">
+        <di:waypoint x="425" y="300" />
+        <di:waypoint x="340" y="300" />
+        <di:waypoint x="340" y="198" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_6" bpmnElement="Flow_To_EndApproved">
+        <di:waypoint x="700" y="158" />
+        <di:waypoint x="760" y="158" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

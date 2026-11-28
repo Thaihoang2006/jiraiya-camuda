@@ -35,3 +35,16 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Temporary & Scratch Files ###
+scratch/
+TeamFlow_Backup/
+*.log
+*.bin
+*.tmp
+latest_prompt.txt
+scratch_user_req.txt
+frontend-test.js
+.workspace_init
+.DS_Store
+Thumbs.db

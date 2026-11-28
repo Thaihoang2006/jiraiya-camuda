@@ -53,9 +53,6 @@ public class StudentDaoImpl
         return query.getResultList();
     }
 
-    // ========================================================
-    // SẮP XẾP VÀ PHÂN TRANG (Pagination & Sorting theo Baeldung)
-    // ========================================================
 
     // 1. Sắp xếp động linh hoạt dùng Sort (tận dụng từ SimpleJpaRepository)
     @Override

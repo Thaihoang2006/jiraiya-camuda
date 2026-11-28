@@ -1,0 +1,1051 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Educaze Demo System - OpenAPI Specification",
+    "description": "Tài liệu đặc tả toàn bộ REST API của hệ thống: Mã hóa/Giải mã AES (Baeldung Standard), Quản lý Lớp học (Class Info), Sinh viên (Student), Tài liệu (Document), và Người dùng (User) kèm phân quyền Spring Security RBAC.",
+    "version": "1.0.0",
+    "contact": {
+      "name": "Nhóm Phát Triển Dự Án",
+      "email": "dev@example.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Máy chủ Development (Localhost)"
+    }
+  ],
+  "tags": [
+    {
+      "name": "AesCryptoRest",
+      "description": "APIs mã hóa và giải mã văn bản bằng thuật toán AES/CBC/PKCS5Padding (Baeldung Standard)"
+    },
+    {
+      "name": "ClassInfoRest",
+      "description": "APIs quản lý lớp học (Class Info) kèm phân quyền theo vai trò (ADMIN, LECTURER, STUDENT)"
+    },
+    {
+      "name": "StudentController",
+      "description": "APIs quản lý thông tin sinh viên và khoa viện"
+    },
+    {
+      "name": "DocumentController",
+      "description": "APIs quản lý và lưu trữ tài liệu MinIO"
+    },
+    {
+      "name": "UserController",
+      "description": "APIs quản trị tài khoản người dùng"
+    },
+    {
+      "name": "UserInfoRest",
+      "description": "APIs quản lý phê duyệt người dùng (User Info Management) và đồng bộ hệ thống User Management (UM)"
+    }
+  ],
+  "paths": {
+    "/api/user-info/update": {
+      "put": {
+        "tags": ["UserInfoRest"],
+        "summary": "Cập nhật trạng thái người dùng (Duyệt hoặc Từ chối) và đồng bộ với UM",
+        "description": "Thực thi @Transactional để phê duyệt (APPROVED) hoặc từ chối (REJECTED) hồ sơ. Nếu được duyệt, tự động tạo tổ chức (createOrganizationUM) nếu chưa có và tạo người dùng (createUserUM). Trả về Map<String, String> chứa kết quả {status: success}.",
+        "security": [
+          {
+            "basicAuth": ["ROLE_ADMIN"]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserInfoWrapper"
+              },
+              "example": {
+                "id": "USR_001",
+                "username": "tranvana",
+                "email": "vana@vju.edu.vn",
+                "organisation": "Khoa CNTT",
+                "status": "APPROVED"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cập nhật thành công, trả về Map<String, String>",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "example": {
+                  "status": "success",
+                  "user": "tranvana"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation Exception (Id field cannot be empty)"
+          },
+          "403": {
+            "description": "Chỉ Quản trị viên (ROLE_ADMIN) mới có quyền duyệt hồ sơ"
+          },
+          "404": {
+            "description": "Không tìm thấy người dùng (No user found with such id)"
+          }
+        }
+      }
+    },
+    "/api/crypto/aes/encrypt": {
+      "post": {
+        "tags": ["AesCryptoRest"],
+        "summary": "Mã hóa văn bản bằng thuật toán AES/CBC/PKCS5Padding",
+        "description": "Nhận vào chuỗi văn bản gốc (data) và khóa bí mật (secretKey tùy chọn). Hệ thống sinh Vector khởi tạo ngẫu nhiên (IV 16 bytes), mã hóa và trả về chuỗi Base64 kết hợp [IV + EncryptedBytes].",
+        "security": [
+          {
+            "basicAuth": ["ROLE_STUDENT", "ROLE_LECTURER", "ROLE_ADMIN"]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AesCryptoWrapper"
+              },
+              "example": {
+                "data": "Xin chao HUST 2026",
+                "secretKey": "MySecretPassword123"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mã hóa thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AesCryptoWrapper"
+                },
+                "example": {
+                  "data": "Xin chao HUST 2026",
+                  "secretKey": "MySecretPassword123",
+                  "result": "Gf63b+K...=="
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu văn bản cần mã hóa không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Từ chối truy cập (Access Denied)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi hệ thống trong quá trình mã hóa"
+          }
+        }
+      }
+    },
+    "/api/crypto/aes/decrypt": {
+      "post": {
+        "tags": ["AesCryptoRest"],
+        "summary": "Giải mã chuỗi Base64 bằng thuật toán AES/CBC/PKCS5Padding",
+        "description": "Nhận vào chuỗi Base64 và khóa bí mật tương ứng đã dùng để mã hóa. Hệ thống tách 16 bytes IV đầu tiên và giải mã về văn bản gốc UTF-8.",
+        "security": [
+          {
+            "basicAuth": ["ROLE_STUDENT", "ROLE_LECTURER", "ROLE_ADMIN"]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AesCryptoWrapper"
+              },
+              "example": {
+                "data": "Gf63b+K...==",
+                "secretKey": "MySecretPassword123"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Giải mã thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AesCryptoWrapper"
+                },
+                "example": {
+                  "data": "Gf63b+K...==",
+                  "secretKey": "MySecretPassword123",
+                  "result": "Xin chao HUST 2026"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu hoặc khóa giải mã không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Từ chối truy cập (Access Denied)"
+          },
+          "500": {
+            "description": "Lỗi giải mã (Sai khóa hoặc bản mã bị hỏng)"
+          }
+        }
+      }
+    },
+    "/api/crypto/aes/generate-key": {
+      "get": {
+        "tags": ["AesCryptoRest"],
+        "summary": "Sinh khóa AES ngẫu nhiên chuẩn KeyGenerator (128, 192, 256 bits)",
+        "description": "Sinh khóa đối xứng AES ngẫu nhiên bằng KeyGenerator và trả về chuỗi Base64. Chỉ dành riêng cho quyền ADMIN.",
+        "security": [
+          {
+            "basicAuth": ["ROLE_ADMIN"]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "keySize",
+            "in": "query",
+            "description": "Kích thước khóa tính theo bit (128, 192 hoặc 256)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 128,
+              "enum": [128, 192, 256]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tạo khóa AES thành công (Base64 String)",
+            "content": {
+              "text/plain": {
+                "example": "V3X8P2K1gJ+=="
+              }
+            }
+          },
+          "400": {
+            "description": "Kích thước khóa không hợp lệ (chỉ chấp nhận 128, 192, 256)"
+          },
+          "403": {
+            "description": "Từ chối truy cập - Yêu cầu quyền ROLE_ADMIN"
+          }
+        }
+      }
+    },
+    "/api/class-info/create": {
+      "post": {
+        "tags": ["ClassInfoRest"],
+        "summary": "Tạo lớp học mới (Class Info)",
+        "description": "Chỉ dành cho ADMIN hoặc GIẢNG VIÊN (ROLE_ADMIN, ROLE_LECTURER). Sinh viên gọi vào sẽ bị lỗi 403 Forbidden.",
+        "security": [
+          {
+            "basicAuth": ["ROLE_ADMIN", "ROLE_LECTURER"]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassInfoWrapper"
+              },
+              "example": {
+                "name": "Lập trình Web & An toàn mạng",
+                "domain": "CNTT",
+                "softwareType": "Web Application"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tạo lớp học thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassInfo"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Từ chối truy cập (Access is denied)"
+          },
+          "404": {
+            "description": "Không tìm thấy tài nguyên"
+          }
+        }
+      }
+    },
+    "/api/class-info/update": {
+      "put": {
+        "tags": ["ClassInfoRest"],
+        "summary": "Cập nhật thông tin lớp học hiện có",
+        "description": "Chỉ dành cho ADMIN hoặc GIẢNG VIÊN (ROLE_ADMIN, ROLE_LECTURER).",
+        "security": [
+          {
+            "basicAuth": ["ROLE_ADMIN", "ROLE_LECTURER"]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassInfoWrapper"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cập nhật thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassInfo"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Từ chối truy cập (Access is denied)"
+          }
+        }
+      }
+    },
+    "/api/class-info/{id}": {
+      "get": {
+        "tags": ["ClassInfoRest"],
+        "summary": "Lấy chi tiết lớp học theo ID",
+        "security": [
+          {
+            "basicAuth": ["ROLE_STUDENT", "ROLE_LECTURER", "ROLE_ADMIN"]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Class Info ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tìm thấy thông tin lớp học",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassInfo"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Từ chối truy cập"
+          },
+          "404": {
+            "description": "Không tìm thấy lớp học với ID đã cho"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["ClassInfoRest"],
+        "summary": "Xóa lớp học theo ID",
+        "description": "Chỉ duy nhất ADMIN (ROLE_ADMIN) mới có quyền xóa. Giảng viên và sinh viên sẽ bị chặn 403 Forbidden.",
+        "security": [
+          {
+            "basicAuth": ["ROLE_ADMIN"]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Class Info ID cần xóa",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Xóa thành công",
+            "content": {
+              "text/plain": {
+                "example": "Class Info deleted successfully"
+              }
+            }
+          },
+          "403": {
+            "description": "Từ chối truy cập (Access is denied)"
+          },
+          "404": {
+            "description": "Không tìm thấy lớp học cần xóa"
+          }
+        }
+      }
+    },
+    "/api/class-info/list": {
+      "get": {
+        "tags": ["ClassInfoRest"],
+        "summary": "Lấy toàn bộ danh sách lớp học",
+        "security": [
+          {
+            "basicAuth": ["ROLE_STUDENT", "ROLE_LECTURER", "ROLE_ADMIN"]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách tất cả lớp học",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClassInfo"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Từ chối truy cập"
+          }
+        }
+      }
+    },
+    "/api/class-info/name/{name}": {
+      "get": {
+        "tags": ["ClassInfoRest"],
+        "summary": "Lấy lớp học theo tên",
+        "security": [
+          {
+            "basicAuth": ["ROLE_STUDENT", "ROLE_LECTURER", "ROLE_ADMIN"]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "Tên lớp học",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thông tin lớp học",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/class-info/domain/{domain}": {
+      "get": {
+        "tags": ["ClassInfoRest"],
+        "summary": "Lấy danh sách lớp học theo chuyên ngành (domain)",
+        "security": [
+          {
+            "basicAuth": ["ROLE_STUDENT", "ROLE_LECTURER", "ROLE_ADMIN"]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "domain",
+            "in": "path",
+            "required": true,
+            "description": "Tên domain/khối ngành",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách lớp học theo domain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClassInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/class-info/search": {
+      "get": {
+        "tags": ["ClassInfoRest"],
+        "summary": "Tìm kiếm lớp học nâng cao có phân trang và sắp xếp",
+        "security": [
+          {
+            "basicAuth": ["ROLE_STUDENT", "ROLE_LECTURER", "ROLE_ADMIN"]
+          }
+        ],
+        "parameters": [
+          { "name": "query", "in": "query", "description": "Từ khóa tìm kiếm", "schema": { "type": "string" } },
+          { "name": "lowerLimit", "in": "query", "description": "Vị trí bắt đầu", "schema": { "type": "integer" } },
+          { "name": "upperLimit", "in": "query", "description": "Số lượng bản ghi", "schema": { "type": "integer" } },
+          { "name": "orderBy", "in": "query", "description": "Trường sắp xếp", "schema": { "type": "string" } },
+          { "name": "orderType", "in": "query", "description": "ASC hoặc DESC", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Kết quả tìm kiếm",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClassInfo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/class-info/count": {
+      "get": {
+        "tags": ["ClassInfoRest"],
+        "summary": "Đếm tổng số lượng lớp học",
+        "security": [
+          {
+            "basicAuth": ["ROLE_ADMIN"]
+          }
+        ],
+        "parameters": [
+          { "name": "query", "in": "query", "description": "Bộ lọc đếm", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tổng số lượng lớp học",
+            "content": {
+              "application/json": {
+                "schema": { "type": "integer" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/students": {
+      "get": {
+        "tags": ["StudentController"],
+        "summary": "Lấy danh sách tất cả sinh viên",
+        "responses": {
+          "200": {
+            "description": "Danh sách sinh viên",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Student"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["StudentController"],
+        "summary": "Thêm mới sinh viên",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Student"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thêm mới thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Student"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/students/{id}": {
+      "get": {
+        "tags": ["StudentController"],
+        "summary": "Lấy thông tin chi tiết sinh viên theo ID",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Chi tiết sinh viên",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Student"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["StudentController"],
+        "summary": "Cập nhật sinh viên theo ID",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Student"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cập nhật thành công"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["StudentController"],
+        "summary": "Xóa sinh viên theo ID",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Xóa sinh viên thành công"
+          }
+        }
+      }
+    },
+    "/api/students/department": {
+      "get": {
+        "tags": ["StudentController"],
+        "summary": "Lọc sinh viên theo tên khoa",
+        "parameters": [
+          { "name": "department", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách sinh viên theo khoa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Student"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/students/search": {
+      "get": {
+        "tags": ["StudentController"],
+        "summary": "Tìm kiếm sinh viên theo từ khóa (tên hoặc email)",
+        "parameters": [
+          { "name": "keyword", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách sinh viên khớp từ khóa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Student"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/documents/upload": {
+      "post": {
+        "tags": ["DocumentController"],
+        "summary": "Tải tài liệu lên MinIO Storage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Tệp tin đính kèm tải lên"
+                  },
+                  "title": { "type": "string" },
+                  "description": { "type": "string" }
+                },
+                "required": ["file"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tải lên thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Document"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/documents": {
+      "get": {
+        "tags": ["DocumentController"],
+        "summary": "Lấy danh sách tất cả tài liệu",
+        "responses": {
+          "200": {
+            "description": "Danh sách tài liệu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Document"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/documents/download/{id}": {
+      "get": {
+        "tags": ["DocumentController"],
+        "summary": "Tải xuống tài liệu từ MinIO theo ID",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "File nhị phân tài liệu"
+          }
+        }
+      }
+    },
+    "/api/documents/{id}": {
+      "delete": {
+        "tags": ["DocumentController"],
+        "summary": "Xóa tài liệu và tệp lưu trữ trên MinIO",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Xóa tài liệu thành công"
+          }
+        }
+      }
+    },
+    "/api/users": {
+      "get": {
+        "tags": ["UserController"],
+        "summary": "Lấy danh sách người dùng",
+        "responses": {
+          "200": {
+            "description": "Danh sách người dùng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/User"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["UserController"],
+        "summary": "Tạo người dùng mới",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/User"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tạo người dùng thành công"
+          }
+        }
+      }
+    },
+    "/api/users/{id}": {
+      "get": {
+        "tags": ["UserController"],
+        "summary": "Lấy chi tiết người dùng theo ID",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thông tin người dùng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["UserController"],
+        "summary": "Cập nhật thông tin người dùng",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/User"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cập nhật thành công"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["UserController"],
+        "summary": "Xóa người dùng theo ID",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Xóa thành công"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "basicAuth": {
+        "type": "http",
+        "scheme": "basic",
+        "description": "Xác thực HTTP Basic Auth. Các tài khoản mẫu: admin/admin123 (ROLE_ADMIN), lecturer/lecturer123 (ROLE_LECTURER), student/student123 (ROLE_STUDENT)."
+      }
+    },
+    "schemas": {
+      "AesCryptoWrapper": {
+        "type": "object",
+        "description": "DTO dữ liệu mã hóa / giải mã AES",
+        "properties": {
+          "data": {
+            "type": "string",
+            "description": "Văn bản gốc (khi mã hóa) hoặc chuỗi Base64 (khi giải mã)",
+            "example": "Xin chào Đại học 2026"
+          },
+          "secretKey": {
+            "type": "string",
+            "description": "Khóa bí mật đối xứng tùy chọn (nếu để trống hệ thống dùng khóa mặc định)",
+            "example": "MySecretPass123!"
+          },
+          "result": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Kết quả chuỗi Base64 (sau khi mã hóa) hoặc văn bản gốc (sau khi giải mã)",
+            "example": "F4b8hT...=="
+          }
+        },
+        "required": ["data"]
+      },
+      "ClassInfoWrapper": {
+        "type": "object",
+        "description": "DTO thông tin lớp học",
+        "properties": {
+          "id": { "type": "string" },
+          "appId": { "type": "string" },
+          "name": { "type": "string", "example": "Lập trình Web Java Spring Boot" },
+          "softwareType": { "type": "string", "example": "Web Application" },
+          "domain": { "type": "string", "example": "CNTT" },
+          "targetOperator": { "type": "string" },
+          "review": { "type": "string" },
+          "reviewCount": { "type": "integer" },
+          "installationCount": { "type": "integer" },
+          "iconPath": { "type": "string" },
+          "templateDetailId": { "type": "string" }
+        },
+        "required": ["name"]
+      },
+      "ClassInfo": {
+        "type": "object",
+        "description": "Thực thể Lớp học (Class Info Entity)",
+        "properties": {
+          "id": { "type": "string" },
+          "appId": { "type": "string" },
+          "name": { "type": "string" },
+          "softwareType": { "type": "string" },
+          "domain": { "type": "string" },
+          "targetOperator": { "type": "string" },
+          "review": { "type": "string" },
+          "reviewCount": { "type": "integer" },
+          "installationCount": { "type": "integer" },
+          "iconPath": { "type": "string" },
+          "templateDetailId": { "type": "string" }
+        }
+      },
+      "Student": {
+        "type": "object",
+        "description": "Thực thể Sinh viên (Student Entity)",
+        "properties": {
+          "studentId": { "type": "integer", "example": 1 },
+          "studentName": { "type": "string", "example": "Nguyễn Văn A" },
+          "dob": { "type": "string", "format": "date", "example": "2003-05-15" },
+          "email": { "type": "string", "format": "email", "example": "vana@example.com" },
+          "department": { "$ref": "#/components/schemas/Department" }
+        },
+        "required": ["studentName", "dob"]
+      },
+      "Department": {
+        "type": "object",
+        "description": "Thực thể Khoa / Bộ môn",
+        "properties": {
+          "departmentId": { "type": "integer", "example": 1 },
+          "departmentName": { "type": "string", "example": "Cong nghe thong tin" }
+        }
+      },
+      "Document": {
+        "type": "object",
+        "description": "Thực thể Tài liệu lưu trữ",
+        "properties": {
+          "id": { "type": "integer", "example": 10 },
+          "title": { "type": "string", "example": "Báo cáo đề tài.pdf" },
+          "description": { "type": "string" },
+          "fileName": { "type": "string" },
+          "fileSize": { "type": "integer" },
+          "contentType": { "type": "string" },
+          "minioObjectName": { "type": "string" },
+          "uploadDate": { "type": "string", "format": "date-time" }
+        }
+      },
+      "User": {
+        "type": "object",
+        "description": "Thực thể Người dùng hệ thống",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "username": { "type": "string", "example": "admin" },
+          "role": { "type": "string", "example": "ADMIN" }
+        }
+      },
+      "ApiResponse": {
+        "type": "object",
+        "description": "Định dạng phản hồi lỗi/chuẩn hóa toàn cục của hệ thống",
+        "properties": {
+          "status": { "type": "integer", "example": 403 },
+          "message": { "type": "string", "example": "Bạn không có quyền thực hiện thao tác này! (403 Forbidden)" },
+          "data": { "type": "object", "nullable": true }
+        }
+      },
+      "UserInfoWrapper": {
+        "type": "object",
+        "description": "DTO cập nhật trạng thái người dùng và đồng bộ User Management (UM)",
+        "properties": {
+          "id": { "type": "string", "example": "USR_001" },
+          "username": { "type": "string", "example": "tranvana" },
+          "email": { "type": "string", "example": "vana@vju.edu.vn" },
+          "organisation": { "type": "string", "example": "Khoa CNTT" },
+          "status": { "type": "string", "example": "APPROVED" },
+          "role": { "type": "string", "example": "ROLE_LECTURER" }
+        },
+        "required": ["id", "status"]
+      }
+    }
+  }
+}

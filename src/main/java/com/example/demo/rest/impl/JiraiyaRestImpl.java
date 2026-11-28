@@ -1,7 +1,8 @@
-package com.example.demo.controller;
+package com.example.demo.rest.impl;
 
 import com.example.demo.entity.Department;
 import com.example.demo.entity.Student;
+import com.example.demo.rest.JiraiyaRest;
 import com.example.demo.service.StudentService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
@@ -15,14 +16,14 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/students")
+@RequestMapping({"/api/jiraiya", "/api/students"})
 @CrossOrigin
-public class StudentController {
+public class JiraiyaRestImpl implements JiraiyaRest {
 
     private final StudentService studentService;
     private final EntityManager entityManager;
 
-    public StudentController(
+    public JiraiyaRestImpl(
             StudentService studentService,
             EntityManager entityManager) {
 
@@ -31,16 +32,16 @@ public class StudentController {
     }
 
     // ========================================================
-    // LẤY TẤT CẢ SINH VIÊN (HỖ TRỢ SẮP XẾP ĐỘNG THEO BAELDUNG)
+    // LẤY TẤT CẢ DANH SÁCH (HỖ TRỢ SẮP XẾP ĐỘNG THEO BAELDUNG)
     // ========================================================
 
+    @Override
     @GetMapping
     public ResponseEntity<List<Student>> getAllStudents(
             @RequestParam(required = false) String sort,
             @RequestParam(required = false, defaultValue = "studentId") String sortBy,
             @RequestParam(required = false, defaultValue = "asc") String direction) {
 
-        // 1. Nếu truyền tham số sort kiểu "id_desc", "id_asc", "name_asc", "name_desc" từ giao diện
         if (sort != null && !sort.isBlank()) {
             switch (sort.trim().toLowerCase()) {
                 case "id_desc":
@@ -56,7 +57,6 @@ public class StudentController {
             }
         }
 
-        // 2. Sắp xếp động theo sortBy và direction (chuẩn REST API theo Baeldung)
         Sort dynamicSort = "desc".equalsIgnoreCase(direction)
                 ? Sort.by(sortBy).descending()
                 : Sort.by(sortBy).ascending();
@@ -65,9 +65,10 @@ public class StudentController {
     }
 
     // =========================
-    // LẤY SINH VIÊN THEO ID
+    // LẤY THEO ID
     // =========================
 
+    @Override
     @GetMapping("/{id}")
     public ResponseEntity<Student> getStudentById(
             @PathVariable Long id) {
@@ -82,139 +83,99 @@ public class StudentController {
     }
 
     // =========================
-    // THÊM SINH VIÊN
+    // THÊM MỚI
     // =========================
 
+    @Override
     @PostMapping
     public ResponseEntity<?> createStudent(
             @RequestBody Student student) {
 
         try {
-
             resolveDepartment(student);
-
-            Student savedStudent =
-                    studentService.save(student);
-
+            Student savedStudent = studentService.save(student);
             return ResponseEntity.ok(savedStudent);
-
         } catch (IllegalArgumentException e) {
-
-            return ResponseEntity
-                    .badRequest()
-                    .body(e.getMessage());
-
+            return ResponseEntity.badRequest().body(e.getMessage());
         } catch (Exception e) {
-
-            return ResponseEntity
-                    .internalServerError()
-                    .body("Không thể thêm sinh viên: " + e.getMessage());
+            return ResponseEntity.internalServerError().body("Không thể thêm: " + e.getMessage());
         }
     }
 
     // =========================
-    // SỬA SINH VIÊN
+    // SỬA CẬP NHẬT
     // =========================
 
+    @Override
     @PutMapping("/{id}")
     public ResponseEntity<?> updateStudent(
             @PathVariable Long id,
             @RequestBody Student student) {
 
         try {
-
-            Student existingStudent =
-                    studentService.getById(id);
-
+            Student existingStudent = studentService.getById(id);
             if (existingStudent == null) {
                 return ResponseEntity.notFound().build();
             }
 
             student.setStudentId(id);
-
             resolveDepartment(student);
-
-            Student updatedStudent =
-                    studentService.update(student);
-
+            Student updatedStudent = studentService.update(student);
             return ResponseEntity.ok(updatedStudent);
-
         } catch (IllegalArgumentException e) {
-
-            return ResponseEntity
-                    .badRequest()
-                    .body(e.getMessage());
-
+            return ResponseEntity.badRequest().body(e.getMessage());
         } catch (Exception e) {
-
-            return ResponseEntity
-                    .internalServerError()
-                    .body("Không thể cập nhật sinh viên: " + e.getMessage());
+            return ResponseEntity.internalServerError().body("Không thể cập nhật: " + e.getMessage());
         }
     }
 
     // =========================
-    // XÓA SINH VIÊN
+    // XÓA
     // =========================
 
+    @Override
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteStudent(
             @PathVariable Long id) {
 
-        Student existingStudent =
-                studentService.getById(id);
-
+        Student existingStudent = studentService.getById(id);
         if (existingStudent == null) {
             return ResponseEntity.notFound().build();
         }
 
         studentService.delete(id);
-
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok("Xóa thành công!");
     }
 
-    // =========================
-    // SẮP XẾP ID TĂNG
-    // =========================
+    // ========================================================
+    // SẮP XẾP
+    // ========================================================
 
-    @GetMapping("/sort/id/asc")
+    @Override
+    @GetMapping("/sort/id-asc")
     public ResponseEntity<List<Student>> sortIdAsc() {
-
         return ResponseEntity.ok(
-                studentService.findAllByOrderByIdAsc()
+                studentService.findAll(Sort.by("studentId").ascending())
         );
     }
 
-    // =========================
-    // SẮP XẾP ID GIẢM
-    // =========================
-
-    @GetMapping("/sort/id/desc")
+    @Override
+    @GetMapping("/sort/id-desc")
     public ResponseEntity<List<Student>> sortIdDesc() {
-
         return ResponseEntity.ok(
-                studentService.findAllByOrderByIdDesc()
+                studentService.findAll(Sort.by("studentId").descending())
         );
     }
 
-    // =========================
-    // SẮP XẾP TÊN A-Z
-    // =========================
-
-    @GetMapping("/sort/name/asc")
+    @Override
+    @GetMapping("/sort/name-asc")
     public ResponseEntity<List<Student>> sortNameAsc() {
-
         return ResponseEntity.ok(
-                studentService.findAllByOrderByNameAsc()
+                studentService.findAll(Sort.by("studentName").ascending())
         );
     }
 
-    // ========================================================
-    // SẮP XẾP ĐỘNG THEO SORT (Baeldung)
-    // Ví dụ: GET /api/students/sort?sortBy=studentName&direction=asc
-    //        GET /api/students/sort?sortBy=studentId&direction=desc
-    // ========================================================
-
+    @Override
     @GetMapping("/sort")
     public ResponseEntity<List<Student>> sortStudents(
             @RequestParam(defaultValue = "studentId") String sortBy,
@@ -224,14 +185,16 @@ public class StudentController {
                 ? Sort.by(sortBy).descending()
                 : Sort.by(sortBy).ascending();
 
-        return ResponseEntity.ok(studentService.findAll(sort));
+        return ResponseEntity.ok(
+                studentService.findAll(sort)
+        );
     }
 
     // ========================================================
-    // PHÂN TRANG VÀ SẮP XẾP (Page<Student> - Baeldung)
-    // Ví dụ: GET /api/students/page?page=0&size=5&sortBy=studentId&direction=asc
+    // PHÂN TRANG
     // ========================================================
 
+    @Override
     @GetMapping("/page")
     public ResponseEntity<Page<Student>> getStudentsPaged(
             @RequestParam(defaultValue = "0") int page,
@@ -247,11 +210,7 @@ public class StudentController {
         return ResponseEntity.ok(studentService.findAll(pageable));
     }
 
-    // ========================================================
-    // PHÂN TRANG TÌM KIẾM THEO TỪ KHÓA (Page<Student>)
-    // Ví dụ: GET /api/students/search/page?keyword=Nguyen&page=0&size=5
-    // ========================================================
-
+    @Override
     @GetMapping("/search/page")
     public ResponseEntity<Page<Student>> searchStudentsPaged(
             @RequestParam String keyword,
@@ -268,11 +227,7 @@ public class StudentController {
         return ResponseEntity.ok(studentService.searchByKeywordQuery(keyword, pageable));
     }
 
-    // ========================================================
-    // PHÂN TRANG THEO KHOA (Page<Student>)
-    // Ví dụ: GET /api/students/department/page?name=CNTT&page=0&size=5
-    // ========================================================
-
+    @Override
     @GetMapping("/department/page")
     public ResponseEntity<Page<Student>> getStudentsByDepartmentPaged(
             @RequestParam String name,
@@ -283,10 +238,7 @@ public class StudentController {
         return ResponseEntity.ok(studentService.findByDepartmentQuery(name, pageable));
     }
 
-    // =========================
-    // TÌM THEO KHOA
-    // =========================
-
+    @Override
     @GetMapping({"/department", "/by-department"})
     public ResponseEntity<List<Student>> findByDepartment(
             @RequestParam(required = false) String name,
@@ -298,10 +250,7 @@ public class StudentController {
         );
     }
 
-    // =========================
-    // TÌM KIẾM
-    // =========================
-
+    @Override
     @GetMapping("/search")
     public ResponseEntity<List<Student>> search(
             @RequestParam String keyword) {
@@ -311,10 +260,7 @@ public class StudentController {
         );
     }
 
-    // =========================
-    // KIỂM TRA EMAIL
-    // =========================
-
+    @Override
     @GetMapping("/check-email")
     public ResponseEntity<Boolean> checkEmail(
             @RequestParam String email) {
@@ -324,50 +270,28 @@ public class StudentController {
         );
     }
 
-    // =========================
-    // TÌM DEPARTMENT
-    // =========================
-
     private void resolveDepartment(Student student) {
-
         if (student.getDepartment() == null) {
             return;
         }
 
-        String departmentName =
-                student.getDepartment().getDepartmentName();
-
-        if (departmentName == null ||
-                departmentName.trim().isEmpty()) {
-
+        String departmentName = student.getDepartment().getDepartmentName();
+        if (departmentName == null || departmentName.trim().isEmpty()) {
             student.setDepartment(null);
             return;
         }
 
-        TypedQuery<Department> query =
-                entityManager.createQuery(
-                        "SELECT d FROM Department d " +
-                                "WHERE LOWER(d.departmentName) = LOWER(:name)",
-                        Department.class
-                );
-
-        query.setParameter(
-                "name",
-                departmentName.trim()
+        TypedQuery<Department> query = entityManager.createQuery(
+                "SELECT d FROM Department d WHERE LOWER(d.departmentName) = LOWER(:name)",
+                Department.class
         );
+        query.setParameter("name", departmentName.trim());
 
-        List<Department> departments =
-                query.getResultList();
-
+        List<Department> departments = query.getResultList();
         if (departments.isEmpty()) {
-
-            throw new IllegalArgumentException(
-                    "Không tìm thấy khoa: " + departmentName
-            );
+            throw new IllegalArgumentException("Không tìm thấy khoa: " + departmentName);
         }
 
-        student.setDepartment(
-                departments.get(0)
-        );
+        student.setDepartment(departments.get(0));
     }
 }

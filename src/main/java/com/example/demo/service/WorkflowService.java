@@ -1,0 +1,219 @@
+package com.example.demo.service;
+
+import com.example.demo.entity.TaskItem;
+import com.example.demo.exception.BusinessException;
+import com.example.demo.wrapper.ReviewWorkflowRequest;
+import com.example.demo.wrapper.StartWorkflowRequest;
+import com.example.demo.wrapper.WorkflowTaskItemResponse;
+import org.camunda.bpm.engine.HistoryService;
+import org.camunda.bpm.engine.RepositoryService;
+import org.camunda.bpm.engine.RuntimeService;
+import org.camunda.bpm.engine.TaskService;
+import org.camunda.bpm.engine.history.HistoricActivityInstance;
+import org.camunda.bpm.engine.repository.ProcessDefinition;
+import org.camunda.bpm.engine.runtime.ProcessInstance;
+import org.camunda.bpm.engine.task.Task;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+/**
+ * Service tích hợp trực tiếp với Camunda Process Engine.
+ * Điều khiển toàn bộ vòng đời duyệt và nghiệm thu công việc:
+ * Start -> Leader Review -> Exclusive Gateway -> (Approved -> Service Task -> End / Rejected -> Rework -> Review).
+ */
+@Service
+public class WorkflowService {
+
+    private static final Logger logger = LoggerFactory.getLogger(WorkflowService.class);
+    public static final String PROCESS_KEY = "task-approval-process";
+
+    @Autowired
+    private RuntimeService runtimeService;
+
+    @Autowired
+    private TaskService taskService;
+
+    @Autowired
+    private HistoryService historyService;
+
+    @Autowired
+    private RepositoryService repositoryService;
+
+    @Autowired
+    private TeamFlowService teamFlowService;
+
+    /**
+     * Khởi chạy quy trình nghiệm thu nhiệm vụ đồ án
+     */
+    public String startTaskApprovalWorkflow(StartWorkflowRequest request, String memberUsername) {
+        if (request == null || request.getTaskId() == null || request.getTaskId().trim().isEmpty()) {
+            throw new BusinessException("Mã nhiệm vụ (taskId) không được để trống!");
+        }
+
+        String taskId = request.getTaskId().trim();
+        TaskItem task = teamFlowService.getTaskById(taskId);
+        if (task == null) {
+            throw new BusinessException("Không tìm thấy nhiệm vụ với mã: " + taskId);
+        }
+
+        // Cập nhật trạng thái nhiệm vụ trong TeamFlow thành IN_REVIEW (Khóa quy trình Camunda)
+        teamFlowService.updateTaskStatus(taskId, "IN_REVIEW");
+
+        Map<String, Object> variables = new HashMap<>();
+        variables.put("taskId", taskId);
+        variables.put("taskTitle", task.getTitle());
+        variables.put("projectId", request.getProjectId() != null ? request.getProjectId() : task.getProjectId());
+        variables.put("memberAssignee", memberUsername != null ? memberUsername : task.getAssignedTo());
+        variables.put("submissionLink", request.getSubmissionLink() != null ? request.getSubmissionLink() : "");
+        variables.put("submissionNotes", request.getSubmissionNotes() != null ? request.getSubmissionNotes() : "");
+
+        ProcessInstance processInstance = runtimeService.startProcessInstanceByKey(PROCESS_KEY, taskId, variables);
+        logger.info(">>> Đã khởi chạy thành công quy trình Camunda BPMN ID: {} cho Task: {}", processInstance.getId(), taskId);
+
+        return processInstance.getId();
+    }
+
+    /**
+     * Lấy danh sách nhiệm vụ đang chờ Nhóm trưởng Review
+     */
+    public List<WorkflowTaskItemResponse> getPendingLeaderTasks() {
+        List<Task> tasks = taskService.createTaskQuery()
+                .processDefinitionKey(PROCESS_KEY)
+                .taskDefinitionKey("UserTask_LeaderReview")
+                .orderByTaskCreateTime().desc()
+                .list();
+
+        return tasks.stream().map(this::mapToResponse).collect(Collectors.toList());
+    }
+
+    /**
+     * Lấy danh sách nhiệm vụ đang cần Thành viên chỉnh sửa lại (sau khi bị Nhóm trưởng từ chối)
+     */
+    public List<WorkflowTaskItemResponse> getPendingMemberReworkTasks(String memberUsername) {
+        List<Task> tasks = taskService.createTaskQuery()
+                .processDefinitionKey(PROCESS_KEY)
+                .taskDefinitionKey("UserTask_MemberRework")
+                .orderByTaskCreateTime().desc()
+                .list();
+
+        if (memberUsername != null && !memberUsername.trim().isEmpty()) {
+            tasks = tasks.stream()
+                    .filter(t -> memberUsername.equalsIgnoreCase(t.getAssignee()) || memberUsername.equalsIgnoreCase((String) taskService.getVariable(t.getId(), "memberAssignee")))
+                    .collect(Collectors.toList());
+        }
+
+        return tasks.stream().map(this::mapToResponse).collect(Collectors.toList());
+    }
+
+    /**
+     * Nhóm trưởng đánh giá kết quả nghiệm thu (Đạt hoặc Yêu cầu sửa)
+     */
+    public void reviewTask(String camundaTaskId, ReviewWorkflowRequest request, String leaderUsername) {
+        Task task = taskService.createTaskQuery().taskId(camundaTaskId).singleResult();
+        if (task == null) {
+            throw new BusinessException("Không tìm thấy nhiệm vụ Camunda với ID: " + camundaTaskId);
+        }
+
+        String taskId = (String) taskService.getVariable(camundaTaskId, "taskId");
+
+        Map<String, Object> variables = new HashMap<>();
+        variables.put("approved", request.getApproved());
+        variables.put("leaderFeedback", request.getFeedbackComment() != null ? request.getFeedbackComment() : "");
+        variables.put("leaderUser", leaderUsername);
+
+        taskService.complete(camundaTaskId, variables);
+        logger.info(">>> Nhóm trưởng '{}' đã hoàn thành bước Review trên task '{}' với kết quả approved={}",
+                leaderUsername, camundaTaskId, request.getApproved());
+
+        if (!Boolean.TRUE.equals(request.getApproved()) && taskId != null) {
+            teamFlowService.updateTaskStatus(taskId, "REWORK");
+        }
+    }
+
+    /**
+     * Thành viên nộp lại bài sau khi đã chỉnh sửa theo phản hồi của Nhóm trưởng
+     */
+    public void resubmitReworkTask(String camundaTaskId, String updatedNotes) {
+        Task task = taskService.createTaskQuery().taskId(camundaTaskId).singleResult();
+        if (task == null) {
+            throw new BusinessException("Không tìm thấy nhiệm vụ cần sửa với ID: " + camundaTaskId);
+        }
+
+        String taskId = (String) taskService.getVariable(camundaTaskId, "taskId");
+
+        Map<String, Object> variables = new HashMap<>();
+        if (updatedNotes != null) {
+            variables.put("reworkNotes", updatedNotes);
+        }
+
+        taskService.complete(camundaTaskId, variables);
+        logger.info(">>> Thành viên đã nộp lại bài cho bước '{}', quy trình quay trở lại Nhóm trưởng duyệt.", camundaTaskId);
+
+        if (taskId != null) {
+            teamFlowService.updateTaskStatus(taskId, "IN_REVIEW");
+        }
+    }
+
+    /**
+     * Lấy toàn bộ lịch sử các bước đã thực hiện trong quy trình Camunda (Audit History Trail)
+     */
+    public List<Map<String, Object>> getProcessHistory(String processInstanceId) {
+        List<HistoricActivityInstance> activities = historyService.createHistoricActivityInstanceQuery()
+                .processInstanceId(processInstanceId)
+                .orderByHistoricActivityInstanceStartTime().asc()
+                .list();
+
+        List<Map<String, Object>> historyList = new ArrayList<>();
+        for (HistoricActivityInstance act : activities) {
+            Map<String, Object> item = new HashMap<>();
+            item.put("activityId", act.getActivityId());
+            item.put("activityName", act.getActivityName());
+            item.put("activityType", act.getActivityType());
+            item.put("assignee", act.getAssignee());
+            item.put("startTime", act.getStartTime());
+            item.put("endTime", act.getEndTime());
+            item.put("durationInMillis", act.getDurationInMillis());
+            historyList.add(item);
+        }
+
+        return historyList;
+    }
+
+    /**
+     * Lấy danh sách định nghĩa quy trình BPMN đã triển khai trong Engine
+     */
+    public List<Map<String, Object>> getProcessDefinitions() {
+        List<ProcessDefinition> list = repositoryService.createProcessDefinitionQuery().latestVersion().list();
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (ProcessDefinition pd : list) {
+            Map<String, Object> map = new HashMap<>();
+            map.put("id", pd.getId());
+            map.put("key", pd.getKey());
+            map.put("name", pd.getName());
+            map.put("version", pd.getVersion());
+            map.put("resourceName", pd.getResourceName());
+            result.add(map);
+        }
+        return result;
+    }
+
+    private WorkflowTaskItemResponse mapToResponse(Task task) {
+        Map<String, Object> vars = taskService.getVariables(task.getId());
+        return new WorkflowTaskItemResponse(
+                task.getId(),
+                task.getName(),
+                task.getProcessInstanceId(),
+                (String) vars.get("taskId"),
+                (String) vars.get("projectId"),
+                task.getAssignee() != null ? task.getAssignee() : (String) vars.get("memberAssignee"),
+                (String) vars.get("submissionLink"),
+                (String) vars.get("submissionNotes"),
+                task.getCreateTime()
+        );
+    }
+}

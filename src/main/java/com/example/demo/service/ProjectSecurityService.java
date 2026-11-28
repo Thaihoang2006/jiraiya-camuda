@@ -1,0 +1,106 @@
+package com.example.demo.service;
+
+import com.example.demo.entity.Project;
+import com.example.demo.entity.ProjectMember;
+import com.example.demo.entity.TaskItem;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+/**
+ * Service kiểm tra phân quyền động cấp độ nhóm (Group RBAC) cho Spring Security.
+ * Hỗ trợ các biểu thức @PreAuthorize như:
+ * - @projectSecurity.isLeader(#projectId, authentication)
+ * - @projectSecurity.isMember(#projectId, authentication)
+ * - @projectSecurity.canEditTask(#taskId, authentication)
+ */
+@Service("projectSecurity")
+public class ProjectSecurityService {
+
+    @Autowired
+    @Lazy
+    private TeamFlowService teamFlowService;
+
+    private boolean hasSystemRole(Authentication auth, String role) {
+        if (auth == null || !auth.isAuthenticated()) return false;
+        String fullRole = role.startsWith("ROLE_") ? role : "ROLE_" + role;
+        for (GrantedAuthority ga : auth.getAuthorities()) {
+            if (ga.getAuthority().equals(fullRole)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Kiểm tra user hiện tại có phải là Nhóm trưởng (Leader) của dự án hoặc Admin hệ thống hay không
+     */
+    public boolean isLeader(String projectId, Authentication auth) {
+        if (auth == null) return false;
+        if (hasSystemRole(auth, "ADMIN")) return true;
+
+        String username = auth.getName();
+        Project p = teamFlowService.getProjectById(projectId);
+        if (p != null && username.equalsIgnoreCase(p.getLeaderUsername())) {
+            return true;
+        }
+
+        List<ProjectMember> members = teamFlowService.getMembersByProjectId(projectId);
+        for (ProjectMember m : members) {
+            if (m.getUsername().equalsIgnoreCase(username) && "LEADER".equalsIgnoreCase(m.getRoleInGroup())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Kiểm tra user hiện tại có phải là thành viên nhóm (Leader, Member), Giảng viên hoặc Admin hay không
+     */
+    public boolean isMember(String projectId, Authentication auth) {
+        if (auth == null) return false;
+        if (hasSystemRole(auth, "ADMIN") || hasSystemRole(auth, "LECTURER")) return true;
+
+        String username = auth.getName();
+        Project p = teamFlowService.getProjectById(projectId);
+        if (p != null && username.equalsIgnoreCase(p.getLeaderUsername())) {
+            return true;
+        }
+
+        List<ProjectMember> members = teamFlowService.getMembersByProjectId(projectId);
+        for (ProjectMember m : members) {
+            if (m.getUsername().equalsIgnoreCase(username)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Kiểm tra quyền sửa nhiệm vụ: Nhóm trưởng, người được giao việc (Assignee) hoặc Admin
+     */
+    public boolean canEditTask(String taskId, Authentication auth) {
+        if (auth == null) return false;
+        if (hasSystemRole(auth, "ADMIN")) return true;
+
+        TaskItem task = teamFlowService.getTaskById(taskId);
+        if (task == null) return false;
+
+        String username = auth.getName();
+        // Nhóm trưởng có quyền sửa
+        if (isLeader(task.getProjectId(), auth)) {
+            return true;
+        }
+
+        // Thành viên được giao nhiệm vụ này có quyền cập nhật tiến độ
+        if (task.getAssignedTo() != null && task.getAssignedTo().equalsIgnoreCase(username)) {
+            return true;
+        }
+
+        return false;
+    }
+}

@@ -14,12 +14,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.*;
 
-/**
- * Lớp cài đặt DocumentDaoImpl.
- * Kế thừa HibernateGenericDao để tái sử dụng toàn bộ các phương thức mạnh mẽ:
- * findByJpql, findOneByJpql, executeJpqlUpdate, countByJpql, getByPk, findByProperties,...
- * Đồng thời tích hợp chuẩn Hibernate Filters và NamedQueries theo mẫu của thầy tại d:\Hocj\web\1.
- */
+
 @Repository
 public class DocumentDaoImpl extends HibernateGenericDao<String, Document> implements IDocumentDao {
 
@@ -28,10 +23,6 @@ public class DocumentDaoImpl extends HibernateGenericDao<String, Document> imple
     public DocumentDaoImpl(final EntityManager entityManager) {
         super(Document.class, entityManager);
     }
-
-    // ========================================================
-    // 1. CÁC PHƯƠNG THỨC GỐC CỦA THẦY TẠI D:\HOCJ\WEB\1
-    // ========================================================
 
     @Override
     public Document findByPk(String id) {
