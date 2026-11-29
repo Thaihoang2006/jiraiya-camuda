@@ -13,8 +13,8 @@
 ---
 
 ## 📌 1. THÔNG TIN ĐỒ ÁN
-* **Học phần / Môn học:** Kỹ thuật Phần mềm / Kiến trúc Phần mềm / Phát triển Hệ thống Phân tán
-* **Giảng viên hướng dẫn:** Bộ môn Công nghệ Phần mềm
+* **Học phần / Môn học:** lập trình web
+* **Giảng viên hướng dẫn:** Nguyễn Văn Tình
 * **Sinh viên thực hiện:** Thái Hoàng Nguyễn
 * **Phiên bản:** v2.6 (Bản nộp báo cáo môn học & sẵn sàng mở rộng)
 * **Trạng thái:** Đã kiểm thử toàn diện, đạt 100% tiêu chí kiến trúc backend và giao diện người dùng.
