@@ -1,4 +1,4 @@
-# 🎓 ĐỒ ÁN MÔN HỌC: KỸ THUẬT PHẦN MỀM / KIẾN TRÚC PHẦN MỀM
+# 🎓 ĐỒ ÁN MÔN HỌC: LẬP TRÌNH WEB 
 ## Đề tài: **Jiraiya (TeamFlow Core) – Nền tảng Quản trị Dự án Agile/Scrum & Điều phối Quy trình Nghiệm thu Camunda BPMN 2.0**
 
 <p align="center">
