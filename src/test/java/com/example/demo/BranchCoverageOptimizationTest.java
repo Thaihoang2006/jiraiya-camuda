@@ -88,6 +88,10 @@ public class BranchCoverageOptimizationTest {
     @Test
     @DisplayName("WorkflowService: test all variable branches in start, review and resubmit")
     void testWorkflowService_VariableBranches() {
+        // Move TSK-105 & TSK-106 to DOING first (sequential workflow TODO -> DOING -> IN_REVIEW)
+        teamFlowService.updateTaskStatus("TSK-105", "DOING");
+        teamFlowService.updateTaskStatus("TSK-106", "DOING");
+
         // Start workflow with explicit non-null projectId, assignee, submissionLink, submissionNotes
         StartWorkflowRequest fullReq = new StartWorkflowRequest(
                 "TSK-105", "PRJ-01", "https://github.com/teamflow/pr/1", "Submission notes provided");

@@ -269,11 +269,16 @@ public class TeamFlowModulesTest {
         assertNotNull(created.getBody());
         String taskId = created.getBody().getId();
 
-        // Cập nhật trạng thái task
+        // Không cho phép nhảy cóc từ TODO sang DONE
+        assertThrows(BusinessException.class, () -> taskController.updateTaskStatus(taskId, "DONE"));
+
+        // Cập nhật trạng thái task theo từng bước: TODO -> DOING -> IN_REVIEW -> TESTING -> DONE
         ResponseEntity<TaskItem> statusUpdated = taskController.updateTaskStatus(taskId, "DOING");
         assertEquals("DOING", statusUpdated.getBody().getStatus());
+        taskController.updateTaskStatus(taskId, "IN_REVIEW");
+        taskController.updateTaskStatus(taskId, "TESTING");
 
-        // Cập nhật chi tiết task
+        // Cập nhật chi tiết task (TESTING -> DONE)
         TaskWrapper updateWrap = new TaskWrapper();
         updateWrap.setTitle("Task test unit đã sửa");
         updateWrap.setStatus("DONE");

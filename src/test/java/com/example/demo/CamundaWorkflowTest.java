@@ -57,9 +57,16 @@ public class CamundaWorkflowTest {
     @Test
     @WithMockUser(username = "student", roles = {"STUDENT"})
     void testFullWorkflow_ApprovalPath() {
-        // 1. Thành viên nộp bài nghiệm thu
+        // 0. Không thể nộp duyệt trực tiếp khi task còn ở TODO
+        assertThrows(BusinessException.class, () -> workflowController.submitTaskForApproval(
+                new StartWorkflowRequest("TSK-105", "PRJ-01", "https://github.com/teamflow/pr/1", "Skip test")));
+
+        // Chuyển TSK-105 từng bước: TODO -> DOING
+        teamFlowService.updateTaskStatus("TSK-105", "DOING");
+
+        // 1. Thành viên nộp bài nghiệm thu (DOING -> IN_REVIEW)
         StartWorkflowRequest startReq = new StartWorkflowRequest(
-                "TSK-101", "PRJ-01", "https://github.com/teamflow/pr/1", "Hoàn thành nhiệm vụ TSK-101");
+                "TSK-105", "PRJ-01", "https://github.com/teamflow/pr/1", "Hoàn thành nhiệm vụ TSK-105");
         ResponseEntity<Map<String, Object>> submitRes = workflowController.submitTaskForApproval(startReq);
         assertNotNull(submitRes.getBody());
         String procId = (String) submitRes.getBody().get("processInstanceId");
@@ -75,16 +82,29 @@ public class CamundaWorkflowTest {
                 .findFirst().orElse(null);
         assertNotNull(currentPending, "Nhiệm vụ vừa nộp phải xuất hiện trong hàng chờ của Nhóm trưởng");
 
-        // 3. Nhóm trưởng duyệt ĐẠT (approved = true)
+        // 3. Nhóm trưởng duyệt ĐẠT (approved = true) -> chuyển tiếp sang Kiểm thử QA (TESTING)
         ReviewWorkflowRequest reviewReq = new ReviewWorkflowRequest(true, "Kết quả đạt chuẩn chất lượng!");
         ResponseEntity<Map<String, Object>> reviewRes = workflowController.reviewTask(currentPending.getCamundaTaskId(), reviewReq);
         assertNotNull(reviewRes.getBody());
         assertTrue((Boolean) reviewRes.getBody().get("approved"));
 
-        // 4. Kiểm tra Service Task đã tự động hoàn thành Task trong TeamFlow
-        TaskItem finishedTask = teamFlowService.getTaskById("TSK-101");
+        TaskItem testingTask = teamFlowService.getTaskById("TSK-105");
+        assertEquals("TESTING", testingTask.getStatus(), "Sau khi Nhóm trưởng duyệt, trạng thái phải chuyển sang TESTING");
+
+        // 4. QA Tester kiểm thử & xác nhận Đạt -> Camunda Service Task tự động chuyển sang DONE
+        ResponseEntity<List<WorkflowTaskItemResponse>> testingRes = workflowController.getPendingTestingTasks();
+        assertNotNull(testingRes.getBody());
+        WorkflowTaskItemResponse currentTesting = testingRes.getBody().stream()
+                .filter(t -> procId.equals(t.getProcessInstanceId()))
+                .findFirst().orElse(null);
+        assertNotNull(currentTesting, "Nhiệm vụ đã duyệt phải nằm trong hàng chờ Kiểm thử QA");
+
+        ReviewWorkflowRequest qaReq = new ReviewWorkflowRequest(true, "Kiểm thử tích hợp đạt 100%");
+        workflowController.qaTestTask(currentTesting.getCamundaTaskId(), qaReq);
+
+        TaskItem finishedTask = teamFlowService.getTaskById("TSK-105");
         assertNotNull(finishedTask);
-        assertEquals("DONE", finishedTask.getStatus(), "Sau khi nhóm trưởng duyệt, Service Task phải đổi status thành DONE");
+        assertEquals("DONE", finishedTask.getStatus(), "Sau khi QA kiểm thử Đạt, Service Task phải đổi status thành DONE");
 
         // 5. Kiểm tra lịch sử Audit Trail trong Camunda
         ResponseEntity<List<Map<String, Object>>> historyRes = workflowController.getProcessHistory(procId);

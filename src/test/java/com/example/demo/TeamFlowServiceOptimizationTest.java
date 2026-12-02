@@ -425,27 +425,36 @@ public class TeamFlowServiceOptimizationTest {
     }
 
     @Test
-    @DisplayName("updateTaskStatus success, resolution update and Camunda Lock rejection")
+    @DisplayName("updateTaskStatus enforces strict sequential transitions and Camunda lock")
     void testUpdateTaskStatus() {
         // Non-existent
         assertThrows(BusinessException.class, () ->
                 teamFlowService.updateTaskStatus("NON-EXISTENT", "DONE"));
 
-        // Set to IN_REVIEW
-        teamFlowService.updateTaskStatus("TSK-103", "IN_REVIEW");
-
-        // Attempt direct jump to DONE -> rejected by Camunda lock
+        // TSK-103 is IN_REVIEW -> direct jump to DONE is rejected
         BusinessException exLock = assertThrows(BusinessException.class, () ->
                 teamFlowService.updateTaskStatus("TSK-103", "DONE"));
         assertTrue(exLock.getMessage().contains("Camunda BPMN"));
 
-        // Update to DOING
+        // Rework back to DOING works
         TaskItem doingTask = teamFlowService.updateTaskStatus("TSK-103", "DOING");
         assertEquals("DOING", doingTask.getStatus());
         assertEquals("UNRESOLVED", doingTask.getResolution());
 
-        // Update to DONE from DOING (allowed outside review workflow)
-        TaskItem doneTask = teamFlowService.updateTaskStatus("TSK-103", "DONE");
+        // Direct skip DOING -> DONE is rejected (must go IN_REVIEW -> TESTING -> DONE)
+        assertThrows(BusinessException.class, () ->
+                teamFlowService.updateTaskStatus("TSK-103", "DONE"));
+
+        // TSK-105 starts at TODO: skipping TODO -> DONE / IN_REVIEW / TESTING must throw BusinessException
+        assertThrows(BusinessException.class, () -> teamFlowService.updateTaskStatus("TSK-105", "DONE"));
+        assertThrows(BusinessException.class, () -> teamFlowService.updateTaskStatus("TSK-105", "IN_REVIEW"));
+        assertThrows(BusinessException.class, () -> teamFlowService.updateTaskStatus("TSK-105", "TESTING"));
+
+        // Full sequential progression: TODO -> DOING -> IN_REVIEW -> TESTING -> DONE
+        assertEquals("DOING", teamFlowService.updateTaskStatus("TSK-105", "DOING").getStatus());
+        assertEquals("IN_REVIEW", teamFlowService.updateTaskStatus("TSK-105", "IN_REVIEW").getStatus());
+        assertEquals("TESTING", teamFlowService.updateTaskStatus("TSK-105", "TESTING").getStatus());
+        TaskItem doneTask = teamFlowService.updateTaskStatus("TSK-105", "DONE");
         assertEquals("DONE", doneTask.getStatus());
         assertEquals("DONE", doneTask.getResolution());
     }
@@ -693,11 +702,11 @@ public class TeamFlowServiceOptimizationTest {
 
         List<Project> projects = standalone.getAllProjects();
         assertNotNull(projects);
-        assertEquals(2, projects.size());
+        assertEquals(3, projects.size());
 
         List<TaskItem> tasks = standalone.getTasks(null, null, null);
         assertNotNull(tasks);
-        assertTrue(tasks.size() >= 5);
+        assertTrue(tasks.size() >= 10);
 
         List<Sprint> sprints = standalone.getSprints("PRJ-01");
         assertNotNull(sprints);
@@ -709,7 +718,7 @@ public class TeamFlowServiceOptimizationTest {
 
         List<ProjectMember> members = standalone.getMembersByProjectId("PRJ-01");
         assertNotNull(members);
-        assertEquals(3, members.size());
+        assertEquals(5, members.size());
 
         List<ProjectEvent> events = standalone.getAllEvents("PRJ-01");
         assertNotNull(events);

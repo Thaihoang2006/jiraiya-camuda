@@ -61,6 +61,13 @@ public class WorkflowService {
             throw new BusinessException("Không tìm thấy nhiệm vụ với mã: " + taskId);
         }
 
+        String currentNorm = TeamFlowService.normalizeTaskStatus(task.getStatus());
+        if (!"DOING".equals(currentNorm) && !"REWORK".equals(currentNorm)) {
+            throw new BusinessException(String.format(
+                    "Công việc đang ở trạng thái [%s]. Vui lòng chuyển sang [DOING] (Đang thực hiện) trước khi nộp duyệt Camunda BPMN!",
+                    currentNorm));
+        }
+
         // Cập nhật trạng thái nhiệm vụ trong TeamFlow thành IN_REVIEW (Khóa quy trình Camunda)
         teamFlowService.updateTaskStatus(taskId, "IN_REVIEW");
 
@@ -130,7 +137,50 @@ public class WorkflowService {
         logger.info(">>> Nhóm trưởng '{}' đã hoàn thành bước Review trên task '{}' với kết quả approved={}",
                 leaderUsername, camundaTaskId, request.getApproved());
 
-        if (!Boolean.TRUE.equals(request.getApproved()) && taskId != null) {
+        if (taskId != null) {
+            if (Boolean.TRUE.equals(request.getApproved())) {
+                teamFlowService.updateTaskStatus(taskId, "TESTING");
+            } else {
+                teamFlowService.updateTaskStatus(taskId, "REWORK");
+            }
+        }
+    }
+
+    /**
+     * Lấy danh sách nhiệm vụ đang ở bước Kiểm thử QA (sau khi Nhóm trưởng đã duyệt)
+     */
+    public List<WorkflowTaskItemResponse> getPendingTestingTasks() {
+        List<Task> tasks = taskService.createTaskQuery()
+                .processDefinitionKey(PROCESS_KEY)
+                .taskDefinitionKey("UserTask_QATesting")
+                .orderByTaskCreateTime().desc()
+                .list();
+
+        return tasks.stream().map(this::mapToResponse).collect(Collectors.toList());
+    }
+
+    /**
+     * QA / Tester đánh giá kiểm thử (Đạt -> ServiceTask AutoComplete DONE / Lỗi -> Member Rework)
+     */
+    public void qaTestTask(String camundaTaskId, ReviewWorkflowRequest request, String qaUsername) {
+        Task task = taskService.createTaskQuery().taskId(camundaTaskId).singleResult();
+        if (task == null) {
+            throw new BusinessException("Không tìm thấy tác vụ kiểm thử Camunda với ID: " + camundaTaskId);
+        }
+
+        String taskId = (String) taskService.getVariable(camundaTaskId, "taskId");
+        boolean passed = Boolean.TRUE.equals(request.getApproved());
+
+        Map<String, Object> variables = new HashMap<>();
+        variables.put("qaPassed", passed);
+        variables.put("qaFeedback", request.getFeedbackComment() != null ? request.getFeedbackComment() : "");
+        variables.put("qaUser", qaUsername);
+
+        taskService.complete(camundaTaskId, variables);
+        logger.info(">>> QA '{}' đã hoàn thành bước Kiểm thử trên task '{}' với qaPassed={}",
+                qaUsername, camundaTaskId, passed);
+
+        if (!passed && taskId != null) {
             teamFlowService.updateTaskStatus(taskId, "REWORK");
         }
     }

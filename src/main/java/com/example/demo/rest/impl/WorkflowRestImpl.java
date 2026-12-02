@@ -67,9 +67,36 @@ public class WorkflowRestImpl implements WorkflowRest {
         Map<String, Object> response = new HashMap<>();
         response.put("camundaTaskId", camundaTaskId);
         response.put("approved", request.getApproved());
-        response.put("message", request.getApproved() 
-                ? "Nhiệm vụ đã được duyệt Đạt! Hệ thống tự động cập nhật trạng thái DONE." 
+        response.put("message", request.getApproved()
+                ? "Nhiệm vụ đã được duyệt Đạt! Đã chuyển tiếp sang bước Kiểm thử QA (TESTING)."
                 : "Đã từ chối nhiệm vụ và yêu cầu thành viên chỉnh sửa lại theo góp ý.");
+
+        return ResponseEntity.ok(response);
+    }
+
+    @Override
+    @GetMapping("/tasks/pending-testing")
+    public ResponseEntity<List<WorkflowTaskItemResponse>> getPendingTestingTasks() {
+        List<WorkflowTaskItemResponse> list = workflowService.getPendingTestingTasks();
+        return ResponseEntity.ok(list);
+    }
+
+    @Override
+    @PostMapping("/tasks/{camundaTaskId}/qa")
+    public ResponseEntity<Map<String, Object>> qaTestTask(
+            @PathVariable String camundaTaskId,
+            @Valid @RequestBody ReviewWorkflowRequest request) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String currentUsername = auth != null ? auth.getName() : "student";
+
+        workflowService.qaTestTask(camundaTaskId, request, currentUsername);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("camundaTaskId", camundaTaskId);
+        response.put("approved", request.getApproved());
+        response.put("message", request.getApproved()
+                ? "Kiểm thử QA đạt! Camunda Service Task đã tự động chuyển trạng thái DONE."
+                : "Phát hiện lỗi kiểm thử — đã chuyển về bước chỉnh sửa (Rework).");
 
         return ResponseEntity.ok(response);
     }
