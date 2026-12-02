@@ -1,0 +1,115 @@
+import React, { useMemo, useState } from 'react';
+import { useApp } from '../context/AppContext';
+import { useLanguage } from '../context/LanguageContext';
+import { getInitials } from '../utils/workflow';
+
+export default function MembersPage() {
+  const { members, messages, selectedProjectId, sendChatMessage } = useApp();
+  const { isEn, t } = useLanguage();
+  const [chatText, setChatText] = useState('');
+
+  const projectMessages = useMemo(
+    () => messages.filter((m) => m.projectId === selectedProjectId),
+    [messages, selectedProjectId]
+  );
+
+  const handleSend = (e) => {
+    e.preventDefault();
+    if (!chatText.trim()) return;
+    sendChatMessage(chatText);
+    setChatText('');
+  };
+
+  return (
+    <section className="view-section">
+      <div style={{ marginBottom: 20 }}>
+        <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-title)', marginBottom: 4 }}>
+          {t('members_title')}
+        </h1>
+        <p style={{ fontSize: 13.5, color: 'var(--text-muted)' }}>
+          {isEn ? 'Group of 5 members & quick team discussion.' : 'Danh sách 5 thành viên trong nhóm và kênh trao đổi nhanh.'}
+        </p>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 18 }}>
+        <div className="card" style={{ padding: 20 }}>
+          <h3 style={{ fontSize: 15.5, fontWeight: 700, marginBottom: 12 }}>
+            👥 {isEn ? 'Team Members' : 'Thành viên nhóm'} ({members.length})
+          </h3>
+          {members.map((m) => (
+            <div
+              key={m.id}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '10px 0',
+                borderBottom: '1px solid var(--border-subtle)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span
+                  style={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: '50%',
+                    background: 'var(--color-royal)',
+                    color: '#FFFFFF',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 12,
+                    fontWeight: 700,
+                  }}
+                >
+                  {getInitials(m.name)}
+                </span>
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: 13.5 }}>{m.name}</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                    {m.email} · {m.specialty}
+                  </div>
+                </div>
+              </div>
+              <span className={`badge ${m.role === 'LEADER' ? 'badge-blue' : 'badge-gray'}`}>
+                {m.role === 'LEADER' ? t('role_leader') : t('role_member')}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', minHeight: 360 }}>
+          <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border-color)' }}>
+            <h3 style={{ fontSize: 15.5, fontWeight: 700, margin: 0 }}>
+              💬 {isEn ? 'Team Chat' : 'Trao đổi nhóm'}
+            </h3>
+          </div>
+
+          <div style={{ flex: 1, padding: 16, display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto' }}>
+            {projectMessages.map((msg) => (
+              <div key={msg.id} className="chat-bubble incoming" style={{ background: '#F8FAFC', padding: '10px 12px', borderRadius: 10 }}>
+                <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--color-royal)' }}>
+                  {msg.sender} · <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>{msg.time}</span>
+                </div>
+                <div style={{ fontSize: 13, marginTop: 2 }}>{msg.text}</div>
+              </div>
+            ))}
+          </div>
+
+          <form className="chat-input-bar" onSubmit={handleSend}>
+            <input
+              type="text"
+              className="form-control"
+              value={chatText}
+              onChange={(e) => setChatText(e.target.value)}
+              placeholder={isEn ? 'Write a message to team...' : 'Nhắn tin cho cả nhóm...'}
+            />
+            <button type="submit" className="btn btn-primary btn-sm">
+              {t('send_comment')}
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+  );
+}

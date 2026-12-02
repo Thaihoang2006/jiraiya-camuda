@@ -1,0 +1,1083 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { api } from '../services/api';
+import { useLanguage } from './LanguageContext';
+import {
+  DEFAULT_CALENDAR_EVENTS,
+  DEFAULT_COMMITS,
+  DEFAULT_COURSES,
+  DEFAULT_EPICS,
+  DEFAULT_INITIATIVES,
+  DEFAULT_MEMBERS,
+  DEFAULT_MESSAGES,
+  DEFAULT_NOTIFICATIONS,
+  DEFAULT_PROJECTS,
+  DEFAULT_PULL_REQUESTS,
+  DEFAULT_REPOSITORIES,
+  DEFAULT_SPRINTS,
+  DEFAULT_TASKS,
+} from '../data/seedData';
+import {
+  cleanSprintName,
+  getWorkflowStageLabel,
+  normalizeWorkflowStage,
+  validateTaskStepTransition,
+} from '../utils/workflow';
+
+const STORAGE_KEY = 'jiraiya_state_react_v2';
+const SESSION_KEY = 'jiraiya_session_v1';
+
+const ROUTE_ALIASES = {
+  courses: 'projects',
+  'course-detail': 'project-detail',
+  kanban: 'sprint-board',
+  timeline: 'sprints',
+  board: 'sprint-board',
+};
+
+const VALID_TABS = new Set([
+  'login',
+  'dashboard',
+  'projects',
+  'project-detail',
+  'initiatives',
+  'sprints',
+  'backlog',
+  'sprint-board',
+  'issues',
+  'issue-detail',
+  'create-task',
+  'workflow',
+  'repositories',
+  'repo-detail',
+  'reports',
+  'members',
+  'notifications',
+  'settings',
+  'my-tasks',
+]);
+
+function normalizeProject(raw) {
+  const membersArr = Array.isArray(raw.members) ? raw.members : [];
+  const roleStr = String(raw.myRole || raw.role || 'LEADER').toUpperCase();
+  const isLeader = roleStr.includes('LEADER') || roleStr.includes('TRƯỞNG');
+  return {
+    ...raw,
+    id: raw.id,
+    courseCode: raw.courseCode || raw.code || raw.courseId || 'PRJ',
+    courseName: raw.courseName || raw.code || 'Đồ án',
+    name: raw.name || 'Untitled Project',
+    description: raw.description || '',
+    leaderName: raw.leaderName || 'Thái Hoàng Nguyễn',
+    memberCount: raw.memberCount || membersArr.length || 5,
+    status: raw.status || 'IN_PROGRESS',
+    myRole: isLeader ? 'LEADER' : 'MEMBER',
+    members: membersArr,
+  };
+}
+
+function normalizeEpic(raw) {
+  return {
+    ...raw,
+    id: raw.id || raw.key,
+    key: raw.key || raw.id,
+  };
+}
+
+function normalizeRepo(raw) {
+  return {
+    ...raw,
+    id: raw.id,
+    projectId: raw.projectId || 'PRJ-01',
+    name: raw.name,
+    provider: raw.provider || raw.providerType || 'GitHub',
+    url: raw.url || raw.cloneUrl || 'https://github.com/Thaihoang2006/jiraiya-camuda',
+    defaultBranch: raw.defaultBranch || 'main',
+    lastSync: raw.lastSync || '2 giờ trước',
+    openPrs: raw.openPrs ?? raw.pullRequestsCount ?? 1,
+  };
+}
+
+function normalizeCommit(raw) {
+  return {
+    ...raw,
+    sha: raw.sha || raw.hash || 'abc1234',
+    taskId: raw.taskId || raw.issue || '',
+    repoId:
+      raw.repoId ||
+      (String(raw.issue || '').startsWith('AI-')
+        ? 'REPO-03'
+        : String(raw.issue || '').startsWith('BK-')
+          ? 'REPO-04'
+          : 'REPO-01'),
+  };
+}
+
+function normalizePr(raw) {
+  const branchText = String(raw.branch || '');
+  const [srcBranch, tgtBranch] = branchText.split('➔').map((s) => s.trim());
+  return {
+    ...raw,
+    id: raw.id,
+    number: raw.number || raw.id,
+    taskId: raw.taskId || raw.issue || '',
+    repoId:
+      raw.repoId ||
+      (String(raw.issue || '').startsWith('AI-')
+        ? 'REPO-03'
+        : String(raw.issue || '').startsWith('BK-')
+          ? 'REPO-04'
+          : 'REPO-02'),
+    sourceBranch: raw.sourceBranch || srcBranch || 'feature/branch',
+    targetBranch: raw.targetBranch || tgtBranch || raw.target || 'main',
+    url: raw.url || 'https://github.com/Thaihoang2006/jiraiya-camuda/pulls',
+  };
+}
+
+function normalizeInitiative(raw) {
+  const rawStatus = String(raw.status || 'Planned').toUpperCase();
+  const status =
+    rawStatus === 'ACTIVE'
+      ? 'Active'
+      : rawStatus === 'PLANNED'
+        ? 'Planned'
+        : rawStatus === 'DONE' || rawStatus === 'COMPLETED'
+          ? 'Done'
+          : rawStatus === 'PROPOSED'
+            ? 'Proposed'
+            : raw.status || 'Active';
+  return {
+    ...raw,
+    id: raw.id,
+    projectId: raw.projectId || 'PRJ-01',
+    title: raw.title || raw.name || '',
+    description: raw.description || raw.goal || '',
+    status,
+    targetDate: raw.targetDate || '2026-12-30',
+    linkedIssueIds: raw.linkedIssueIds || raw.linkedIssueKeys || [],
+  };
+}
+
+function normalizeNotification(raw) {
+  return {
+    ...raw,
+    id: raw.id,
+    title: raw.title,
+    message: raw.message || raw.desc || '',
+    targetId: raw.targetId || raw.issueKey || null,
+  };
+}
+
+function normalizeMessages(raw) {
+  if (Array.isArray(raw)) return raw;
+  if (raw && typeof raw === 'object') {
+    const out = [];
+    Object.entries(raw).forEach(([projectId, list]) => {
+      if (Array.isArray(list)) {
+        list.forEach((m, idx) => {
+          out.push({
+            id: m.id || `MSG-${projectId}-${idx}`,
+            projectId,
+            sender: m.sender || m.author || 'Member',
+            text: m.text || '',
+            time: m.time || '09:00',
+          });
+        });
+      }
+    });
+    return out;
+  }
+  return [];
+}
+
+function normalizeTask(raw, fallback = null) {
+  const base = fallback || {};
+  const issueKey = raw.issueKey || base.issueKey || raw.id || base.id;
+  const rawChecklist = raw.acceptanceCriteria || raw.checklist || base.acceptanceCriteria || base.checklist || [];
+  const acceptanceCriteria = rawChecklist.map((ac, idx) => ({
+    id: ac.id || `AC-${issueKey}-${idx}`,
+    text: ac.text,
+    done: Boolean(ac.done),
+  }));
+
+  const rawPriority = String(raw.priority || base.priority || 'Medium').toLowerCase();
+  const priority =
+    rawPriority === 'urgent' || rawPriority === 'critical'
+      ? 'Critical'
+      : rawPriority === 'high'
+        ? 'High'
+        : rawPriority === 'low'
+          ? 'Low'
+          : 'Medium';
+
+  const repoName = raw.repo || base.repo || '';
+  const defaultPr =
+    issueKey === 'BGO-103'
+      ? 'https://github.com/Thaihoang2006/bgo-frontend-sunset/pull/14'
+      : issueKey === 'AI-202'
+        ? 'https://github.com/Thaihoang2006/chess-ai-recommender/pull/13'
+        : issueKey === 'BK-302'
+          ? 'https://github.com/Thaihoang2006/book-management-oop/pull/12'
+          : '';
+
+  return {
+    ...base,
+    ...raw,
+    id: issueKey,
+    dbId: raw.dbId || (typeof raw.id === 'number' || /^\d+$/.test(String(raw.id)) ? raw.id : base.dbId || raw.id),
+    issueKey,
+    projectId: raw.projectId || base.projectId || 'PRJ-01',
+    sprintId: raw.sprintId !== undefined && raw.sprintId !== null && raw.sprintId !== '' ? String(raw.sprintId) : base.sprintId || '',
+    epicId: raw.epicId || raw.epicKey || base.epicId || base.epicKey || '',
+    type: String(raw.type || raw.issueType || base.type || base.issueType || 'TASK').toUpperCase(),
+    title: raw.title || base.title || 'Untitled',
+    description: raw.description || base.description || '',
+    status: normalizeWorkflowStage(raw.status || base.status || 'TODO'),
+    priority,
+    storyPoints: Number(raw.storyPoints ?? base.storyPoints ?? 3),
+    assignee: raw.assignee || raw.assignedTo || base.assignee || base.assignedTo || 'Thái Hoàng Nguyễn',
+    dueDate: raw.dueDate || base.dueDate || '2026-11-15',
+    repoId:
+      raw.repoId ||
+      base.repoId ||
+      (repoName.includes('frontend')
+        ? 'REPO-02'
+        : repoName.includes('chess')
+          ? 'REPO-03'
+          : repoName.includes('book')
+            ? 'REPO-04'
+            : repoName
+              ? 'REPO-01'
+              : ''),
+    branchName: raw.branchName || raw.branch || base.branchName || base.branch || '',
+    prUrl: raw.prUrl || base.prUrl || defaultPr,
+    acceptanceCriteria,
+    comments: Array.isArray(raw.comments)
+      ? raw.comments
+      : Array.isArray(base.comments)
+        ? base.comments
+        : [
+            {
+              author: 'Lê Thu Hà',
+              text: 'Đã cập nhật nhánh mã nguồn và checklist nghiệm thu.',
+              time: 'Hôm nay 09:15',
+            },
+          ],
+  };
+}
+
+function buildSeedWorkspace() {
+  return {
+    projects: DEFAULT_PROJECTS.map(normalizeProject),
+    courses: DEFAULT_COURSES,
+    epics: DEFAULT_EPICS.map(normalizeEpic),
+    sprints: DEFAULT_SPRINTS.map((s) => ({ ...s, name: cleanSprintName(s.name) })),
+    tasks: DEFAULT_TASKS.map((t) => normalizeTask(t)),
+    repositories: DEFAULT_REPOSITORIES.map(normalizeRepo),
+    commits: DEFAULT_COMMITS.map(normalizeCommit),
+    pullRequests: DEFAULT_PULL_REQUESTS.map(normalizePr),
+    initiatives: DEFAULT_INITIATIVES.map(normalizeInitiative),
+    members: DEFAULT_MEMBERS,
+    notifications: DEFAULT_NOTIFICATIONS.map(normalizeNotification),
+    events: DEFAULT_CALENDAR_EVENTS,
+    messages: normalizeMessages(DEFAULT_MESSAGES),
+    selectedProjectId: 'PRJ-01',
+    selectedSprintId: 'SPR-02',
+    projectSettings: {
+      autoAssignWorkflow: true,
+      requireGitPrBeforeReview: true,
+      dailyReminderHour: '09:00',
+    },
+  };
+}
+
+function parseHashRoute() {
+  const rawHash = window.location.hash || '';
+  const searchParams = new URLSearchParams(window.location.search || '');
+
+  const cleaned = rawHash.replace(/^#\/?/, '');
+  const [pathPart, queryPart] = cleaned.split('?');
+  const hashParams = new URLSearchParams(queryPart || '');
+
+  const oauthToken = hashParams.get('token') || searchParams.get('token');
+  if (pathPart === 'auth-callback' || oauthToken) {
+    return {
+      isAuthCallback: true,
+      token: oauthToken || '',
+      email: hashParams.get('email') || searchParams.get('email') || 'thaihoang2006@gmail.com',
+      name: hashParams.get('name') || searchParams.get('name') || 'Thái Hoàng Nguyễn',
+      role: hashParams.get('role') || searchParams.get('role') || 'LEADER',
+      tab: 'dashboard',
+      param: null,
+    };
+  }
+
+  const normalizedPath = ROUTE_ALIASES[pathPart] || pathPart || 'dashboard';
+  const tab = VALID_TABS.has(normalizedPath) ? normalizedPath : 'dashboard';
+  const param = hashParams.get('id') || hashParams.get('project') || hashParams.get('repo') || null;
+  return { isAuthCallback: false, tab, param };
+}
+
+function loadInitialSession() {
+  try {
+    const parsedRoute = parseHashRoute();
+    if (parsedRoute.isAuthCallback && parsedRoute.token) {
+      const oauthSession = {
+        email: parsedRoute.email,
+        name: parsedRoute.name,
+        role: parsedRoute.role,
+        avatar: null,
+        provider: 'google',
+      };
+      api.setToken(parsedRoute.token);
+      localStorage.setItem(SESSION_KEY, JSON.stringify(oauthSession));
+      window.history.replaceState(null, '', `${window.location.pathname}#/dashboard`);
+      return oauthSession;
+    }
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (raw) {
+      return JSON.parse(raw);
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+function loadInitialWorkspace() {
+  const seed = buildSeedWorkspace();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        ...seed,
+        ...parsed,
+        projects: Array.isArray(parsed.projects) && parsed.projects.length ? parsed.projects.map(normalizeProject) : seed.projects,
+        epics: Array.isArray(parsed.epics) && parsed.epics.length ? parsed.epics.map(normalizeEpic) : seed.epics,
+        tasks: Array.isArray(parsed.tasks) && parsed.tasks.length ? parsed.tasks.map((t) => normalizeTask(t)) : seed.tasks,
+        repositories: Array.isArray(parsed.repositories) && parsed.repositories.length ? parsed.repositories.map(normalizeRepo) : seed.repositories,
+        initiatives: Array.isArray(parsed.initiatives) && parsed.initiatives.length ? parsed.initiatives.map(normalizeInitiative) : seed.initiatives,
+        notifications: Array.isArray(parsed.notifications) ? parsed.notifications.map(normalizeNotification) : seed.notifications,
+        messages: normalizeMessages(parsed.messages || seed.messages),
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return seed;
+}
+
+const AppContext = createContext(null);
+
+export function AppProvider({ children }) {
+  const { isEn } = useLanguage();
+  const [session, setSession] = useState(loadInitialSession);
+  const [workspace, setWorkspace] = useState(loadInitialWorkspace);
+  const [route, setRoute] = useState(() => {
+    const parsed = parseHashRoute();
+    return { tab: parsed.tab, param: parsed.param };
+  });
+
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [drawerTaskId, setDrawerTaskId] = useState(null);
+  const [activeModal, setActiveModal] = useState(null);
+  const [toasts, setToasts] = useState([]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(workspace));
+    } catch {
+      // ignore
+    }
+  }, [workspace]);
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      const parsed = parseHashRoute();
+      if (parsed.isAuthCallback && parsed.token) {
+        const oauthSession = {
+          email: parsed.email,
+          name: parsed.name,
+          role: parsed.role,
+          provider: 'google',
+        };
+        api.setToken(parsed.token);
+        localStorage.setItem(SESSION_KEY, JSON.stringify(oauthSession));
+        setSession(oauthSession);
+        window.location.hash = '#/dashboard';
+        return;
+      }
+      setRoute({ tab: parsed.tab, param: parsed.param });
+      setMobileSidebarOpen(false);
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  const showToast = useCallback((message, type = 'info') => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setToasts((prev) => [...prev, { id, message, type }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((item) => item.id !== id));
+    }, 3600);
+  }, []);
+
+  const removeToast = useCallback((id) => {
+    setToasts((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const navigate = useCallback((tab, param = null) => {
+    const normalized = ROUTE_ALIASES[tab] || tab;
+    const nextHash = param ? `#/${normalized}?id=${encodeURIComponent(param)}` : `#/${normalized}`;
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
+    } else {
+      setRoute({ tab: normalized, param });
+    }
+    setMobileSidebarOpen(false);
+  }, []);
+
+  const logout = useCallback(() => {
+    api.setToken(null);
+    localStorage.removeItem(SESSION_KEY);
+    setSession(null);
+    setDrawerTaskId(null);
+    setActiveModal(null);
+    window.location.hash = '#/login';
+  }, []);
+
+  const loginWithGoogle = useCallback(() => {
+    const backendOrigin =
+      window.location.port === '5173' ? 'http://localhost:8081' : window.location.origin;
+    window.location.href = `${backendOrigin}/oauth2/authorization/google`;
+  }, []);
+
+  // Merge remote MySQL rows cleanly WITHOUT erasing seed sprintIds, issueKeys, or Git links
+  useEffect(() => {
+    if (!session) return;
+    let cancelled = false;
+    async function hydrateFromBackend() {
+      try {
+        const [projectsRes, tasksRes, sprintsRes, reposRes] = await Promise.all([
+          api.getProjects(),
+          api.getTasks(),
+          api.getSprints(),
+          api.getRepositories(),
+        ]);
+        if (cancelled) return;
+        setWorkspace((prev) => {
+          const next = { ...prev };
+
+          if (Array.isArray(projectsRes) && projectsRes.length > 0) {
+            const byId = new Map(prev.projects.map((p) => [p.id, p]));
+            projectsRes.forEach((rp) => {
+              const norm = normalizeProject(rp);
+              if (byId.has(norm.id)) {
+                byId.set(norm.id, { ...byId.get(norm.id), ...norm, members: byId.get(norm.id).members });
+              } else {
+                byId.set(norm.id, norm);
+              }
+            });
+            next.projects = Array.from(byId.values());
+          }
+
+          if (Array.isArray(sprintsRes) && sprintsRes.length > 0) {
+            const byId = new Map(prev.sprints.map((s) => [s.id, s]));
+            sprintsRes.forEach((rs) => {
+              if (byId.has(rs.id)) {
+                byId.set(rs.id, { ...byId.get(rs.id), ...rs, name: cleanSprintName(rs.name) });
+              } else {
+                byId.set(rs.id, { ...rs, name: cleanSprintName(rs.name) });
+              }
+            });
+            next.sprints = Array.from(byId.values());
+          }
+
+          if (Array.isArray(tasksRes) && tasksRes.length > 0) {
+            const byKey = new Map(prev.tasks.map((t) => [t.issueKey || t.id, t]));
+            tasksRes.forEach((rt) => {
+              const match =
+                byKey.get(rt.issueKey) ||
+                byKey.get(rt.id) ||
+                prev.tasks.find((seed) => seed.dbId === rt.id || seed.title === rt.title);
+              const merged = normalizeTask(rt, match);
+              byKey.set(merged.id, merged);
+            });
+            next.tasks = Array.from(byKey.values());
+          }
+
+          if (Array.isArray(reposRes) && reposRes.length > 0) {
+            const byId = new Map(prev.repositories.map((r) => [r.id, r]));
+            reposRes.forEach((rr) => {
+              const norm = normalizeRepo(rr);
+              byId.set(norm.id, { ...(byId.get(norm.id) || {}), ...norm });
+            });
+            next.repositories = Array.from(byId.values());
+          }
+
+          return next;
+        });
+      } catch {
+        // Offline / seed fallback preserved
+      }
+    }
+    hydrateFromBackend();
+    return () => {
+      cancelled = true;
+    };
+  }, [session]);
+
+  const setSelectedProjectId = useCallback((projectId) => {
+    setWorkspace((prev) => {
+      const projectSprints = prev.sprints.filter((s) => s.projectId === projectId);
+      const activeOrFirst =
+        projectSprints.find((s) => s.status === 'ACTIVE') || projectSprints[0] || null;
+      return {
+        ...prev,
+        selectedProjectId: projectId,
+        selectedSprintId: activeOrFirst ? activeOrFirst.id : '',
+      };
+    });
+  }, []);
+
+  const setSelectedSprintId = useCallback((sprintId) => {
+    setWorkspace((prev) => ({ ...prev, selectedSprintId: sprintId }));
+  }, []);
+
+  const openDrawer = useCallback((taskId) => setDrawerTaskId(taskId), []);
+  const closeDrawer = useCallback(() => setDrawerTaskId(null), []);
+  const openModal = useCallback((type, payload = null) => setActiveModal({ type, payload }), []);
+  const closeModal = useCallback(() => setActiveModal(null), []);
+
+  const pushNotification = useCallback((notif) => {
+    setWorkspace((prev) => ({
+      ...prev,
+      notifications: [
+        {
+          id: `NTF-${Date.now()}`,
+          title: notif.title,
+          titleEn: notif.titleEn || notif.title,
+          message: notif.message,
+          messageEn: notif.messageEn || notif.message,
+          time: isEn ? 'Just now' : 'Vừa xong',
+          unread: true,
+          type: notif.type || 'info',
+          targetId: notif.targetId || null,
+        },
+        ...prev.notifications,
+      ],
+    }));
+  }, [isEn]);
+
+  // Strict 5-step sequential workflow transition
+  const transitionTaskStatus = useCallback(
+    async (taskId, targetStatusRaw, note = '') => {
+      const targetTask = workspace.tasks.find(
+        (t) => String(t.id) === String(taskId) || String(t.issueKey) === String(taskId)
+      );
+      if (!targetTask) return false;
+
+      const validation = validateTaskStepTransition(targetTask, targetStatusRaw, isEn);
+      if (!validation.allowed) {
+        showToast(validation.reason, 'error');
+        return false;
+      }
+      if (validation.same) return false;
+
+      const fromStage = validation.current;
+      const nextStatus = validation.target;
+      const fromLabel = getWorkflowStageLabel(fromStage, isEn);
+      const toLabel = getWorkflowStageLabel(nextStatus, isEn);
+
+      setWorkspace((prev) => ({
+        ...prev,
+        tasks: prev.tasks.map((t) =>
+          String(t.id) === String(targetTask.id)
+            ? {
+                ...t,
+                status: nextStatus,
+                reworkReason:
+                  nextStatus === 'DOING' &&
+                  (fromStage === 'TESTING' || fromStage === 'IN_REVIEW')
+                    ? note || t.reworkReason
+                    : t.reworkReason,
+              }
+            : t
+        ),
+      }));
+
+      showToast(
+        isEn
+          ? `${targetTask.id} moved: ${fromLabel} → ${toLabel}`
+          : `Đã chuyển ${targetTask.id}: ${fromLabel} → ${toLabel}`,
+        'success'
+      );
+
+      pushNotification({
+        title: `Cập nhật trạng thái ${targetTask.id}`,
+        titleEn: `Status updated for ${targetTask.id}`,
+        message: `${targetTask.title} đã chuyển từ ${fromLabel} sang ${toLabel}.`,
+        messageEn: `${targetTask.title} moved from ${fromLabel} to ${toLabel}.`,
+        type: nextStatus === 'DONE' ? 'success' : 'info',
+        targetId: targetTask.id,
+      });
+
+      // Silent backend persistence if authenticated with real JWT
+      try {
+        if (targetTask.camundaTaskId) {
+          if (fromStage === 'DOING' && nextStatus === 'IN_REVIEW') {
+            await api.submitTaskForApproval(targetTask.dbId || targetTask.id, targetTask.prUrl || '', note);
+          } else if (fromStage === 'IN_REVIEW' && nextStatus === 'TESTING') {
+            await api.reviewTask(targetTask.camundaTaskId, true, note || 'Approved');
+          } else if (fromStage === 'IN_REVIEW' && nextStatus === 'DOING') {
+            await api.reviewTask(targetTask.camundaTaskId, false, note || 'Returned for fixes');
+          } else if (fromStage === 'TESTING' && nextStatus === 'DONE') {
+            await api.qaTestTask(targetTask.camundaTaskId, true, note || 'QA Passed');
+          } else if (fromStage === 'TESTING' && nextStatus === 'DOING') {
+            await api.qaTestTask(targetTask.camundaTaskId, false, note || 'QA Failed');
+          }
+        }
+        if (targetTask.dbId && !String(targetTask.dbId).startsWith('TASK-')) {
+          await api.updateTaskStatus(targetTask.dbId, nextStatus);
+        }
+      } catch {
+        // Optimistic update stays clean
+      }
+
+      return true;
+    },
+    [workspace.tasks, isEn, showToast, pushNotification]
+  );
+
+  const addTask = useCallback(
+    async (taskInput) => {
+      const proj = workspace.projects.find((p) => p.id === taskInput.projectId) || workspace.projects[0];
+      const prefix =
+        proj?.id === 'PRJ-01' ? 'BGO' : proj?.id === 'PRJ-02' ? 'AI' : proj?.id === 'PRJ-03' ? 'BK' : 'TSK';
+      const nextNum =
+        workspace.tasks.reduce((max, t) => {
+          const match = String(t.id).match(/(\d+)$/);
+          return match ? Math.max(max, Number(match[1])) : max;
+        }, 100) + 1;
+
+      const newTask = normalizeTask({
+        id: `${prefix}-${nextNum}`,
+        issueKey: `${prefix}-${nextNum}`,
+        projectId: taskInput.projectId || workspace.selectedProjectId || 'PRJ-01',
+        sprintId: taskInput.sprintId || '',
+        epicId: taskInput.epicId || '',
+        type: taskInput.type || 'TASK',
+        title: taskInput.title?.trim() || (isEn ? 'Untitled Issue' : 'Công việc mới'),
+        description: taskInput.description || '',
+        status: normalizeWorkflowStage(taskInput.status || 'TODO'),
+        priority: taskInput.priority || 'Medium',
+        storyPoints: Number(taskInput.storyPoints) || 3,
+        assignee: taskInput.assignee || session?.name || 'Thái Hoàng Nguyễn',
+        dueDate: taskInput.dueDate || '2026-11-30',
+        repoId: taskInput.repoId || '',
+        branchName: taskInput.branchName || '',
+        prUrl: taskInput.prUrl || '',
+        acceptanceCriteria: [
+          { id: `AC-${Date.now()}-1`, text: 'Hoàn thành nghiệp vụ & kiểm thử cơ bản', done: false },
+        ],
+        comments: [],
+      });
+
+      setWorkspace((prev) => ({
+        ...prev,
+        tasks: [newTask, ...prev.tasks],
+      }));
+
+      showToast(isEn ? `Created issue ${newTask.id}` : `Đã tạo công việc ${newTask.id}`, 'success');
+
+      try {
+        await api.createTask(newTask);
+      } catch {
+        // ignore
+      }
+      return newTask;
+    },
+    [workspace.projects, workspace.tasks, workspace.selectedProjectId, isEn, session, showToast]
+  );
+
+  const updateTask = useCallback(
+    async (taskId, patch) => {
+      setWorkspace((prev) => ({
+        ...prev,
+        tasks: prev.tasks.map((t) => (String(t.id) === String(taskId) ? { ...t, ...patch } : t)),
+      }));
+      showToast(isEn ? `Updated ${taskId}` : `Đã cập nhật ${taskId}`, 'success');
+      try {
+        await api.updateTask(taskId, patch);
+      } catch {
+        // ignore
+      }
+    },
+    [isEn, showToast]
+  );
+
+  const deleteTask = useCallback(
+    async (taskId) => {
+      setWorkspace((prev) => ({
+        ...prev,
+        tasks: prev.tasks.filter((t) => String(t.id) !== String(taskId)),
+      }));
+      if (drawerTaskId === taskId) setDrawerTaskId(null);
+      showToast(isEn ? `Deleted ${taskId}` : `Đã xóa công việc ${taskId}`, 'info');
+    },
+    [drawerTaskId, isEn, showToast]
+  );
+
+  const toggleTaskChecklistItem = useCallback((taskId, acId) => {
+    setWorkspace((prev) => ({
+      ...prev,
+      tasks: prev.tasks.map((t) => {
+        if (String(t.id) !== String(taskId)) return t;
+        return {
+          ...t,
+          acceptanceCriteria: (t.acceptanceCriteria || []).map((ac) =>
+            ac.id === acId ? { ...ac, done: !ac.done } : ac
+          ),
+        };
+      }),
+    }));
+  }, []);
+
+  const addTaskComment = useCallback(
+    (taskId, text) => {
+      if (!text || !text.trim()) return;
+      const author = session?.name || 'Thái Hoàng Nguyễn';
+      const newComment = {
+        author,
+        text: text.trim(),
+        time: isEn ? 'Just now' : 'Vừa xong',
+      };
+      setWorkspace((prev) => ({
+        ...prev,
+        tasks: prev.tasks.map((t) =>
+          String(t.id) === String(taskId)
+            ? { ...t, comments: [...(t.comments || []), newComment] }
+            : t
+        ),
+      }));
+      showToast(isEn ? 'Comment added' : 'Đã gửi bình luận', 'success');
+    },
+    [session, isEn, showToast]
+  );
+
+  const addProject = useCallback(
+    async (projInput) => {
+      const nextNum = workspace.projects.length + 1;
+      const newProj = normalizeProject({
+        id: `PRJ-0${nextNum}-${Date.now().toString().slice(-3)}`,
+        courseCode: projInput.courseCode || 'PRJ401',
+        courseName: projInput.courseName || 'Đồ án chuyên ngành',
+        name: projInput.name,
+        description: projInput.description || '',
+        leaderName: projInput.leaderName || session?.name || 'Thái Hoàng Nguyễn',
+        memberCount: Number(projInput.memberCount) || 5,
+        status: projInput.status || 'IN_PROGRESS',
+        myRole: projInput.myRole || 'LEADER',
+      });
+      setWorkspace((prev) => ({
+        ...prev,
+        projects: [newProj, ...prev.projects],
+        selectedProjectId: newProj.id,
+      }));
+      showToast(isEn ? `Created project "${newProj.name}"` : `Đã tạo dự án "${newProj.name}"`, 'success');
+      try {
+        await api.createProject(newProj);
+      } catch {
+        // ignore
+      }
+      return newProj;
+    },
+    [workspace.projects.length, session, isEn, showToast]
+  );
+
+  const updateProject = useCallback(
+    (projectId, patch) => {
+      setWorkspace((prev) => ({
+        ...prev,
+        projects: prev.projects.map((p) => (p.id === projectId ? normalizeProject({ ...p, ...patch }) : p)),
+      }));
+      showToast(isEn ? 'Project updated' : 'Đã cập nhật dự án', 'success');
+    },
+    [isEn, showToast]
+  );
+
+  const deleteProject = useCallback(
+    (projectId) => {
+      setWorkspace((prev) => {
+        const remaining = prev.projects.filter((p) => p.id !== projectId);
+        return {
+          ...prev,
+          projects: remaining,
+          selectedProjectId:
+            prev.selectedProjectId === projectId ? remaining[0]?.id || '' : prev.selectedProjectId,
+        };
+      });
+      showToast(isEn ? 'Project deleted' : 'Đã xóa dự án', 'info');
+    },
+    [isEn, showToast]
+  );
+
+  const addCourse = useCallback(
+    (courseInput) => {
+      const newCourse = {
+        id: `CRS-${Date.now().toString().slice(-4)}`,
+        code: (courseInput.code || 'NEW101').toUpperCase(),
+        name: courseInput.name,
+        teacher: courseInput.instructor || 'Giảng viên bộ môn',
+        semester: courseInput.semester || 'HK1 2026-2027',
+        credits: Number(courseInput.credits) || 3,
+      };
+      setWorkspace((prev) => ({
+        ...prev,
+        courses: [newCourse, ...prev.courses],
+      }));
+      showToast(isEn ? `Added course ${newCourse.code}` : `Đã thêm môn học ${newCourse.code}`, 'success');
+      return newCourse;
+    },
+    [isEn, showToast]
+  );
+
+  const addSprint = useCallback(
+    (sprintInput) => {
+      const newSprint = {
+        id: `SPR-${Date.now().toString().slice(-4)}`,
+        projectId: sprintInput.projectId || workspace.selectedProjectId,
+        name: cleanSprintName(sprintInput.name),
+        goal: sprintInput.goal || '',
+        status: sprintInput.status || 'PLANNED',
+        startDate: sprintInput.startDate || '2026-12-01',
+        endDate: sprintInput.endDate || '2026-12-14',
+      };
+      setWorkspace((prev) => ({
+        ...prev,
+        sprints: [...prev.sprints, newSprint],
+      }));
+      showToast(isEn ? `Created sprint "${newSprint.name}"` : `Đã tạo chu kỳ "${newSprint.name}"`, 'success');
+      return newSprint;
+    },
+    [workspace.selectedProjectId, isEn, showToast]
+  );
+
+  const startSprint = useCallback(
+    (sprintId) => {
+      setWorkspace((prev) => {
+        const target = prev.sprints.find((s) => s.id === sprintId);
+        if (!target) return prev;
+        return {
+          ...prev,
+          sprints: prev.sprints.map((s) => {
+            if (s.projectId !== target.projectId) return s;
+            if (s.id === sprintId) return { ...s, status: 'ACTIVE' };
+            if (s.status === 'ACTIVE') return { ...s, status: 'PLANNED' };
+            return s;
+          }),
+          selectedSprintId: sprintId,
+        };
+      });
+      showToast(isEn ? 'Sprint started!' : 'Đã bắt đầu chu kỳ Sprint!', 'success');
+    },
+    [isEn, showToast]
+  );
+
+  const completeSprint = useCallback(
+    (sprintId, moveIncompleteTo = 'backlog') => {
+      setWorkspace((prev) => ({
+        ...prev,
+        sprints: prev.sprints.map((s) => (s.id === sprintId ? { ...s, status: 'COMPLETED' } : s)),
+        tasks: prev.tasks.map((t) => {
+          if (t.sprintId !== sprintId || normalizeWorkflowStage(t.status) === 'DONE') return t;
+          return {
+            ...t,
+            sprintId: moveIncompleteTo === 'backlog' ? '' : moveIncompleteTo,
+          };
+        }),
+      }));
+      showToast(isEn ? 'Sprint completed!' : 'Đã hoàn thành chu kỳ Sprint!', 'success');
+    },
+    [isEn, showToast]
+  );
+
+  const addEpic = useCallback(
+    (epicInput) => {
+      const newEpic = normalizeEpic({
+        id: `EPC-${Date.now().toString().slice(-4)}`,
+        projectId: epicInput.projectId || workspace.selectedProjectId,
+        name: epicInput.name,
+        color: epicInput.color || '#7C3AED',
+        summary: epicInput.summary || '',
+      });
+      setWorkspace((prev) => ({
+        ...prev,
+        epics: [...prev.epics, newEpic],
+      }));
+      showToast(isEn ? 'Created Epic' : 'Đã tạo nhóm công việc (Epic)', 'success');
+      return newEpic;
+    },
+    [workspace.selectedProjectId, isEn, showToast]
+  );
+
+  const addInitiative = useCallback(
+    (initInput) => {
+      const nextNum = workspace.initiatives.length + 1;
+      const newInit = normalizeInitiative({
+        id: `INIT-0${nextNum}`,
+        projectId: initInput.projectId || workspace.selectedProjectId,
+        title: initInput.title,
+        description: initInput.description || '',
+        status: initInput.status || 'Planned',
+        targetDate: initInput.targetDate || '2026-12-30',
+        linkedIssueIds: [],
+      });
+      setWorkspace((prev) => ({
+        ...prev,
+        initiatives: [newInit, ...prev.initiatives],
+      }));
+      showToast(isEn ? 'Objective created!' : 'Đã tạo mục tiêu lớn mới!', 'success');
+      return newInit;
+    },
+    [workspace.initiatives.length, workspace.selectedProjectId, isEn, showToast]
+  );
+
+  const deleteInitiative = useCallback(
+    (initId) => {
+      setWorkspace((prev) => ({
+        ...prev,
+        initiatives: prev.initiatives.filter((i) => i.id !== initId),
+      }));
+      showToast(isEn ? 'Objective deleted' : 'Đã xóa mục tiêu', 'info');
+    },
+    [isEn, showToast]
+  );
+
+  const addRepository = useCallback(
+    (repoInput) => {
+      const newRepo = normalizeRepo({
+        id: `REPO-${Date.now().toString().slice(-4)}`,
+        projectId: repoInput.projectId || workspace.selectedProjectId,
+        name: repoInput.name,
+        provider: repoInput.provider || 'GitHub',
+        url: repoInput.url,
+        defaultBranch: repoInput.defaultBranch || 'main',
+        lastSync: isEn ? 'Just now' : 'Vừa xong',
+        openPrs: 0,
+      });
+      setWorkspace((prev) => ({
+        ...prev,
+        repositories: [newRepo, ...prev.repositories],
+      }));
+      showToast(isEn ? `Linked repository ${newRepo.name}` : `Đã liên kết kho mã nguồn ${newRepo.name}`, 'success');
+      return newRepo;
+    },
+    [workspace.selectedProjectId, isEn, showToast]
+  );
+
+  const markNotificationRead = useCallback((id) => {
+    setWorkspace((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) => (n.id === id ? { ...n, unread: false } : n)),
+    }));
+  }, []);
+
+  const markAllNotificationsRead = useCallback(() => {
+    setWorkspace((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) => ({ ...n, unread: false })),
+    }));
+    showToast(isEn ? 'Marked all as read' : 'Đã đánh dấu tất cả đã đọc', 'info');
+  }, [isEn, showToast]);
+
+  const sendChatMessage = useCallback(
+    (text) => {
+      if (!text || !text.trim()) return;
+      const newMsg = {
+        id: `MSG-${Date.now()}`,
+        projectId: workspace.selectedProjectId,
+        sender: session?.name || 'Thái Hoàng Nguyễn',
+        text: text.trim(),
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      };
+      setWorkspace((prev) => ({
+        ...prev,
+        messages: [...prev.messages, newMsg],
+      }));
+    },
+    [workspace.selectedProjectId, session]
+  );
+
+  const updateProjectSettings = useCallback(
+    (patch) => {
+      setWorkspace((prev) => ({
+        ...prev,
+        projectSettings: { ...prev.projectSettings, ...patch },
+      }));
+      showToast(isEn ? 'Settings saved' : 'Đã lưu cài đặt dự án', 'success');
+    },
+    [isEn, showToast]
+  );
+
+  const activeProject = useMemo(
+    () => workspace.projects.find((p) => p.id === workspace.selectedProjectId) || workspace.projects[0] || null,
+    [workspace.projects, workspace.selectedProjectId]
+  );
+
+  const value = {
+    session,
+    setSession,
+    logout,
+    loginWithGoogle,
+    route,
+    navigate,
+    ...workspace,
+    activeProject,
+    setSelectedProjectId,
+    setSelectedSprintId,
+    sidebarCollapsed,
+    setSidebarCollapsed,
+    mobileSidebarOpen,
+    setMobileSidebarOpen,
+    drawerTaskId,
+    openDrawer,
+    closeDrawer,
+    activeModal,
+    openModal,
+    closeModal,
+    toasts,
+    showToast,
+    removeToast,
+    transitionTaskStatus,
+    addTask,
+    updateTask,
+    deleteTask,
+    toggleTaskChecklistItem,
+    addTaskComment,
+    addProject,
+    updateProject,
+    deleteProject,
+    addCourse,
+    addSprint,
+    startSprint,
+    completeSprint,
+    addEpic,
+    addInitiative,
+    deleteInitiative,
+    addRepository,
+    markNotificationRead,
+    markAllNotificationsRead,
+    sendChatMessage,
+    updateProjectSettings,
+  };
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}
+
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  return ctx;
+}

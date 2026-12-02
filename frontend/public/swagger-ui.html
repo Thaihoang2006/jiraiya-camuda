@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Swagger UI - Educaze Demo API Docs</title>
+    <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.11.0/swagger-ui.css" />
+    <style>
+        html { box-sizing: border-box; overflow: -moz-scrollbars-vertical; overflow-y: scroll; }
+        *, *:before, *:after { box-sizing: inherit; }
+        body { margin: 0; background: #fafafa; font-family: sans-serif; }
+        .top-banner {
+            background: #1e3a8a;
+            color: #ffffff;
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .top-banner h1 { margin: 0; font-size: 18px; font-weight: 700; }
+        .top-banner a {
+            color: #93c5fd;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            margin-left: 16px;
+        }
+        .top-banner a:hover { color: #ffffff; text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="top-banner">
+        <div>
+            <h1>📖 Educaze System - Tài Liệu Đặc Tả Swagger API</h1>
+            <span style="font-size: 12px; color: #cbd5e1;">OpenAPI 3.0.3 Specification Document</span>
+        </div>
+        <div>
+            <a href="/swagger.json" target="_blank">📥 Tải file swagger.json</a>
+            <a href="/v3/api-docs" target="_blank">🌐 /v3/api-docs</a>
+            <a href="/" style="color: #4ade80;">🏠 Trang Demo RBAC</a>
+        </div>
+    </div>
+    <div id="swagger-ui"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.11.0/swagger-ui-bundle.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.11.0/swagger-ui-standalone-preset.js"></script>
+    <script>
+        window.onload = function() {
+            const ui = SwaggerUIBundle({
+                url: "/swagger.json",
+                dom_id: '#swagger-ui',
+                deepLinking: true,
+                presets: [
+                    SwaggerUIBundle.presets.apis,
+                    SwaggerUIStandalonePreset
+                ],
+                plugins: [
+                    SwaggerUIBundle.plugins.DownloadUrl
+                ],
+                layout: "BaseLayout",
+                docExpansion: "list",
+                filter: true,
+                showExtensions: true,
+                showCommonExtensions: true
+            });
+            window.ui = ui;
+        };
+    </script>
+</body>
+</html>

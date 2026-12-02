@@ -1,0 +1,160 @@
+import React, { useMemo } from 'react';
+import { useApp } from '../context/AppContext';
+import { useLanguage } from '../context/LanguageContext';
+import { getWorkflowStageLabel, normalizeWorkflowStage } from '../utils/workflow';
+
+export default function ProjectDetailPage() {
+  const {
+    route,
+    projects,
+    selectedProjectId,
+    setSelectedProjectId,
+    tasks,
+    sprints,
+    repositories,
+    members,
+    navigate,
+    openDrawer,
+    openModal,
+  } = useApp();
+  const { isEn, t } = useLanguage();
+
+  const projectId = route.param || selectedProjectId;
+  const project = useMemo(
+    () => projects.find((p) => p.id === projectId) || projects[0],
+    [projects, projectId]
+  );
+
+  if (!project) return null;
+
+  const projectTasks = tasks.filter((item) => item.projectId === project.id);
+  const projectSprints = sprints.filter((s) => s.projectId === project.id);
+  const projectRepos = repositories.filter((r) => r.projectId === project.id);
+
+  return (
+    <section className="view-section">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
+        <div>
+          <button type="button" className="btn btn-subtle btn-sm" onClick={() => navigate('projects')} style={{ marginBottom: 6 }}>
+            ← {t('projects_title')}
+          </button>
+          <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-title)' }}>
+            {project.courseCode} · {project.name}
+          </h1>
+          <p style={{ fontSize: 13.5, color: 'var(--text-muted)', marginTop: 4 }}>{project.description}</p>
+        </div>
+
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              setSelectedProjectId(project.id);
+              navigate('sprint-board');
+            }}
+          >
+            📌 {t('nav_sprint_board')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => openModal('create-task')}
+          >
+            {t('btn_create_issue')}
+          </button>
+        </div>
+      </div>
+
+      <div className="stats-row" style={{ marginBottom: 20 }}>
+        <div className="stat-box">
+          <div className="stat-box-title">{isEn ? 'Course' : 'Môn học'}</div>
+          <div style={{ fontSize: 15, fontWeight: 700, marginTop: 6 }}>{project.courseName}</div>
+        </div>
+        <div className="stat-box">
+          <div className="stat-box-title">{t('role_leader')}</div>
+          <div style={{ fontSize: 15, fontWeight: 700, marginTop: 6 }}>{project.leaderName}</div>
+        </div>
+        <div className="stat-box">
+          <div className="stat-box-title">{t('nav_sprints')}</div>
+          <div className="stat-box-number">{projectSprints.length}</div>
+        </div>
+        <div className="stat-box">
+          <div className="stat-box-title">{t('nav_issues')}</div>
+          <div className="stat-box-number">{projectTasks.length}</div>
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18, marginBottom: 20 }}>
+        <div className="card" style={{ padding: 18 }}>
+          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>👥 {t('nav_members')} ({project.memberCount || 5})</h3>
+          {members.map((m) => (
+            <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-subtle)', fontSize: 13 }}>
+              <span>
+                <strong>{m.name}</strong> <span style={{ color: 'var(--text-muted)' }}>({m.email})</span>
+              </span>
+              <span className={`badge ${m.role === 'LEADER' ? 'badge-blue' : 'badge-gray'}`}>
+                {m.role === 'LEADER' ? t('role_leader') : t('role_member')}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <div className="card" style={{ padding: 18 }}>
+          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>💻 {t('nav_repositories')}</h3>
+          {projectRepos.map((repo) => (
+            <div
+              key={repo.id}
+              onClick={() => navigate('repo-detail', repo.id)}
+              style={{
+                padding: '10px 12px',
+                border: '1px solid var(--border-color)',
+                borderRadius: 8,
+                marginBottom: 8,
+                cursor: 'pointer',
+              }}
+            >
+              <strong style={{ color: 'var(--color-royal)' }}>{repo.name}</strong>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+                {repo.provider} · {repo.defaultBranch} · {repo.openPrs} PR
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="card" style={{ padding: 18 }}>
+        <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 12 }}>{t('nav_issues')}</h3>
+        <div className="table-responsive">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>{t('col_key')}</th>
+                <th>{t('col_title')}</th>
+                <th>{t('col_status')}</th>
+                <th>{t('col_assignee')}</th>
+                <th>{t('col_points')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {projectTasks.map((task) => (
+                <tr key={task.id} onClick={() => openDrawer(task.id)} style={{ cursor: 'pointer' }}>
+                  <td>
+                    <span className="issue-key">{task.id}</span>
+                  </td>
+                  <td style={{ fontWeight: 600 }}>{task.title}</td>
+                  <td>
+                    <span className="badge badge-blue">
+                      {getWorkflowStageLabel(normalizeWorkflowStage(task.status), isEn)}
+                    </span>
+                  </td>
+                  <td>{task.assignee}</td>
+                  <td>{task.storyPoints} SP</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,1125 @@
+import React, { useMemo, useState } from 'react';
+import { useApp } from '../context/AppContext';
+import { useLanguage } from '../context/LanguageContext';
+
+export default function Modals() {
+  const {
+    activeModal,
+    closeModal,
+    projects,
+    courses,
+    sprints,
+    epics,
+    tasks,
+    repositories,
+    members,
+    selectedProjectId,
+    selectedSprintId,
+    navigate,
+    openDrawer,
+    addTask,
+    updateTask,
+    addProject,
+    updateProject,
+    addCourse,
+    addSprint,
+    completeSprint,
+    addEpic,
+    addInitiative,
+    addRepository,
+  } = useApp();
+  const { isEn, t } = useLanguage();
+
+  if (!activeModal) return null;
+
+  const { type, payload } = activeModal;
+
+  if (type === 'global-search') {
+    return (
+      <GlobalSearchModal
+        onClose={closeModal}
+        tasks={tasks}
+        projects={projects}
+        repositories={repositories}
+        openDrawer={openDrawer}
+        navigate={navigate}
+        t={t}
+        isEn={isEn}
+      />
+    );
+  }
+
+  if (type === 'create-task' || type === 'edit-task') {
+    return (
+      <TaskFormModal
+        mode={type}
+        initialTask={payload}
+        onClose={closeModal}
+        projects={projects}
+        sprints={sprints}
+        epics={epics}
+        members={members}
+        repositories={repositories}
+        selectedProjectId={selectedProjectId}
+        selectedSprintId={selectedSprintId}
+        onSubmit={async (formData) => {
+          if (type === 'edit-task' && payload) {
+            await updateTask(payload.id, formData);
+          } else {
+            await addTask(formData);
+          }
+          closeModal();
+        }}
+        t={t}
+        isEn={isEn}
+      />
+    );
+  }
+
+  if (type === 'create-project' || type === 'edit-project') {
+    return (
+      <ProjectFormModal
+        mode={type}
+        initialProject={payload}
+        courses={courses}
+        onClose={closeModal}
+        onSubmit={async (formData) => {
+          if (type === 'edit-project' && payload) {
+            updateProject(payload.id, formData);
+          } else {
+            await addProject(formData);
+          }
+          closeModal();
+        }}
+        t={t}
+        isEn={isEn}
+      />
+    );
+  }
+
+  if (type === 'create-course') {
+    return <CourseFormModal onClose={closeModal} onSubmit={addCourse} isEn={isEn} t={t} />;
+  }
+
+  if (type === 'create-sprint') {
+    return (
+      <SprintFormModal
+        projects={projects}
+        selectedProjectId={selectedProjectId}
+        onClose={closeModal}
+        onSubmit={addSprint}
+        isEn={isEn}
+        t={t}
+      />
+    );
+  }
+
+  if (type === 'complete-sprint' && payload) {
+    return (
+      <CompleteSprintModal
+        sprint={payload}
+        sprints={sprints}
+        tasks={tasks}
+        onClose={closeModal}
+        onConfirm={(moveTo) => {
+          completeSprint(payload.id, moveTo);
+          closeModal();
+        }}
+        isEn={isEn}
+      />
+    );
+  }
+
+  if (type === 'create-epic') {
+    return (
+      <EpicFormModal
+        projects={projects}
+        selectedProjectId={selectedProjectId}
+        onClose={closeModal}
+        onSubmit={addEpic}
+        isEn={isEn}
+        t={t}
+      />
+    );
+  }
+
+  if (type === 'create-initiative') {
+    return (
+      <InitiativeFormModal
+        projects={projects}
+        selectedProjectId={selectedProjectId}
+        onClose={closeModal}
+        onSubmit={addInitiative}
+        isEn={isEn}
+        t={t}
+      />
+    );
+  }
+
+  if (type === 'link-repo') {
+    return (
+      <RepoFormModal
+        projects={projects}
+        selectedProjectId={selectedProjectId}
+        onClose={closeModal}
+        onSubmit={addRepository}
+        isEn={isEn}
+        t={t}
+      />
+    );
+  }
+
+  return null;
+}
+
+function GlobalSearchModal({ onClose, tasks, projects, repositories, openDrawer, navigate, t, isEn }) {
+  const [query, setQuery] = useState('');
+
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const matchedTasks = tasks
+      .filter(
+        (item) =>
+          !q ||
+          item.id.toLowerCase().includes(q) ||
+          item.title.toLowerCase().includes(q) ||
+          (item.assignee || '').toLowerCase().includes(q)
+      )
+      .slice(0, 6);
+    const matchedProjects = projects
+      .filter((p) => !q || p.name.toLowerCase().includes(q) || p.courseCode.toLowerCase().includes(q))
+      .slice(0, 3);
+    const matchedRepos = repositories
+      .filter((r) => !q || r.name.toLowerCase().includes(q))
+      .slice(0, 2);
+    return { matchedTasks, matchedProjects, matchedRepos };
+  }, [query, tasks, projects, repositories]);
+
+  return (
+    <div className="global-search-modal-backdrop active" onClick={onClose}>
+      <div className="global-search-card" onClick={(e) => e.stopPropagation()}>
+        <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--border-color)', display: 'flex', gap: 10 }}>
+          <span>🔍</span>
+          <input
+            type="text"
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('search_placeholder')}
+            style={{ flex: 1, border: 'none', outline: 'none', fontSize: 14 }}
+          />
+          <button type="button" className="btn btn-subtle btn-sm" onClick={onClose}>
+            Esc
+          </button>
+        </div>
+
+        <div style={{ maxHeight: 400, overflowY: 'auto', padding: 10 }}>
+          {results.matchedTasks.map((task) => (
+            <div
+              key={task.id}
+              className="search-result-item"
+              onClick={() => {
+                onClose();
+                openDrawer(task.id);
+              }}
+            >
+              <span className="issue-key">{task.id}</span>
+              <div style={{ flex: 1 }}>
+                <div className="search-result-title">{task.title}</div>
+                <div className="search-result-meta">
+                  {task.assignee} · {task.status}
+                </div>
+              </div>
+            </div>
+          ))}
+
+          {results.matchedProjects.map((proj) => (
+            <div
+              key={proj.id}
+              className="search-result-item"
+              onClick={() => {
+                onClose();
+                navigate('project-detail', proj.id);
+              }}
+            >
+              <span>📁</span>
+              <div style={{ flex: 1 }}>
+                <div className="search-result-title">{proj.name}</div>
+                <div className="search-result-meta">
+                  {proj.courseCode} · {proj.courseName}
+                </div>
+              </div>
+            </div>
+          ))}
+
+          {results.matchedRepos.map((repo) => (
+            <div
+              key={repo.id}
+              className="search-result-item"
+              onClick={() => {
+                onClose();
+                navigate('repo-detail', repo.id);
+              }}
+            >
+              <span>💻</span>
+              <div style={{ flex: 1 }}>
+                <div className="search-result-title">{repo.name}</div>
+                <div className="search-result-meta">{repo.provider}</div>
+              </div>
+            </div>
+          ))}
+
+          {results.matchedTasks.length === 0 &&
+            results.matchedProjects.length === 0 &&
+            results.matchedRepos.length === 0 && (
+              <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
+                {isEn ? 'No matching items found.' : 'Không tìm thấy kết quả phù hợp.'}
+              </div>
+            )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TaskFormModal({
+  mode,
+  initialTask,
+  onClose,
+  projects,
+  sprints,
+  epics,
+  members,
+  repositories,
+  selectedProjectId,
+  selectedSprintId,
+  onSubmit,
+  t,
+  isEn,
+}) {
+  const [form, setForm] = useState({
+    projectId: initialTask?.projectId || selectedProjectId || projects[0]?.id || 'PRJ-01',
+    title: initialTask?.title || '',
+    type: initialTask?.type || 'TASK',
+    priority: initialTask?.priority || 'Medium',
+    storyPoints: initialTask?.storyPoints || 3,
+    assignee: initialTask?.assignee || members[0]?.name || 'Thái Hoàng Nguyễn',
+    sprintId: initialTask?.sprintId ?? selectedSprintId ?? '',
+    epicId: initialTask?.epicId || '',
+    dueDate: initialTask?.dueDate || '2026-11-28',
+    repoId: initialTask?.repoId || '',
+    branchName: initialTask?.branchName || '',
+    prUrl: initialTask?.prUrl || '',
+    description: initialTask?.description || '',
+  });
+
+  const projectSprints = sprints.filter((s) => s.projectId === form.projectId);
+  const projectEpics = epics.filter((e) => e.projectId === form.projectId);
+  const projectRepos = repositories.filter((r) => r.projectId === form.projectId);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!form.title.trim()) return;
+    onSubmit(form);
+  };
+
+  return (
+    <div className="modal-overlay open" onClick={onClose}>
+      <div className="modal-window" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <h3>
+            {mode === 'edit-task'
+              ? `${t('quick_edit')} · ${initialTask?.id}`
+              : t('modal_create_task_title')}
+          </h3>
+          <button type="button" className="modal-close-btn" onClick={onClose}>
+            ✕
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div>
+                <label className="form-label">{isEn ? 'Project' : 'Dự án'}</label>
+                <select
+                  className="form-control"
+                  value={form.projectId}
+                  onChange={(e) => setForm({ ...form, projectId: e.target.value, sprintId: '', epicId: '' })}
+                >
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.id} · {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="form-label">{t('col_type')}</label>
+                <select
+                  className="form-control"
+                  value={form.type}
+                  onChange={(e) => setForm({ ...form, type: e.target.value })}
+                >
+                  <option value="STORY">STORY</option>
+                  <option value="TASK">TASK</option>
+                  <option value="BUG">BUG</option>
+                  <option value="SUBTASK">SUBTASK</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="form-label">{t('col_title')} *</label>
+              <input
+                type="text"
+                required
+                className="form-control"
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                placeholder={isEn ? 'Enter issue summary...' : 'Nhập tiêu đề công việc...'}
+              />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+              <div>
+                <label className="form-label">{t('col_priority')}</label>
+                <select
+                  className="form-control"
+                  value={form.priority}
+                  onChange={(e) => setForm({ ...form, priority: e.target.value })}
+                >
+                  <option value="Critical">Critical</option>
+                  <option value="High">High</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+              <div>
+                <label className="form-label">{t('col_points')}</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={21}
+                  className="form-control"
+                  value={form.storyPoints}
+                  onChange={(e) => setForm({ ...form, storyPoints: Number(e.target.value) })}
+                />
+              </div>
+              <div>
+                <label className="form-label">{isEn ? 'Due Date' : 'Hạn'}</label>
+                <input
+                  type="date"
+                  className="form-control"
+                  value={form.dueDate}
+                  onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+              <div>
+                <label className="form-label">{t('col_assignee')}</label>
+                <select
+                  className="form-control"
+                  value={form.assignee}
+                  onChange={(e) => setForm({ ...form, assignee: e.target.value })}
+                >
+                  {members.map((m) => (
+                    <option key={m.id} value={m.name}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="form-label">Sprint</label>
+                <select
+                  className="form-control"
+                  value={form.sprintId}
+                  onChange={(e) => setForm({ ...form, sprintId: e.target.value })}
+                >
+                  <option value="">Backlog</option>
+                  {projectSprints.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="form-label">Epic</label>
+                <select
+                  className="form-control"
+                  value={form.epicId}
+                  onChange={(e) => setForm({ ...form, epicId: e.target.value })}
+                >
+                  <option value="">{isEn ? 'None' : 'Không gắn'}</option>
+                  {projectEpics.map((ep) => (
+                    <option key={ep.id} value={ep.id}>
+                      {ep.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div>
+                <label className="form-label">{t('git_branch')}</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={form.branchName}
+                  onChange={(e) => setForm({ ...form, branchName: e.target.value })}
+                  placeholder="feat/my-branch"
+                />
+              </div>
+              <div>
+                <label className="form-label">Repository</label>
+                <select
+                  className="form-control"
+                  value={form.repoId}
+                  onChange={(e) => setForm({ ...form, repoId: e.target.value })}
+                >
+                  <option value="">{isEn ? 'Auto project repo' : 'Kho mặc định dự án'}</option>
+                  {projectRepos.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="form-label">{t('git_pull_request')} URL</label>
+              <input
+                type="url"
+                className="form-control"
+                value={form.prUrl}
+                onChange={(e) => setForm({ ...form, prUrl: e.target.value })}
+                placeholder="https://github.com/..."
+              />
+            </div>
+
+            <div>
+              <label className="form-label">{t('task_description')}</label>
+              <textarea
+                rows={3}
+                className="form-control"
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="modal-footer">
+            <button type="button" className="btn btn-secondary" onClick={onClose}>
+              {t('cancel')}
+            </button>
+            <button type="submit" className="btn btn-primary">
+              {t('save')}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function ProjectFormModal({ mode, initialProject, courses, onClose, onSubmit, t, isEn }) {
+  const [form, setForm] = useState({
+    name: initialProject?.name || '',
+    courseCode: initialProject?.courseCode || courses[0]?.code || 'CLD301',
+    courseName: initialProject?.courseName || courses[0]?.name || 'Điện toán đám mây',
+    leaderName: initialProject?.leaderName || 'Thái Hoàng Nguyễn',
+    memberCount: initialProject?.memberCount || 5,
+    status: initialProject?.status || 'IN_PROGRESS',
+    myRole: initialProject?.myRole || 'LEADER',
+    description: initialProject?.description || '',
+  });
+
+  const handleCourseChange = (code) => {
+    const matched = courses.find((c) => c.code === code);
+    setForm({
+      ...form,
+      courseCode: code,
+      courseName: matched ? matched.name : form.courseName,
+    });
+  };
+
+  return (
+    <div className="modal-overlay open" onClick={onClose}>
+      <div className="modal-window" style={{ maxWidth: 540 }} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <h3>
+            {mode === 'edit-project'
+              ? isEn
+                ? 'Edit Project'
+                : 'Chỉnh sửa dự án'
+              : t('modal_create_project_title')}
+          </h3>
+          <button type="button" className="modal-close-btn" onClick={onClose}>
+            ✕
+          </button>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!form.name.trim()) return;
+            onSubmit(form);
+          }}
+        >
+          <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
+            <div>
+              <label className="form-label">{isEn ? 'Project Name' : 'Tên dự án'} *</label>
+              <input
+                type="text"
+                required
+                className="form-control"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div>
+                <label className="form-label">{isEn ? 'Course' : 'Môn học'}</label>
+                <select
+                  className="form-control"
+                  value={form.courseCode}
+                  onChange={(e) => handleCourseChange(e.target.value)}
+                >
+                  {courses.map((c) => (
+                    <option key={c.id} value={c.code}>
+                      {c.code} · {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="form-label">{isEn ? 'Your Role' : 'Vai trò'}</label>
+                <select
+                  className="form-control"
+                  value={form.myRole}
+                  onChange={(e) => setForm({ ...form, myRole: e.target.value })}
+                >
+                  <option value="LEADER">{t('role_leader')}</option>
+                  <option value="MEMBER">{t('role_member')}</option>
+                </select>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div>
+                <label className="form-label">{isEn ? 'Team Leader' : 'Trưởng nhóm'}</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={form.leaderName}
+                  onChange={(e) => setForm({ ...form, leaderName: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="form-label">{isEn ? 'Members' : 'Số thành viên'}</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  className="form-control"
+                  value={form.memberCount}
+                  onChange={(e) => setForm({ ...form, memberCount: Number(e.target.value) })}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="form-label">{t('task_description')}</label>
+              <textarea
+                rows={3}
+                className="form-control"
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="modal-footer">
+            <button type="button" className="btn btn-secondary" onClick={onClose}>
+              {t('cancel')}
+            </button>
+            <button type="submit" className="btn btn-primary">
+              {t('save')}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function CourseFormModal({ onClose, onSubmit, isEn, t }) {
+  const [form, setForm] = useState({
+    code: '',
+    name: '',
+    instructor: '',
+    semester: 'HK1 2026-2027',
+    credits: 3,
+  });
+
+  return (
+    <div className="modal-overlay open" onClick={onClose}>
+      <div className="modal-window" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <h3>{isEn ? 'Add Academic Course' : 'Thêm môn học mới'}</h3>
+          <button type="button" className="modal-close-btn" onClick={onClose}>
+            ✕
+          </button>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!form.code.trim() || !form.name.trim()) return;
+            onSubmit(form);
+            onClose();
+          }}
+        >
+          <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
+            <div>
+              <label className="form-label">{isEn ? 'Course Code' : 'Mã môn học'} *</label>
+              <input
+                type="text"
+                required
+                className="form-control"
+                value={form.code}
+                onChange={(e) => setForm({ ...form, code: e.target.value })}
+                placeholder="SE301"
+              />
+            </div>
+            <div>
+              <label className="form-label">{isEn ? 'Course Name' : 'Tên môn học'} *</label>
+              <input
+                type="text"
+                required
+                className="form-control"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder={isEn ? 'Software Architecture' : 'Kiến trúc phần mềm'}
+              />
+            </div>
+            <div>
+              <label className="form-label">{isEn ? 'Instructor' : 'Giảng viên'}</label>
+              <input
+                type="text"
+                className="form-control"
+                value={form.instructor}
+                onChange={(e) => setForm({ ...form, instructor: e.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="modal-footer">
+            <button type="button" className="btn btn-secondary" onClick={onClose}>
+              {t('cancel')}
+            </button>
+            <button type="submit" className="btn btn-primary">
+              {t('save')}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function SprintFormModal({ projects, selectedProjectId, onClose, onSubmit, isEn, t }) {
+  const [form, setForm] = useState({
+    projectId: selectedProjectId,
+    name: '',
+    goal: '',
+    startDate: '2026-12-01',
+    endDate: '2026-12-14',
+    status: 'PLANNED',
+  });
+
+  return (
+    <div className="modal-overlay open" onClick={onClose}>
+      <div className="modal-window" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <h3>{isEn ? 'Create New Sprint' : 'Tạo chu kỳ Sprint mới'}</h3>
+          <button type="button" className="modal-close-btn" onClick={onClose}>
+            ✕
+          </button>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!form.name.trim()) return;
+            onSubmit(form);
+            onClose();
+          }}
+        >
+          <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
+            <div>
+              <label className="form-label">{isEn ? 'Project' : 'Dự án'}</label>
+              <select
+                className="form-control"
+                value={form.projectId}
+                onChange={(e) => setForm({ ...form, projectId: e.target.value })}
+              >
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.id} · {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="form-label">{isEn ? 'Sprint Name' : 'Tên Sprint'} *</label>
+              <input
+                type="text"
+                required
+                className="form-control"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="Sprint 4"
+              />
+            </div>
+            <div>
+              <label className="form-label">{isEn ? 'Sprint Goal' : 'Mục tiêu Sprint'}</label>
+              <input
+                type="text"
+                className="form-control"
+                value={form.goal}
+                onChange={(e) => setForm({ ...form, goal: e.target.value })}
+              />
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div>
+                <label className="form-label">{isEn ? 'Start Date' : 'Ngày bắt đầu'}</label>
+                <input
+                  type="date"
+                  className="form-control"
+                  value={form.startDate}
+                  onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="form-label">{isEn ? 'End Date' : 'Ngày kết thúc'}</label>
+                <input
+                  type="date"
+                  className="form-control"
+                  value={form.endDate}
+                  onChange={(e) => setForm({ ...form, endDate: e.target.value })}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="modal-footer">
+            <button type="button" className="btn btn-secondary" onClick={onClose}>
+              {t('cancel')}
+            </button>
+            <button type="submit" className="btn btn-primary">
+              {t('save')}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function CompleteSprintModal({ sprint, sprints, tasks, onClose, onConfirm, isEn }) {
+  const sprintTasks = tasks.filter((item) => item.sprintId === sprint.id);
+  const doneCount = sprintTasks.filter((item) => item.status === 'DONE').length;
+  const openCount = sprintTasks.length - doneCount;
+  const plannedTargets = sprints.filter((s) => s.projectId === sprint.projectId && s.id !== sprint.id && s.status !== 'COMPLETED');
+  const [moveTo, setMoveTo] = useState('backlog');
+
+  return (
+    <div className="modal-overlay open" onClick={onClose}>
+      <div className="modal-window" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <h3>{isEn ? `Complete ${sprint.name}` : `Hoàn thành ${sprint.name}`}</h3>
+          <button type="button" className="modal-close-btn" onClick={onClose}>
+            ✕
+          </button>
+        </div>
+        <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
+          <p style={{ fontSize: 13.5 }}>
+            {isEn
+              ? `${doneCount} issues are Done and ${openCount} open issues remain.`
+              : `Có ${doneCount} công việc đã hoàn thành và ${openCount} công việc chưa xong.`}
+          </p>
+          {openCount > 0 && (
+            <div>
+              <label className="form-label">
+                {isEn ? 'Move incomplete issues to:' : 'Chuyển các việc chưa xong sang:'}
+              </label>
+              <select
+                className="form-control"
+                value={moveTo}
+                onChange={(e) => setMoveTo(e.target.value)}
+              >
+                <option value="backlog">Backlog</option>
+                {plannedTargets.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+        <div className="modal-footer">
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
+            {isEn ? 'Cancel' : 'Hủy'}
+          </button>
+          <button type="button" className="btn btn-primary" onClick={() => onConfirm(moveTo)}>
+            {isEn ? 'Complete Sprint' : 'Xác nhận hoàn thành'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EpicFormModal({ projects, selectedProjectId, onClose, onSubmit, isEn, t }) {
+  const [form, setForm] = useState({
+    projectId: selectedProjectId,
+    name: '',
+    color: '#7C3AED',
+    summary: '',
+  });
+
+  return (
+    <div className="modal-overlay open" onClick={onClose}>
+      <div className="modal-window" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <h3>{isEn ? 'Create Epic' : 'Tạo nhóm công việc (Epic)'}</h3>
+          <button type="button" className="modal-close-btn" onClick={onClose}>
+            ✕
+          </button>
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!form.name.trim()) return;
+            onSubmit(form);
+            onClose();
+          }}
+        >
+          <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
+            <div>
+              <label className="form-label">{isEn ? 'Project' : 'Dự án'}</label>
+              <select
+                className="form-control"
+                value={form.projectId}
+                onChange={(e) => setForm({ ...form, projectId: e.target.value })}
+              >
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="form-label">{isEn ? 'Epic Name' : 'Tên Epic'} *</label>
+              <input
+                type="text"
+                required
+                className="form-control"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="form-label">{t('task_description')}</label>
+              <input
+                type="text"
+                className="form-control"
+                value={form.summary}
+                onChange={(e) => setForm({ ...form, summary: e.target.value })}
+              />
+            </div>
+          </div>
+          <div className="modal-footer">
+            <button type="button" className="btn btn-secondary" onClick={onClose}>
+              {t('cancel')}
+            </button>
+            <button type="submit" className="btn btn-primary">
+              {t('save')}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function InitiativeFormModal({ projects, selectedProjectId, onClose, onSubmit, isEn, t }) {
+  const [form, setForm] = useState({
+    projectId: selectedProjectId,
+    title: '',
+    description: '',
+    status: 'Planned',
+    targetDate: '2026-12-30',
+  });
+
+  return (
+    <div className="modal-overlay open" onClick={onClose}>
+      <div className="modal-window" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <h3>{isEn ? 'Create New Objective' : 'Tạo mục tiêu lớn mới'}</h3>
+          <button type="button" className="modal-close-btn" onClick={onClose}>
+            ✕
+          </button>
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!form.title.trim()) return;
+            onSubmit(form);
+            onClose();
+          }}
+        >
+          <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
+            <div>
+              <label className="form-label">{isEn ? 'Project' : 'Dự án'}</label>
+              <select
+                className="form-control"
+                value={form.projectId}
+                onChange={(e) => setForm({ ...form, projectId: e.target.value })}
+              >
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="form-label">{t('col_title')} *</label>
+              <input
+                type="text"
+                required
+                className="form-control"
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="form-label">{isEn ? 'Target Date' : 'Ngày mục tiêu'}</label>
+              <input
+                type="date"
+                className="form-control"
+                value={form.targetDate}
+                onChange={(e) => setForm({ ...form, targetDate: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="form-label">{t('task_description')}</label>
+              <textarea
+                rows={3}
+                className="form-control"
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+              />
+            </div>
+          </div>
+          <div className="modal-footer">
+            <button type="button" className="btn btn-secondary" onClick={onClose}>
+              {t('cancel')}
+            </button>
+            <button type="submit" className="btn btn-primary">
+              {t('save')}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function RepoFormModal({ projects, selectedProjectId, onClose, onSubmit, isEn, t }) {
+  const [form, setForm] = useState({
+    projectId: selectedProjectId,
+    name: '',
+    provider: 'GitHub',
+    url: 'https://github.com/',
+    defaultBranch: 'main',
+  });
+
+  return (
+    <div className="modal-overlay open" onClick={onClose}>
+      <div className="modal-window" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <h3>{isEn ? 'Link Repository' : 'Liên kết kho mã nguồn'}</h3>
+          <button type="button" className="modal-close-btn" onClick={onClose}>
+            ✕
+          </button>
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!form.name.trim()) return;
+            onSubmit(form);
+            onClose();
+          }}
+        >
+          <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
+            <div>
+              <label className="form-label">{isEn ? 'Project' : 'Dự án'}</label>
+              <select
+                className="form-control"
+                value={form.projectId}
+                onChange={(e) => setForm({ ...form, projectId: e.target.value })}
+              >
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="form-label">{isEn ? 'Repository Name' : 'Tên kho (org/repo)'} *</label>
+              <input
+                type="text"
+                required
+                className="form-control"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="thaihoang/bgo-microservices"
+              />
+            </div>
+            <div>
+              <label className="form-label">URL *</label>
+              <input
+                type="url"
+                required
+                className="form-control"
+                value={form.url}
+                onChange={(e) => setForm({ ...form, url: e.target.value })}
+              />
+            </div>
+          </div>
+          <div className="modal-footer">
+            <button type="button" className="btn btn-secondary" onClick={onClose}>
+              {t('cancel')}
+            </button>
+            <button type="submit" className="btn btn-primary">
+              {t('save')}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,138 @@
+import React, { useMemo, useState } from 'react';
+import { useApp } from '../context/AppContext';
+import { useLanguage } from '../context/LanguageContext';
+import { getWorkflowStageLabel, normalizeWorkflowStage, STAGES } from '../utils/workflow';
+
+export default function IssuesPage({ onlyMine = false }) {
+  const {
+    session,
+    tasks,
+    selectedProjectId,
+    openDrawer,
+    openModal,
+    navigate,
+  } = useApp();
+  const { isEn, t } = useLanguage();
+
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [search, setSearch] = useState('');
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const myName = (session?.name || '').toLowerCase();
+    return tasks.filter((item) => {
+      if (item.projectId !== selectedProjectId) return false;
+      if (onlyMine && myName && !(item.assignee || '').toLowerCase().includes(myName)) {
+        return false;
+      }
+      const st = normalizeWorkflowStage(item.status);
+      if (statusFilter !== 'ALL' && st !== statusFilter) return false;
+      if (q && !item.title.toLowerCase().includes(q) && !item.id.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [tasks, selectedProjectId, onlyMine, session, statusFilter, search]);
+
+  return (
+    <section className="view-section">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
+        <div>
+          <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-title)' }}>
+            {onlyMine ? t('nav_my_tasks') : t('nav_issues')}
+          </h1>
+          <p style={{ fontSize: 13.5, color: 'var(--text-muted)' }}>
+            {filtered.length} {isEn ? 'matching issues' : 'công việc phù hợp'}
+          </p>
+        </div>
+
+        <button type="button" className="btn btn-primary" onClick={() => openModal('create-task')}>
+          {t('btn_create_issue')}
+        </button>
+      </div>
+
+      <div className="card" style={{ padding: 16 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
+          <div className="table-tabs" style={{ marginBottom: 0 }}>
+            {[
+              { id: 'ALL', label: isEn ? 'All' : 'Tất cả' },
+              { id: STAGES.TODO, label: getWorkflowStageLabel(STAGES.TODO, isEn) },
+              { id: STAGES.DOING, label: getWorkflowStageLabel(STAGES.DOING, isEn) },
+              { id: STAGES.IN_REVIEW, label: getWorkflowStageLabel(STAGES.IN_REVIEW, isEn) },
+              { id: STAGES.TESTING, label: getWorkflowStageLabel(STAGES.TESTING, isEn) },
+              { id: STAGES.DONE, label: getWorkflowStageLabel(STAGES.DONE, isEn) },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`tab-btn ${statusFilter === item.id ? 'active' : ''}`}
+                onClick={() => setStatusFilter(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <input
+            type="text"
+            className="form-control"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t('search_placeholder')}
+            style={{ width: 240 }}
+          />
+        </div>
+
+        <div className="table-responsive">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>{t('col_key')}</th>
+                <th>{t('col_type')}</th>
+                <th>{t('col_title')}</th>
+                <th>{t('col_status')}</th>
+                <th>{t('col_priority')}</th>
+                <th>{t('col_assignee')}</th>
+                <th>{t('col_points')}</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((task) => {
+                const st = normalizeWorkflowStage(task.status);
+                return (
+                  <tr key={task.id} onClick={() => openDrawer(task.id)} style={{ cursor: 'pointer' }}>
+                    <td>
+                      <span className="issue-key">{task.id}</span>
+                    </td>
+                    <td>
+                      <span className={`issue-type-badge issue-type-${String(task.type || 'task').toLowerCase()}`}>
+                        {task.type}
+                      </span>
+                    </td>
+                    <td style={{ fontWeight: 600 }}>{task.title}</td>
+                    <td>
+                      <span className="badge badge-blue">{getWorkflowStageLabel(st, isEn)}</span>
+                    </td>
+                    <td>{task.priority}</td>
+                    <td>{task.assignee}</td>
+                    <td>{task.storyPoints} SP</td>
+                    <td onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        className="btn btn-subtle btn-sm"
+                        onClick={() => navigate('issue-detail', task.id)}
+                      >
+                        ↗
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  );
+}

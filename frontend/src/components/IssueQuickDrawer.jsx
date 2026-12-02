@@ -1,0 +1,490 @@
+import React, { useMemo, useState } from 'react';
+import { useApp } from '../context/AppContext';
+import { useLanguage } from '../context/LanguageContext';
+import { getInitials, getWorkflowStageLabel, normalizeWorkflowStage } from '../utils/workflow';
+
+function getStageBadgeClass(stage) {
+  switch (stage) {
+    case 'TODO':
+      return 'badge-status-todo';
+    case 'DOING':
+      return 'badge-status-in-progress';
+    case 'IN_REVIEW':
+      return 'badge-status-in-review';
+    case 'TESTING':
+      return 'badge-status-testing';
+    case 'DONE':
+      return 'badge-status-done';
+    default:
+      return 'badge-status-todo';
+  }
+}
+
+export default function IssueQuickDrawer() {
+  const {
+    drawerTaskId,
+    closeDrawer,
+    tasks,
+    projects,
+    sprints,
+    repositories,
+    commits,
+    pullRequests,
+    transitionTaskStatus,
+    toggleTaskChecklistItem,
+    addTaskComment,
+    openModal,
+    navigate,
+  } = useApp();
+  const { isEn, t } = useLanguage();
+
+  const [commentText, setCommentText] = useState('');
+  const [reviewNote, setReviewNote] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const task = useMemo(
+    () => tasks.find((item) => String(item.id) === String(drawerTaskId)) || null,
+    [tasks, drawerTaskId]
+  );
+
+  const project = useMemo(
+    () => (task ? projects.find((p) => p.id === task.projectId) : null),
+    [projects, task]
+  );
+
+  const sprint = useMemo(
+    () => (task ? sprints.find((s) => s.id === task.sprintId) : null),
+    [sprints, task]
+  );
+
+  const repo = useMemo(() => {
+    if (!task) return null;
+    return (
+      repositories.find((r) => r.id === task.repoId) ||
+      repositories.find((r) => r.projectId === task.projectId) ||
+      null
+    );
+  }, [repositories, task]);
+
+  const relatedCommits = useMemo(() => {
+    if (!task) return [];
+    const byTask = commits.filter((c) => c.taskId === task.id);
+    if (byTask.length > 0) return byTask;
+    return repo ? commits.filter((c) => c.repoId === repo.id).slice(0, 2) : [];
+  }, [commits, task, repo]);
+
+  const relatedPr = useMemo(() => {
+    if (!task) return null;
+    return pullRequests.find((pr) => pr.taskId === task.id) || null;
+  }, [pullRequests, task]);
+
+  if (!task) return null;
+
+  const stage = normalizeWorkflowStage(task.status);
+  const stageLabel = getWorkflowStageLabel(stage, isEn);
+
+  const handleTransition = async (targetStage) => {
+    setSubmitting(true);
+    await transitionTaskStatus(task.id, targetStage, reviewNote);
+    setReviewNote('');
+    setSubmitting(false);
+  };
+
+  const handleSendComment = (e) => {
+    e.preventDefault();
+    if (!commentText.trim()) return;
+    addTaskComment(task.id, commentText);
+    setCommentText('');
+  };
+
+  return (
+    <>
+      <div className="drawer-backdrop active" onClick={closeDrawer} />
+
+      <aside id="issue-quick-drawer" className="issue-quick-drawer open" role="dialog" aria-label={task.title}>
+        <div className="drawer-header">
+          <div className="drawer-header-left">
+            <span className={`issue-type-badge issue-type-${String(task.type || 'task').toLowerCase()}`}>
+              {task.type || 'TASK'}
+            </span>
+            <span className="drawer-issue-key">{task.id}</span>
+            <span className={`badge ${getStageBadgeClass(stage)}`}>{stageLabel}</span>
+          </div>
+
+          <div className="drawer-header-actions">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                closeDrawer();
+                navigate('issue-detail', task.id);
+              }}
+            >
+              {t('open_full_detail')} ↗
+            </button>
+            <button
+              type="button"
+              className="drawer-close-btn"
+              onClick={closeDrawer}
+              aria-label={t('close')}
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <div className="drawer-body">
+          <h3 className="drawer-issue-title">{task.title}</h3>
+
+          {/* Contextual Workflow Step Box (Zero BPMN/Camunda jargon) */}
+          {stage !== 'DONE' ? (
+            <div
+              className="workflow-review-box"
+              style={{
+                background:
+                  stage === 'IN_REVIEW'
+                    ? '#FFFBEB'
+                    : stage === 'TESTING'
+                      ? '#F0FDF4'
+                      : '#EFF6FF',
+                borderColor:
+                  stage === 'IN_REVIEW'
+                    ? '#F59E0B'
+                    : stage === 'TESTING'
+                      ? '#22C55E'
+                      : '#93C5FD',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                <strong style={{ fontSize: 12.5, color: 'var(--text-title)' }}>
+                  {stage === 'TODO' && (isEn ? 'Step 1/5 · Ready to Start' : 'Bước 1/5 · Sẵn sàng thực hiện')}
+                  {stage === 'DOING' && (isEn ? 'Step 2/5 · Work In Progress' : 'Bước 2/5 · Đang thực hiện')}
+                  {stage === 'IN_REVIEW' && (isEn ? 'Step 3/5 · Leader Code Review' : 'Bước 3/5 · Chờ trưởng nhóm duyệt')}
+                  {stage === 'TESTING' && (isEn ? 'Step 4/5 · QA Verification' : 'Bước 4/5 · Kiểm thử QA')}
+                </strong>
+                <span className={`badge ${getStageBadgeClass(stage)}`}>{stageLabel}</span>
+              </div>
+
+              <p style={{ fontSize: 12, color: '#475569', marginBottom: 10 }}>
+                {stage === 'TODO' &&
+                  (isEn
+                    ? 'Move this task into progress when you begin coding or implementation.'
+                    : 'Chuyển sang trạng thái Đang làm khi bạn bắt đầu triển khai công việc.')}
+                {stage === 'DOING' &&
+                  (isEn
+                    ? 'Once code and PR are ready, submit for leader review.'
+                    : 'Sau khi hoàn thiện code và Pull Request, gửi sang bước Chờ duyệt.')}
+                {stage === 'IN_REVIEW' &&
+                  (isEn
+                    ? 'Review code/PR changes below, then approve for QA or return for fixes.'
+                    : 'Kiểm tra nhánh mã nguồn & Pull Request bên dưới, rồi duyệt sang QA hoặc trả về sửa.')}
+                {stage === 'TESTING' &&
+                  (isEn
+                    ? 'Verify acceptance criteria and mark QA Passed to finish this task.'
+                    : 'Kiểm tra tiêu chí nghiệm thu và xác nhận Đạt để hoàn tất công việc.')}
+              </p>
+
+              {(stage === 'IN_REVIEW' || stage === 'TESTING') && (
+                <input
+                  type="text"
+                  className="form-control"
+                  value={reviewNote}
+                  onChange={(e) => setReviewNote(e.target.value)}
+                  placeholder={isEn ? 'Review / test feedback note (optional)...' : 'Ghi chú duyệt / kiểm thử (không bắt buộc)...'}
+                  style={{ marginBottom: 10, fontSize: 12, padding: '6px 10px' }}
+                />
+              )}
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {stage === 'TODO' && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    disabled={submitting}
+                    onClick={() => handleTransition('DOING')}
+                  >
+                    ▶ {t('btn_start_task')}
+                  </button>
+                )}
+
+                {stage === 'DOING' && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    disabled={submitting}
+                    onClick={() => handleTransition('IN_REVIEW')}
+                  >
+                    📤 {t('btn_submit_review')}
+                  </button>
+                )}
+
+                {stage === 'IN_REVIEW' && (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={submitting}
+                      onClick={() => handleTransition('TESTING')}
+                      style={{ background: '#16A34A', color: '#FFFFFF', border: 'none' }}
+                    >
+                      ✓ {t('btn_approve_review')}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      disabled={submitting}
+                      onClick={() => handleTransition('DOING')}
+                    >
+                      ✕ {t('btn_reject_review')}
+                    </button>
+                  </>
+                )}
+
+                {stage === 'TESTING' && (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={submitting}
+                      onClick={() => handleTransition('DONE')}
+                      style={{ background: '#16A34A', color: '#FFFFFF', border: 'none' }}
+                    >
+                      ✓ {t('btn_qa_pass')}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      disabled={submitting}
+                      onClick={() => handleTransition('DOING')}
+                    >
+                      ✕ {t('btn_qa_fail')}
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div
+              className="workflow-review-box"
+              style={{ background: '#DCFCE7', borderColor: '#86EFAC' }}
+            >
+              <strong style={{ color: '#166534', fontSize: 13 }}>
+                ✅ {isEn ? 'Step 5/5 · Completed & Verified' : 'Bước 5/5 · Đã hoàn thành & nghiệm thu'}
+              </strong>
+            </div>
+          )}
+
+          {/* Meta Info Grid */}
+          <div className="drawer-meta-grid">
+            <div className="drawer-meta-item">
+              <div className="drawer-meta-label">{t('col_assignee')}</div>
+              <div className="drawer-meta-value" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span
+                  style={{
+                    width: 22,
+                    height: 22,
+                    borderRadius: '50%',
+                    background: 'var(--color-royal)',
+                    color: '#FFFFFF',
+                    fontSize: 10,
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {getInitials(task.assignee)}
+                </span>
+                <span>{task.assignee}</span>
+              </div>
+            </div>
+
+            <div className="drawer-meta-item">
+              <div className="drawer-meta-label">{t('col_priority')}</div>
+              <div className="drawer-meta-value">{task.priority || 'Medium'}</div>
+            </div>
+
+            <div className="drawer-meta-item">
+              <div className="drawer-meta-label">SPRINT</div>
+              <div className="drawer-meta-value">{sprint ? sprint.name : 'Backlog'}</div>
+            </div>
+
+            <div className="drawer-meta-item">
+              <div className="drawer-meta-label">STORY POINTS</div>
+              <div className="drawer-meta-value">{task.storyPoints || 3} SP</div>
+            </div>
+
+            <div className="drawer-meta-item">
+              <div className="drawer-meta-label">{isEn ? 'DUE DATE' : 'HẠN HOÀN THÀNH'}</div>
+              <div className="drawer-meta-value">{task.dueDate || '—'}</div>
+            </div>
+
+            <div className="drawer-meta-item">
+              <div className="drawer-meta-label">{isEn ? 'PROJECT' : 'DỰ ÁN'}</div>
+              <div className="drawer-meta-value">{project ? `${project.id} · ${project.name}` : task.projectId}</div>
+            </div>
+          </div>
+
+          {/* Git Source & Code Review Panel */}
+          <div
+            className="drawer-section"
+            style={{
+              background: '#F8FAFC',
+              border: '1px solid var(--border-color)',
+              borderRadius: 10,
+              padding: 12,
+              marginBottom: 16,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <div className="drawer-section-title" style={{ margin: 0 }}>
+                💻 {t('git_source_panel_title')}
+              </div>
+              {repo && (
+                <button
+                  type="button"
+                  className="btn btn-subtle btn-sm"
+                  onClick={() => {
+                    closeDrawer();
+                    navigate('repo-detail', repo.id);
+                  }}
+                >
+                  {repo.name} ↗
+                </button>
+              )}
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, fontSize: 12, marginBottom: 8 }}>
+              <div>
+                <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>{t('git_branch')}</div>
+                <code style={{ fontWeight: 600, color: 'var(--color-royal)' }}>
+                  {task.branchName || (isEn ? 'Not linked' : 'Chưa gắn nhánh')} ➔ main
+                </code>
+              </div>
+
+              <div>
+                <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>{t('git_pull_request')}</div>
+                {task.prUrl ? (
+                  <a
+                    href={task.prUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ fontWeight: 600, color: 'var(--color-royal)', textDecoration: 'underline' }}
+                  >
+                    {relatedPr ? `#${relatedPr.number} · ${relatedPr.status}` : 'Pull Request ↗'}
+                  </a>
+                ) : (
+                  <span style={{ color: 'var(--text-muted)' }}>—</span>
+                )}
+              </div>
+            </div>
+
+            {relatedCommits.length > 0 && (
+              <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 8 }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 6 }}>
+                  {t('git_recent_commits')} ({relatedCommits.length})
+                </div>
+                {relatedCommits.slice(0, 3).map((c) => (
+                  <div key={c.sha} className="git-commit-item" style={{ padding: '4px 0', fontSize: 12 }}>
+                    <code className="git-commit-hash" style={{ marginRight: 6 }}>{c.sha}</code>
+                    <span style={{ color: 'var(--text-body)' }}>{c.message}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Description */}
+          <div className="drawer-section">
+            <div className="drawer-section-title">{t('task_description')}</div>
+            <div className="drawer-description-content">
+              {task.description || (isEn ? 'No description provided yet.' : 'Chưa có mô tả chi tiết.')}
+            </div>
+          </div>
+
+          {/* Acceptance Criteria Checklist */}
+          {Array.isArray(task.acceptanceCriteria) && task.acceptanceCriteria.length > 0 && (
+            <div className="drawer-section">
+              <div className="drawer-section-title">{t('acceptance_criteria')}</div>
+              <div className="drawer-ac-list">
+                {task.acceptanceCriteria.map((ac) => (
+                  <label
+                    key={ac.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      fontSize: 13,
+                      padding: '4px 0',
+                      cursor: 'pointer',
+                      textDecoration: ac.done ? 'line-through' : 'none',
+                      color: ac.done ? 'var(--text-muted)' : 'var(--text-body)',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={Boolean(ac.done)}
+                      onChange={() => toggleTaskChecklistItem(task.id, ac.id)}
+                    />
+                    <span>{ac.text}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Comments */}
+          <div className="drawer-section">
+            <div className="drawer-section-title">
+              {t('comments_title')} ({task.comments?.length || 0})
+            </div>
+            <div className="drawer-comments-list">
+              {(task.comments || []).map((c, idx) => (
+                <div key={`${c.author}-${idx}`} className="drawer-comment-item">
+                  <div className="drawer-comment-meta">
+                    <span className="drawer-comment-author">{c.author}</span>
+                    <span className="drawer-comment-time">{c.time}</span>
+                  </div>
+                  <div className="drawer-comment-body">{c.text}</div>
+                </div>
+              ))}
+            </div>
+
+            <form className="drawer-comment-input-box" onSubmit={handleSendComment}>
+              <input
+                type="text"
+                className="form-control"
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
+                placeholder={t('write_comment_placeholder')}
+              />
+              <button type="submit" className="btn btn-primary btn-sm">
+                {t('send_comment')}
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div className="drawer-footer">
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => openModal('edit-task', task)}
+          >
+            ✏️ {t('quick_edit')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => {
+              closeDrawer();
+              navigate('issue-detail', task.id);
+            }}
+          >
+            {t('open_full_detail')} →
+          </button>
+        </div>
+      </aside>
+    </>
+  );
+}
