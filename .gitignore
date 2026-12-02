@@ -28,6 +28,11 @@ out/
 
 ### NetBeans ###
 /nbproject/private/
+
+### React Frontend ###
+frontend/node_modules/
+frontend/dist/
+
 /nbbuild/
 /dist/
 /nbdist/

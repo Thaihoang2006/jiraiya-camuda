@@ -1,0 +1,50 @@
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+
+export const VALID_THEMES = ['jiraiya', 'blue', 'botanical', 'pink', 'cherry', 'lavender', 'green', 'polo', 'matcha'];
+
+export const THEME_OPTIONS = [
+  { id: 'blue', dotColor: '#253B73', swatch: '#253B73', labelKey: 'theme_blue_label', labelVi: 'Xanh dương (Gốc)', labelEn: 'Blue (Original)' },
+  { id: 'botanical', dotColor: '#2D6A4F', swatch: '#2D6A4F', labelKey: 'theme_botanical_label', labelVi: 'Xanh rêu · Lá rơi', labelEn: 'Botanical · Falling Leaves' },
+  { id: 'pink', dotColor: '#EC4899', swatch: '#EC4899', labelKey: 'theme_pink_label', labelVi: 'Hồng · Hoa anh đào', labelEn: 'Pink · Sakura Petals' },
+  { id: 'cherry', dotColor: '#991B1B', swatch: '#991B1B', labelKey: 'theme_cherry_label', labelVi: 'Đỏ rượu · Cherry', labelEn: 'Cherry · Crimson' },
+  { id: 'lavender', dotColor: '#8B5CF6', swatch: '#8B5CF6', labelKey: 'theme_lavender_label', labelVi: 'Tím · Aurora', labelEn: 'Lavender · Aurora' },
+  { id: 'green', dotColor: '#16A34A', swatch: '#16A34A', labelKey: 'theme_green_label', labelVi: 'Xanh ngọc · Gió lá', labelEn: 'Emerald · Leaf Breeze' },
+  { id: 'polo', dotColor: '#641E2A', swatch: '#641E2A', labelKey: 'theme_polo_label', labelVi: 'Đỏ đô · Gold', labelEn: 'Polo · Gold Sheen' },
+  { id: 'matcha', dotColor: '#7A9255', swatch: '#7A9255', labelKey: 'theme_matcha_label', labelVi: 'Trà xanh · Matcha', labelEn: 'Matcha · Tea Leaves' }
+];
+
+const ThemeContext = createContext(null);
+
+export function ThemeProvider({ children }) {
+  const [theme, setThemeState] = useState(() => localStorage.getItem('teamflow_theme') || 'blue');
+  const [ambientEnabled, setAmbientState] = useState(() => localStorage.getItem('jiraiya_ambient_effects') !== 'off');
+
+  useEffect(() => {
+    const normalized = VALID_THEMES.includes(theme) ? theme : 'blue';
+    document.documentElement.setAttribute('data-theme', normalized);
+    localStorage.setItem('teamflow_theme', normalized);
+  }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-ambient-effects', ambientEnabled ? 'on' : 'off');
+    localStorage.setItem('jiraiya_ambient_effects', ambientEnabled ? 'on' : 'off');
+  }, [ambientEnabled]);
+
+  const setTheme = useCallback((nextTheme) => {
+    setThemeState(VALID_THEMES.includes(nextTheme) ? nextTheme : 'blue');
+  }, []);
+
+  const toggleAmbient = useCallback(() => {
+    setAmbientState((prev) => !prev);
+  }, []);
+
+  return (
+    <ThemeContext.Provider value={{ theme, setTheme, ambientEnabled, setAmbientEnabled: setAmbientState, toggleAmbient }}>
+      {children}
+    </ThemeContext.Provider>
+  );
+}
+
+export function useTheme() {
+  return useContext(ThemeContext);
+}
