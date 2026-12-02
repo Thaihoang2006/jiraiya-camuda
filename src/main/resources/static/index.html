@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="application-name" content="Jiraiya TeamFlow">
     <title>Jiraiya – Quản lý dự án Agile & Quy trình bàn giao</title>
     <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,6 +13,7 @@
     <link rel="stylesheet" href="css/theme.css?v=2.1">
 </head>
 <body>
+    <canvas id="tf-theme-ambient-canvas" aria-hidden="true"></canvas>
 
     <!-- ====================================================================
          1. AUTHENTICATION & LOGIN SCREEN (Figma Screen 15 - Split Screen Auth View)
@@ -41,94 +43,35 @@
             </div>
         </div>
 
-        <!-- Right Form -->
+        <!-- Right Form: Google OAuth2 Only -->
         <div class="auth-form-side">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                <span style="font-size: 13px; color: var(--text-muted);" data-i18n="login_prompt_register">Bạn chưa có tài khoản?</span>
-                <button type="button" class="btn btn-sm btn-subtle" data-i18n="login_btn_register" onclick="openModal('modal-register')">Tạo tài khoản</button>
-            </div>
-
-            <form onsubmit="handleLoginSubmit(event)" style="flex: 1; display: flex; flex-direction: column; justify-content: center;">
-                <div class="auth-form-header">
-                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-                        <span class="badge badge-purple" style="font-size: 11px;">15 – ĐĂNG NHẬP</span>
-                        <span style="font-size: 12px; color: var(--text-muted);">Hệ thống Quản lý Dự án Agile</span>
+            <div style="flex: 1; display: flex; flex-direction: column; justify-content: center;">
+                <div class="auth-form-header" style="margin-bottom: 24px;">
+                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
+                        <span data-i18n="login_workspace_kicker" style="font-size: 12px; font-weight: 600; color: var(--color-royal); text-transform: uppercase; letter-spacing: 0.4px;">Không gian quản lý đồ án Agile</span>
                     </div>
-                    <h2 class="auth-card-title" data-i18n="login_title" style="color: #253B73; font-size: 26px; font-weight: 600; margin: 0 0 6px 0;">Chào mừng quay trở lại</h2>
-                    <p class="auth-card-subtitle" data-i18n="login_desc" style="color: #6B7A8C; font-size: 13.5px; margin: 0 0 16px 0;">Đăng nhập để tiếp tục vào không gian làm việc.</p>
-                </div>
-
-                <!-- Demo Quick-Fill Accounts Pill Box -->
-                <div class="demo-accounts-pill-box">
-                    <div class="demo-accounts-pill-title">
-                        <span>⚡</span> <span data-i18n="login_demo_title">Dữ liệu mẫu (Demo) - Nhấp để điền nhanh:</span>
-                    </div>
-                    <div class="demo-pill-btn-group">
-                        <button type="button" id="btn-demo-owner" class="demo-pill-btn" onclick="fillDemoLogin('owner')" title="Chủ dự án: Toàn quyền quản lý PRJ-01, tạo công việc, phân quyền">
-                            <span data-i18n="login_demo_owner">👑 Chủ dự án (owner@jiraiya.local)</span>
-                        </button>
-                        <button type="button" id="btn-demo-member" class="demo-pill-btn" onclick="fillDemoLogin('member')" title="Thành viên: Xem việc cá nhân, nhận task, gửi duyệt">
-                            <span data-i18n="login_demo_member">💻 Thành viên (member@jiraiya.local)</span>
-                        </button>
-                    </div>
+                    <h2 class="auth-card-title" data-i18n="login_title" style="color: var(--color-midnight); font-size: 26px; font-weight: 700; margin: 0 0 8px 0;">Đăng nhập vào Jiraiya</h2>
+                    <p class="auth-card-subtitle" data-i18n="login_desc" style="color: #6B7A8C; font-size: 14px; line-height: 1.55; margin: 0;">Sử dụng tài khoản Google của bạn để truy cập các dự án môn học, bảng Sprint và quy trình duyệt Camunda BPMN.</p>
                 </div>
 
                 <!-- Error Alert Box -->
-                <div id="auth-error-alert" class="auth-error-alert" style="display: none;"></div>
-
-                <!-- Inputs -->
-                <div style="display: flex; flex-direction: column; gap: 14px;">
-                    <div>
-                        <label for="auth-email" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;" data-i18n="email_label">Email / Tên đăng nhập</label>
-                        <input type="text" id="auth-email" value="" placeholder="name@jiraiya.local hoặc email/username" required autocomplete="username" style="width: 100%; box-sizing: border-box; padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 14px;">
-                    </div>
-                    <div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                            <label for="auth-password" style="font-size: 13px; font-weight: 600;" data-i18n="password_label">Mật khẩu</label>
-                            <a href="javascript:void(0)" onclick="handleForgotPassword()" style="font-size: 12px; color: var(--color-royal); text-decoration: none;" data-i18n="forgot_password">Quên mật khẩu?</a>
-                        </div>
-                        <div class="password-input-wrapper">
-                            <input type="password" id="auth-password" value="" placeholder="Nhập mật khẩu của bạn" required autocomplete="current-password" style="box-sizing: border-box; padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 14px;">
-                            <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility('auth-password', this)" title="Ẩn/Hiện mật khẩu" aria-label="Ẩn/Hiện mật khẩu">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                                    <circle cx="12" cy="12" r="3"></circle>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
-                        <input type="checkbox" id="remember-me" checked style="cursor: pointer;">
-                        <label for="remember-me" style="margin: 0; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--text-body);" data-i18n="remember_me">Ghi nhớ đăng nhập</label>
-                    </div>
-                </div>
-
-                <button type="submit" id="btn-submit-login" class="btn btn-primary" style="width: 100%; margin-top: 20px; padding: 11px 16px; font-size: 14.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;">
-                    <span id="btn-login-text" data-i18n="btn_login_submit">Đăng nhập vào Jiraiya</span>
-                    <span id="btn-login-spinner" class="spinner-sm" style="display: none;"></span>
-                </button>
+                <div id="auth-error-alert" class="auth-error-alert" style="display: none; margin-bottom: 16px;"></div>
 
                 <!-- GOOGLE OAUTH2 SIGN-IN BUTTON -->
-                <div style="margin: 18px 0 14px; display: flex; align-items: center; text-align: center; color: var(--text-muted); font-size: 11.5px; font-weight: 600;">
-                    <div style="flex: 1; height: 1px; background: var(--border-color);"></div>
-                    <span style="padding: 0 10px; letter-spacing: 0.3px;">HOẶC TIẾP TỤC VỚI</span>
-                    <div style="flex: 1; height: 1px; background: var(--border-color);"></div>
-                </div>
-
-                <a href="/oauth2/authorization/google" class="btn btn-google-login" style="display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 10px 14px; border-radius: 6px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #1E293B; font-weight: 600; font-size: 14px; text-decoration: none; box-shadow: 0 1px 3px rgba(0,0,0,0.06); transition: all 0.2s ease;">
-                    <svg width="18" height="18" viewBox="0 0 24 24">
+                <a href="/oauth2/authorization/google" id="btn-google-login" class="btn btn-google-login" style="display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; padding: 13px 16px; border-radius: 8px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #0F172A; font-weight: 600; font-size: 14.5px; text-decoration: none; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06); transition: all 0.2s ease;">
+                    <svg width="20" height="20" viewBox="0 0 24 24">
                         <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
                         <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z"/>
                         <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
                         <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
                     </svg>
-                    <span>Tiếp tục với Google</span>
+                    <span data-i18n="btn_google_login">Tiếp tục với Google</span>
                 </a>
 
-                <p style="font-size: 12px; color: var(--text-muted); text-align: center; margin-top: 14px;" data-i18n="security_note">
-                    🔒 Không gian làm việc của bạn luôn được bảo mật an toàn.
+                <p style="font-size: 12.5px; color: var(--text-muted); text-align: center; margin-top: 16px;" data-i18n="security_note">
+                    🔒 Xác thực bảo mật qua Google OAuth 2.0.
                 </p>
-            </form>
+            </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 20px; border-top: 1px solid var(--border-color); margin-top: auto;">
                 <div class="lang-toggle">
@@ -156,37 +99,43 @@
                             <span class="theme-count-badge" data-i18n="theme_count">8 màu sắc</span>
                         </div>
                         <div class="theme-options-grid">
-                            <button type="button" class="theme-option-btn active" data-theme="jiraiya" onclick="setTheme('jiraiya')">
+                            <button type="button" class="theme-option-btn active" data-theme="blue" onclick="setTheme('blue')">
                                 <span class="theme-color-preview" style="background: #253B73;"></span>
-                                <span class="theme-name" data-i18n="theme_jiraiya">Jiraiya Chuẩn</span>
+                                <span class="theme-name" data-i18n="theme_blue_label">Xanh dương (Gốc)</span>
                             </button>
-                            <button type="button" class="theme-option-btn" data-theme="blue" onclick="setTheme('blue')">
-                                <span class="theme-color-preview" style="background: #0052CC;"></span>
-                                <span class="theme-name" data-i18n="theme_blue">Xanh Cổ điển</span>
+                            <button type="button" class="theme-option-btn" data-theme="botanical" onclick="setTheme('botanical')">
+                                <span class="theme-color-preview" style="background: #2D6A4F;"></span>
+                                <span class="theme-name" data-i18n="theme_botanical_label">Xanh rêu · Lá rơi</span>
                             </button>
-                            <button type="button" class="theme-option-btn" data-theme="teal" onclick="setTheme('teal')">
-                                <span class="theme-color-preview" style="background: #00875A;"></span>
-                                <span class="theme-name" data-i18n="theme_teal">Xanh Ngọc</span>
+                            <button type="button" class="theme-option-btn" data-theme="pink" onclick="setTheme('pink')">
+                                <span class="theme-color-preview" style="background: #EC4899;"></span>
+                                <span class="theme-name" data-i18n="theme_pink_label">Hồng · Hoa anh đào</span>
                             </button>
-                            <button type="button" class="theme-option-btn" data-theme="purple" onclick="setTheme('purple')">
-                                <span class="theme-color-preview" style="background: #5243AA;"></span>
-                                <span class="theme-name" data-i18n="theme_purple">Tím Hoàng Gia</span>
+                            <button type="button" class="theme-option-btn" data-theme="cherry" onclick="setTheme('cherry')">
+                                <span class="theme-color-preview" style="background: #991B1B;"></span>
+                                <span class="theme-name" data-i18n="theme_cherry_label">Đỏ rượu · Cherry</span>
                             </button>
-                            <button type="button" class="theme-option-btn" data-theme="coral" onclick="setTheme('coral')">
-                                <span class="theme-color-preview" style="background: #DE350B;"></span>
-                                <span class="theme-name" data-i18n="theme_coral">San Hô</span>
+                            <button type="button" class="theme-option-btn" data-theme="lavender" onclick="setTheme('lavender')">
+                                <span class="theme-color-preview" style="background: #8B5CF6;"></span>
+                                <span class="theme-name" data-i18n="theme_lavender_label">Tím · Aurora</span>
                             </button>
-                            <button type="button" class="theme-option-btn" data-theme="amber" onclick="setTheme('amber')">
-                                <span class="theme-color-preview" style="background: #FF991F;"></span>
-                                <span class="theme-name" data-i18n="theme_amber">Hổ Phách</span>
+                            <button type="button" class="theme-option-btn" data-theme="green" onclick="setTheme('green')">
+                                <span class="theme-color-preview" style="background: #16A34A;"></span>
+                                <span class="theme-name" data-i18n="theme_green_label">Xanh ngọc · Gió lá</span>
+                            </button>
+                            <button type="button" class="theme-option-btn" data-theme="polo" onclick="setTheme('polo')">
+                                <span class="theme-color-preview" style="background: #641E2A;"></span>
+                                <span class="theme-name" data-i18n="theme_polo_label">Đỏ đô · Gold</span>
                             </button>
                             <button type="button" class="theme-option-btn" data-theme="matcha" onclick="setTheme('matcha')">
                                 <span class="theme-color-preview" style="background: #7A9255;"></span>
-                                <span class="theme-name" data-i18n="theme_matcha">Trà Xanh</span>
+                                <span class="theme-name" data-i18n="theme_matcha_label">Trà xanh · Matcha</span>
                             </button>
-                            <button type="button" class="theme-option-btn" data-theme="charcoal" onclick="setTheme('charcoal')">
-                                <span class="theme-color-preview" style="background: #172B4D;"></span>
-                                <span class="theme-name" data-i18n="theme_charcoal">Than Tối</span>
+                        </div>
+                        <div class="ambient-toggle-row">
+                            <span style="font-size: 12px; font-weight: 600; color: var(--text-title);" data-i18n="ambient_toggle_label">🌸 Hiệu ứng hoa / lá rơi</span>
+                            <button type="button" id="auth-ambient-toggle-btn" class="ambient-toggle-btn" data-active="true" onclick="toggleAmbientEffects(event)">
+                                <span class="ambient-toggle-state" data-i18n="ambient_state_on">Đang bật</span>
                             </button>
                         </div>
                     </div>
@@ -235,16 +184,16 @@
                         <span data-i18n="nav_projects">Dự án</span>
                     </li>
 
-                    <!-- 2b. Initiatives (Mục tiêu chiến lược - itsaplan style) -->
-                    <li class="nav-item" data-tab="initiatives" onclick="navigateTo('initiatives')" title="Mục tiêu lớn (Initiatives)">
+                    <!-- 2b. Mục tiêu lớn (Initiatives) -->
+                    <li class="nav-item" data-tab="initiatives" onclick="navigateTo('initiatives')" title="Mục tiêu lớn">
                         <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
-                        <span data-i18n="nav_initiatives">Initiatives</span>
+                        <span data-i18n="nav_initiatives">Mục tiêu lớn</span>
                     </li>
 
-                    <!-- 2c. Cycles / Sprints (Chu kỳ phát triển - itsaplan style) -->
-                    <li class="nav-item" data-tab="sprints" onclick="navigateTo('sprints')" title="11 – Chu kỳ phát triển (Cycles / Sprints)">
+                    <!-- 2c. Chu kỳ Sprint -->
+                    <li class="nav-item" data-tab="sprints" onclick="navigateTo('sprints')" title="Chu kỳ phát triển (Sprint)">
                         <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg></span>
-                        <span data-i18n="nav_sprints">Cycles (Sprints)</span>
+                        <span data-i18n="nav_sprints">Chu kỳ Sprint</span>
                     </li>
 
                     <!-- 3. Danh sách công việc (Figma 03) -->
@@ -309,12 +258,13 @@
                             <line x1="3" y1="18" x2="21" y2="18"></line>
                         </svg>
                     </button>
-                    <div class="project-context-wrapper" title="Chọn ngữ cảnh dự án phần mềm">
+                    <div class="project-context-wrapper" title="Chọn dự án làm việc">
                         <span style="font-size: 14px;">⚡</span>
                         <select id="global-project-context-select" class="project-context-select" onchange="handleProjectContextChange(this.value)">
-                            <option value="">Tất cả dự án</option>
-                            <option value="PRJ-01" selected>PRJ-01 · Website TMĐT B2C (TF)</option>
-                            <option value="PRJ-02">PRJ-02 · Quản lý Thư viện Số (LIB)</option>
+                            <option value="" data-i18n="all_projects_opt">Tất cả dự án</option>
+                            <option value="PRJ-01" selected>PRJ-01 · BGO – Board Games Online</option>
+                            <option value="PRJ-02">PRJ-02 · Hệ thống Gợi ý Chơi cờ AI</option>
+                            <option value="PRJ-03">PRJ-03 · Hệ thống Quản lý Sách</option>
                         </select>
                     </div>
                     <span>/</span>
@@ -324,17 +274,17 @@
                 <div class="navbar-actions">
                     <div class="camunda-status-pill" title="Camunda BPMN 7.22.0 Engine Online">
                         <span class="status-dot-pulse"></span>
-                        <span data-i18n="camunda_connected">Đã kết nối Camunda</span>
+                        <span data-i18n="camunda_pill_short">Camunda</span>
                     </div>
-                    <!-- Global Search Trigger (Figma 269:61) -->
+                    <!-- Global Search Trigger -->
                     <div class="search-wrapper" onclick="openGlobalSearch()" style="cursor: pointer; position: relative;">
                         <span class="search-icon-inside">🔍</span>
-                        <input type="text" id="global-search-input" data-i18n-placeholder="search_placeholder" placeholder="Tìm kiếm Issue (TF-101, bug, sprint)..." readonly onclick="openGlobalSearch()" style="cursor: pointer; padding-right: 56px;">
-                        <kbd style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 10px; padding: 2px 6px; border-radius: 4px; background: rgba(0,0,0,0.06); color: var(--text-muted); border: 1px solid var(--border-subtle); pointer-events: none;">Ctrl K</kbd>
+                        <input type="text" id="global-search-input" data-i18n-placeholder="search_placeholder" placeholder="Tìm nhanh..." readonly onclick="openGlobalSearch()" style="cursor: pointer; padding-right: 54px;">
+                        <kbd style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 10px; padding: 2px 5px; border-radius: 4px; background: rgba(0,0,0,0.06); color: var(--text-muted); border: 1px solid var(--border-subtle); pointer-events: none;">Ctrl K</kbd>
                     </div>
-                    <!-- Quick Create Button (Figma 269:30) -->
-                    <button class="btn btn-sm btn-primary" onclick="openQuickCreateModal()" style="display: inline-flex; align-items: center; gap: 6px;">
-                        <span>+</span> <span data-i18n="btn_create_issue_top">Tạo công việc</span>
+                    <!-- Quick Create Button -->
+                    <button class="btn btn-sm btn-primary" onclick="openQuickCreateModal()" style="display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex-shrink: 0;">
+                        <span>+</span> <span data-i18n="btn_create_issue_top">Tạo việc</span>
                     </button>
 
                     <!-- Language Switcher in Header -->
@@ -353,37 +303,37 @@
                         <div id="notification-popover" class="notification-popover" style="display: none;">
                             <div class="notif-popover-header">
                                 <div style="display: flex; align-items: center; gap: 8px;">
-                                    <h4 style="margin: 0; font-size: 13.5px; font-weight: 700; color: #253B73;">Thông báo</h4>
+                                    <h4 style="margin: 0; font-size: 13.5px; font-weight: 700; color: var(--color-midnight);" data-i18n="notifications_title">Thông báo</h4>
                                     <span class="badge" id="notif-popover-count-badge" style="background: rgba(239,68,68,0.1); color: #EF4444; font-size: 11px; font-weight: 700;">3 mới</span>
                                 </div>
-                                <button type="button" onclick="markAllNotificationsAsRead()" style="font-size: 11.5px; color: var(--color-royal); border: none; background: none; cursor: pointer; font-weight: 600;">Đánh dấu đã đọc</button>
+                                <button type="button" onclick="markAllNotificationsAsRead()" data-i18n="mark_all_read" style="font-size: 11.5px; color: var(--color-royal); border: none; background: none; cursor: pointer; font-weight: 600;">Đánh dấu đã đọc</button>
                             </div>
                             <div class="notif-popover-list" id="notif-popover-items-container">
-                                <div class="notif-popover-item unread" onclick="navigateTo('workflow_inbox')">
+                                <div class="notif-popover-item unread" onclick="closeNotificationPopover(); navigateTo('workflow_inbox')">
                                     <div class="notif-popover-item-content">
-                                        <div class="notif-popover-item-title">Task TF-102 đã nộp duyệt</div>
-                                        <div class="notif-popover-item-desc">Lê Thu Hà vừa nộp nghiệm thu nhiệm vụ Thiết kế Schema MySQL.</div>
+                                        <div class="notif-popover-item-title">Task BGO-103 đang chờ duyệt</div>
+                                        <div class="notif-popover-item-desc">Lê Thu Hà vừa nộp nghiệm thu Gem Kingdom (Camunda BPMN).</div>
                                         <div class="notif-popover-item-time">15 phút trước · Quy trình Camunda</div>
                                     </div>
                                 </div>
-                                <div class="notif-popover-item unread" onclick="navigateTo('sprint_board')">
+                                <div class="notif-popover-item unread" onclick="closeNotificationPopover(); navigateTo('sprint_board')">
                                     <div class="notif-popover-item-content">
                                         <div class="notif-popover-item-title">Sprint 2 đang hoạt động</div>
-                                        <div class="notif-popover-item-desc">Mục tiêu: Tích hợp VNPAY Sandbox và hoàn thiện checkout.</div>
+                                        <div class="notif-popover-item-desc">Mục tiêu: Hoàn thiện Gem Kingdom, Cờ Tỷ Phú & Docker/K8s.</div>
                                         <div class="notif-popover-item-time">2 giờ trước · Bảng Sprint</div>
                                     </div>
                                 </div>
-                                <div class="notif-popover-item unread" onclick="navigateTo('repository')">
+                                <div class="notif-popover-item unread" onclick="closeNotificationPopover(); navigateTo('source_repositories')">
                                     <div class="notif-popover-item-content">
-                                        <div class="notif-popover-item-title">Commit mới trên feature/auth</div>
-                                        <div class="notif-popover-item-desc">Trần Minh Huy vừa đẩy 1 commit vào kho mã nguồn Jiraiya-Core.</div>
-                                        <div class="notif-popover-item-time">Hôm qua · Git Repository</div>
+                                        <div class="notif-popover-item-title">Commit mới trên bgo-cloud-platform</div>
+                                        <div class="notif-popover-item-desc">Trần Minh Huy vừa đẩy code Socket.IO vào kho mã nguồn.</div>
+                                        <div class="notif-popover-item-time">Hôm qua · Kho mã nguồn</div>
                                     </div>
                                 </div>
                             </div>
                             <div class="notif-popover-footer">
                                 <a href="javascript:void(0)" onclick="closeNotificationPopover(); navigateTo('notifications')" style="font-size: 12.5px; font-weight: 600; color: var(--color-royal); text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 8px 0;">
-                                    <span>Xem tất cả thông báo (Màn 14)</span> ➔
+                                    <span data-i18n="view_all_notifications">Xem tất cả thông báo</span> ➔
                                 </a>
                             </div>
                         </div>
@@ -408,12 +358,20 @@
                             <div style="padding: 10px 14px; border-bottom: 1px solid var(--border-subtle);">
                                 <div style="font-size: 11px; color: var(--color-text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 6px;" data-i18n="theme_dropdown_title">Giao diện màu</div>
                                 <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                                    <button type="button" title="Jiraiya Midnight" style="width: 24px; height: 24px; border-radius: 50%; background: #253B73; border: 2px solid #FFF; box-shadow: 0 0 0 1px #CBD5E1; cursor: pointer;" onclick="setTheme('jiraiya')"></button>
-                                    <button type="button" title="Botanical Green" style="width: 24px; height: 24px; border-radius: 50%; background: #2D6A4F; border: 2px solid #FFF; box-shadow: 0 0 0 1px #CBD5E1; cursor: pointer;" onclick="setTheme('botanical')"></button>
-                                    <button type="button" title="Pink Blossom" style="width: 24px; height: 24px; border-radius: 50%; background: #BE185D; border: 2px solid #FFF; box-shadow: 0 0 0 1px #CBD5E1; cursor: pointer;" onclick="setTheme('pink')"></button>
-                                    <button type="button" title="Cherry Wine" style="width: 24px; height: 24px; border-radius: 50%; background: #881337; border: 2px solid #FFF; box-shadow: 0 0 0 1px #CBD5E1; cursor: pointer;" onclick="setTheme('cherry')"></button>
-                                    <button type="button" title="Polo Burgundy" style="width: 24px; height: 24px; border-radius: 50%; background: #641E2A; border: 2px solid #FFF; box-shadow: 0 0 0 1px #CBD5E1; cursor: pointer;" onclick="setTheme('polo')"></button>
-                                    <button type="button" title="Fresh Matcha" style="width: 24px; height: 24px; border-radius: 50%; background: #7A9255; border: 2px solid #FFF; box-shadow: 0 0 0 1px #CBD5E1; cursor: pointer;" onclick="setTheme('matcha')"></button>
+                                    <button type="button" data-theme="blue" title="Xanh dương (Gốc)" style="width: 24px; height: 24px; border-radius: 50%; background: #253B73; border: 2px solid #FFF; box-shadow: 0 0 0 1px #CBD5E1; cursor: pointer;" onclick="setTheme('blue')"></button>
+                                    <button type="button" data-theme="botanical" title="Botanical Green (Forest Glass)" style="width: 24px; height: 24px; border-radius: 50%; background: #2D6A4F; border: 2px solid #FFF; box-shadow: 0 0 0 1px #CBD5E1; cursor: pointer;" onclick="setTheme('botanical')"></button>
+                                    <button type="button" data-theme="pink" title="Pink Blossom (Sakura Glow)" style="width: 24px; height: 24px; border-radius: 50%; background: #BE185D; border: 2px solid #FFF; box-shadow: 0 0 0 1px #CBD5E1; cursor: pointer;" onclick="setTheme('pink')"></button>
+                                    <button type="button" data-theme="cherry" title="Cherry Wine (Crimson Velvet)" style="width: 24px; height: 24px; border-radius: 50%; background: #6D0808; border: 2px solid #FFF; box-shadow: 0 0 0 1px #CBD5E1; cursor: pointer;" onclick="setTheme('cherry')"></button>
+                                    <button type="button" data-theme="lavender" title="Lavender Smoke (Aurora Glass)" style="width: 24px; height: 24px; border-radius: 50%; background: #8260A8; border: 2px solid #FFF; box-shadow: 0 0 0 1px #CBD5E1; cursor: pointer;" onclick="setTheme('lavender')"></button>
+                                    <button type="button" data-theme="green" title="Emerald Matrix (Cyber Pulse)" style="width: 24px; height: 24px; border-radius: 50%; background: #15803D; border: 2px solid #FFF; box-shadow: 0 0 0 1px #CBD5E1; cursor: pointer;" onclick="setTheme('green')"></button>
+                                    <button type="button" data-theme="polo" title="Polo Burgundy (Gold Sheen)" style="width: 24px; height: 24px; border-radius: 50%; background: #641E2A; border: 2px solid #FFF; box-shadow: 0 0 0 1px #CBD5E1; cursor: pointer;" onclick="setTheme('polo')"></button>
+                                    <button type="button" data-theme="matcha" title="Fresh Matcha (Zen Bounce)" style="width: 24px; height: 24px; border-radius: 50%; background: #7A9255; border: 2px solid #FFF; box-shadow: 0 0 0 1px #CBD5E1; cursor: pointer;" onclick="setTheme('matcha')"></button>
+                                </div>
+                                <div class="ambient-toggle-row" style="margin-top: 8px; padding-top: 8px;">
+                                    <span style="font-size: 11.5px; font-weight: 600; color: var(--text-title);" data-i18n="ambient_toggle_label">🌸 Hiệu ứng hoa / lá</span>
+                                    <button type="button" id="topbar-ambient-toggle-btn" class="ambient-toggle-btn" data-active="true" onclick="toggleAmbientEffects(event)">
+                                        <span class="ambient-toggle-state" data-i18n="ambient_state_on">Đang bật</span>
+                                    </button>
                                 </div>
                             </div>
                             <div style="padding: 10px 14px; cursor: pointer; color: #DC2626; font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 8px;" onclick="handleLogout()">
@@ -434,9 +392,9 @@
                             <div style="font-size: 12px; font-weight: 600; color: var(--color-royal); text-transform: uppercase; margin-bottom: 4px;">
                                 Jiraiya / <span data-i18n="nav_dashboard">Tổng quan</span>
                             </div>
-                            <h1 style="font-size: 26px; font-weight: 600; color: #253B73; margin: 4px 0 6px;" data-i18n="nav_dashboard">Tổng quan</h1>
-                            <p id="dash-date-indicator" style="color: #6B7A8C; font-size: 13.5px; margin: 0;">Tổng quan tiến độ nhóm · Thứ Hai, 02/11/2026</p>
-                            <p id="dash-date-indicator" style="color: var(--text-muted); font-size: 13px;">Theo dõi tiến độ Sprint, nhiệm vụ được giao, duyệt nghiệm thu Camunda và hoạt động Git.</p>
+                            <h1 style="font-size: 26px; font-weight: 600; color: var(--text-heading); margin: 4px 0 6px;" data-i18n="nav_dashboard">Tổng quan</h1>
+                            <p id="dash-date-indicator" style="color: #6B7A8C; font-size: 13.5px; margin: 0;">Tổng quan tiến độ nhóm</p>
+                            <p id="dash-subtitle" style="color: var(--text-muted); font-size: 13px;">Theo dõi tiến độ Sprint, nhiệm vụ được giao, duyệt nghiệm thu Camunda và hoạt động Git.</p>
                         </div>
                         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
                             
@@ -488,14 +446,14 @@
                                         <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: #1E293B;" id="dash-sprint-title">Sprint 2</h3>
                                         <span class="badge" style="font-size: 11px; font-weight: 700; background: #FEF3C7; color: #B45309; border: 1px solid #FCD34D;">Active Sprint</span>
                                     </div>
-                                    <button class="btn btn-sm btn-secondary" onclick="navigateTo('scrum_board')">Mở Bảng Sprint →</button>
+                                    <button class="btn btn-sm btn-secondary" onclick="navigateTo('scrum_board')" data-i18n="btn_open_sprint_board">Mở Bảng Sprint →</button>
                                 </div>
                                 <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 12px;" id="dash-sprint-goal">
-                                    <strong>Mục tiêu:</strong> Tích hợp VNPAY Sandbox, hoàn thiện giao diện checkout và kiểm thử đơn hàng.
+                                    <strong>Mục tiêu:</strong> Đang tải mục tiêu Sprint...
                                 </p>
                                 <!-- Progress Bar -->
                                 <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; font-weight: 600;">
-                                    <span>Tiến độ Story Points: <strong id="dash-sprint-sp-text">18 / 32 SP (56%)</strong></span>
+                                    <span><span data-i18n="dash_sp_progress">Tiến độ Story Points:</span> <strong id="dash-sprint-sp-text">18 / 32 SP (56%)</strong></span>
                                     <span style="color: var(--color-royal);" id="dash-sprint-issues-count">8 Issues</span>
                                 </div>
                                 <div style="height: 8px; background: var(--border-color); border-radius: 4px; overflow: hidden; margin-bottom: 12px;">
@@ -503,13 +461,13 @@
                                 </div>
                             </div>
 
-                            <!-- Joined Projects Widget (Màn hình 01) -->
+                            <!-- Joined Projects Widget -->
                             <div class="card" id="dash-joined-projects-card" style="margin-bottom: 16px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                                     <h3 style="margin: 0; font-size: 15px; display: flex; align-items: center; gap: 6px;">
                                         <span data-i18n="joined_projects_title">Các dự án đang tham gia</span>
                                     </h3>
-                                    <span style="font-size: 12px; color: var(--color-royal); cursor: pointer; font-weight: 600;" onclick="navigateTo('courses')">Xem tất cả dự án →</span>
+                                    <span style="font-size: 12px; color: var(--color-royal); cursor: pointer; font-weight: 600;" onclick="navigateTo('courses')" data-i18n="btn_view_all_projects">Xem tất cả dự án →</span>
                                 </div>
                                 <div id="dash-joined-projects-list" style="display: flex; flex-direction: column; gap: 10px;">
                                     <!-- Rendered dynamically -->
@@ -520,9 +478,9 @@
                             <div class="card" style="margin-bottom: 16px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                                     <h3 style="margin: 0; font-size: 15px; display: flex; align-items: center; gap: 6px;">
-                                        <span>📌</span> <span>Issues phân công cho tôi</span>
+                                        <span>📌</span> <span data-i18n="dash_my_assigned_issues">Issues phân công cho tôi</span>
                                     </h3>
-                                    <span style="font-size: 12px; color: var(--color-royal); cursor: pointer; font-weight: 600;" onclick="navigateTo('issues')">Xem tất cả Issues →</span>
+                                    <span style="font-size: 12px; color: var(--color-royal); cursor: pointer; font-weight: 600;" onclick="navigateTo('issues')" data-i18n="btn_view_all_issues">Xem tất cả Issues →</span>
                                 </div>
                                 <div id="dash-my-issues-table">
                                     <!-- Rendered dynamically -->
@@ -533,7 +491,7 @@
                             <div class="card">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                                     <h3 style="margin: 0; font-size: 15px; display: flex; align-items: center; gap: 6px;">
-                                        <span>🔍</span> <span>Chờ nghiệm thu & Phê duyệt (Camunda)</span>
+                                        <span>🔍</span> <span data-i18n="dash_awaiting_review">Chờ nghiệm thu & Phê duyệt (Camunda)</span>
                                     </h3>
                                     <span class="workflow-badge-in-review" id="dash-review-badge">0 tasks</span>
                                 </div>
@@ -545,13 +503,13 @@
 
                         <!-- Right 4 Cols: Recent Activities, Repositories & Team Workload -->
                         <div class="sw-col-4">
-                            <!-- Recent Activities Box (Màn hình 01) -->
+                            <!-- Recent Activities Box -->
                             <div class="card" id="dash-recent-activities-card" style="margin-bottom: 16px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                                     <h4 style="margin: 0; font-size: 14px; display: flex; align-items: center; gap: 6px;">
                                         <span>🔔</span> <span data-i18n="recent_activities_title">Hoạt động gần đây</span>
                                     </h4>
-                                    <span style="font-size: 11px; color: var(--color-royal); cursor: pointer; font-weight: 600;" onclick="navigateTo('activity_log')">Nhật ký →</span>
+                                    <span style="font-size: 11px; color: var(--color-royal); cursor: pointer; font-weight: 600;" onclick="navigateTo('activity_log')" data-i18n="btn_activity_log">Nhật ký →</span>
                                 </div>
                                 <div id="dash-recent-activities-list" style="display: flex; flex-direction: column;">
                                     <!-- Rendered dynamically -->
@@ -562,9 +520,9 @@
                             <div class="card" style="margin-bottom: 16px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                                     <h4 style="margin: 0; font-size: 14px; display: flex; align-items: center; gap: 6px;">
-                                        <span>💻</span> <span>Kho mã nguồn Git</span>
+                                        <span>💻</span> <span data-i18n="dash_git_repos">Kho mã nguồn Git</span>
                                     </h4>
-                                    <span style="font-size: 11.5px; color: var(--color-royal); cursor: pointer; font-weight: 600;" onclick="navigateTo('source_repositories')">Xem kho →</span>
+                                    <span style="font-size: 11.5px; color: var(--color-royal); cursor: pointer; font-weight: 600;" onclick="navigateTo('source_repositories')" data-i18n="btn_view_repos">Xem kho →</span>
                                 </div>
                                 <div id="dash-repos-list" style="display: flex; flex-direction: column; gap: 10px;">
                                     <!-- Rendered dynamically -->
@@ -575,7 +533,7 @@
                             <div class="card" style="margin-bottom: 16px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                                     <h4 style="margin: 0; font-size: 14px; display: flex; align-items: center; gap: 6px;">
-                                        <span>🌿</span> <span>Commits gần đây</span>
+                                        <span>🌿</span> <span data-i18n="dash_recent_commits">Commits gần đây</span>
                                     </h4>
                                     <span style="font-size: 11px; color: var(--text-muted);">main branch</span>
                                 </div>
@@ -586,7 +544,7 @@
 
                             <!-- Team Workload Distribution -->
                             <div class="card">
-                                <h4 style="margin: 0 0 12px 0; font-size: 14px;">Khối lượng công việc nhóm</h4>
+                                <h4 style="margin: 0 0 12px 0; font-size: 14px;" data-i18n="dash_team_workload">Khối lượng công việc nhóm</h4>
                                 <div id="dash-team-workload">
                                     <!-- Rendered dynamically -->
                                 </div>
@@ -603,25 +561,25 @@
                             <div style="font-size: 12px; font-weight: 600; color: var(--color-royal); text-transform: uppercase; margin-bottom: 4px;">
                                 Jiraiya / <span data-i18n="nav_projects">Dự án</span>
                             </div>
-                            <h1 style="font-size: 26px; font-weight: 600; color: #253B73; margin: 4px 0 6px;" data-i18n="nav_projects">Dự án</h1>
+                            <h1 style="font-size: 26px; font-weight: 600; color: var(--text-heading); margin: 4px 0 6px;" data-i18n="nav_projects">Dự án</h1>
                             <p data-i18n="projects_subtitle" style="color: #6B7A8C; font-size: 13.5px; margin: 0;">Quản lý không gian làm việc, nhóm và mục tiêu bàn giao sản phẩm</p>
                         </div>
                         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                            <button class="btn btn-secondary" onclick="openModal('modal-create-course')">+ Tạo môn học</button>
+                            <button class="btn btn-secondary" onclick="openModal('modal-create-course')" data-i18n="btn_add_course">+ Tạo môn học</button>
                             <button class="btn btn-primary" onclick="openCreateProjectModalGlobal()"><span data-i18n="btn_create_project_new">+ Tạo dự án mới</span></button>
                         </div>
                     </div>
 
-                    <!-- Toolbar Tabs & Filters (Figma Màn hình 02) -->
+                    <!-- Toolbar Tabs & Filters -->
                     <div class="card" style="padding: 12px 18px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
                         <div class="table-tabs" id="project-status-tabs">
-                            <button class="tab-btn active" data-proj-filter="all" onclick="filterProjectsByTab('all')">Tất cả dự án</button>
-                            <button class="tab-btn" data-proj-filter="IN_PROGRESS" onclick="filterProjectsByTab('IN_PROGRESS')">Đang thực hiện</button>
-                            <button class="tab-btn" data-proj-filter="PLANNING" onclick="filterProjectsByTab('PLANNING')">Lập kế hoạch</button>
-                            <button class="tab-btn" data-proj-filter="COMPLETED" onclick="filterProjectsByTab('COMPLETED')">Hoàn thành</button>
+                            <button class="tab-btn active" data-proj-filter="all" onclick="filterProjectsByTab('all')" data-i18n="tab_all_projects">Tất cả dự án</button>
+                            <button class="tab-btn" data-proj-filter="IN_PROGRESS" onclick="filterProjectsByTab('IN_PROGRESS')" data-i18n="tab_in_progress">Đang thực hiện</button>
+                            <button class="tab-btn" data-proj-filter="PLANNING" onclick="filterProjectsByTab('PLANNING')" data-i18n="tab_planning">Lập kế hoạch</button>
+                            <button class="tab-btn" data-proj-filter="COMPLETED" onclick="filterProjectsByTab('COMPLETED')" data-i18n="tab_completed">Hoàn thành</button>
                         </div>
                         <div style="display: flex; gap: 10px; align-items: center;">
-                            <input type="text" id="project-search-input" placeholder="Tìm dự án theo tên, mã đề tài hoặc môn học..." style="width: 280px; padding: 6px 12px; font-size: 13px;" oninput="renderProjects()">
+                            <input type="text" id="project-search-input" data-i18n-placeholder="search_projects_placeholder" placeholder="Tìm dự án theo tên, mã đề tài hoặc môn học..." style="width: 280px; padding: 6px 12px; font-size: 13px;" oninput="renderProjects()">
                             <input type="hidden" id="course-search-input" oninput="renderCourses()">
                         </div>
                     </div>
@@ -803,7 +761,7 @@
                             <p data-i18n="backlog_subtitle" style="color: var(--text-muted); font-size: 13px;">Ưu tiên và hoàn thiện công việc trước khi đưa vào Sprint</p>
                         </div>
                         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                            <button class="btn btn-secondary" onclick="openCreateSprintModal()">+ Tạo Sprint</button>
+                            <button class="btn btn-secondary" onclick="openCreateSprintModal()">+ <span data-i18n="backlog_btn_create_sprint">Tạo Sprint</span></button>
                             <button class="btn btn-primary" onclick="openCreateIssueModal()">+ <span data-i18n="btn_create_issue_top">Tạo công việc</span></button>
                         </div>
                     </div>
@@ -813,18 +771,18 @@
                         <div class="backlog-primary-toolbar">
                             <div class="backlog-search-wrap">
                                 <span class="backlog-search-icon">🔍</span>
-                                <input type="text" id="backlog-search-input" placeholder="Lọc nhanh theo từ khóa, mã (TF-101), tiêu đề công việc..." oninput="renderBacklog()">
+                                <input type="text" id="backlog-search-input" data-i18n-placeholder="backlog_search_placeholder" placeholder="Lọc nhanh theo từ khóa, mã (BGO-101), tiêu đề công việc..." oninput="renderBacklog()">
                             </div>
                             <div class="backlog-toolbar-actions">
                                 <button type="button" class="btn btn-sm btn-secondary" id="btn-toggle-backlog-filters" onclick="toggleBacklogFiltersDrawer()" title="Mở các bộ lọc chi tiết">
-                                    <span>⚙️ Bộ lọc</span>
+                                    <span>⚙️</span> <span data-i18n="backlog_btn_filters">Bộ lọc</span>
                                     <span id="backlog-active-filters-count" class="filter-count-badge" style="display: none;">0</span>
                                 </button>
                                 <button type="button" class="btn btn-sm btn-secondary" id="btn-toggle-epic-panel" onclick="toggleEpicPanel()" title="Ẩn hoặc hiện danh sách Epics">
-                                    <span id="epic-panel-toggle-icon">📑</span> <span id="epic-panel-toggle-text">Ẩn Epic Panel</span>
+                                    <span id="epic-panel-toggle-icon">📑</span> <span id="epic-panel-toggle-text" data-i18n="backlog_hide_epics">Ẩn Epic Panel</span>
                                 </button>
                                 <button type="button" class="btn btn-sm btn-secondary" id="btn-reset-backlog-filters" onclick="resetBacklogFilters()" style="display: none; color: #DC2626; border-color: #FECACA;" title="Xóa các bộ lọc đang chọn">
-                                    ✕ Đặt lại
+                                    ✕ <span data-i18n="backlog_btn_reset">Đặt lại</span>
                                 </button>
                             </div>
                         </div>
@@ -833,9 +791,9 @@
                         <div id="backlog-filters-drawer" class="backlog-filters-drawer" style="display: none;">
                             <div class="backlog-drawer-grid">
                                 <div class="filter-group">
-                                    <label class="filter-label">Loại công việc</label>
+                                    <label class="filter-label" data-i18n="backlog_filter_type">Loại công việc</label>
                                     <select id="backlog-filter-type" onchange="handleFilterChange()">
-                                        <option value="">Tất cả loại (Types)</option>
+                                        <option value="" data-i18n="issues_filter_all_types">Tất cả loại (Types)</option>
                                         <option value="STORY">📖 Story</option>
                                         <option value="TASK">☑️ Task</option>
                                         <option value="BUG">🐞 Bug</option>
@@ -843,29 +801,29 @@
                                     </select>
                                 </div>
                                 <div class="filter-group">
-                                    <label class="filter-label">Mức ưu tiên</label>
+                                    <label class="filter-label" data-i18n="backlog_filter_priority">Mức ưu tiên</label>
                                     <select id="backlog-filter-priority" onchange="handleFilterChange()">
-                                        <option value="">Tất cả mức ưu tiên</option>
-                                        <option value="URGENT">🔴 Khẩn cấp (Urgent)</option>
-                                        <option value="HIGH">🟠 Cao (High)</option>
-                                        <option value="MEDIUM">🟡 Trung bình (Medium)</option>
-                                        <option value="LOW">🔵 Thấp (Low)</option>
+                                        <option value="" data-i18n="issues_filter_all_priorities">Tất cả mức ưu tiên</option>
+                                        <option value="URGENT">🔴 Urgent</option>
+                                        <option value="HIGH">🟠 High</option>
+                                        <option value="MEDIUM">🟡 Medium</option>
+                                        <option value="LOW">🔵 Low</option>
                                     </select>
                                 </div>
                                 <div class="filter-group">
-                                    <label class="filter-label">Người phụ trách</label>
+                                    <label class="filter-label" data-i18n="backlog_filter_assignee">Người phụ trách</label>
                                     <select id="backlog-filter-assignee" onchange="handleFilterChange()">
-                                        <option value="">Tất cả người phụ trách</option>
+                                        <option value="" data-i18n="scrum_all_assignees">Tất cả người phụ trách</option>
                                     </select>
                                 </div>
                                 <div class="filter-group filter-checkboxes">
                                     <label class="filter-checkbox-label">
                                         <input type="checkbox" id="backlog-filter-unestimated" onchange="handleFilterChange()">
-                                        <span>Chưa ước lượng SP</span>
+                                        <span data-i18n="backlog_filter_unestimated">Chưa ước lượng SP</span>
                                     </label>
                                     <label class="filter-checkbox-label">
                                         <input type="checkbox" id="backlog-filter-unresolved" onchange="handleFilterChange()">
-                                        <span>Chưa giải quyết</span>
+                                        <span data-i18n="backlog_filter_unresolved">Chưa giải quyết</span>
                                     </label>
                                 </div>
                             </div>
@@ -878,7 +836,7 @@
                         <div class="epic-panel" id="backlog-epic-sidebar">
                             <div class="epic-panel-header">
                                 <span style="font-weight: 700; font-size: 13px;">EPICS</span>
-                                <button class="btn btn-sm btn-secondary" onclick="openCreateEpicModal()" title="Tạo Epic mới" style="padding: 2px 8px; font-size: 11px;">+ Tạo Epic</button>
+                                <button class="btn btn-sm btn-secondary" onclick="openCreateEpicModal()" title="Tạo Epic mới" style="padding: 2px 8px; font-size: 11px;">+ <span data-i18n="backlog_btn_create_epic">Tạo Epic</span></button>
                             </div>
                             <div class="epic-list" id="backlog-epic-list">
                                 <!-- Rendered dynamically -->
@@ -898,49 +856,49 @@
                     <div class="page-header" style="margin-bottom: 14px;">
                         <div>
                             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                                <h1 style="margin: 0;">Bảng Sprint</h1>
+                                <h1 style="margin: 0;" data-i18n="nav_sprint_board">Bảng Sprint</h1>
                                 <select id="scrum-board-sprint-select" onchange="onScrumBoardSprintChange(this.value)" style="padding: 5px 12px; border-radius: 6px; border: 1.5px solid #CBD5E1; background: #FFFFFF; font-size: 13px; font-weight: 600; color: #1E293B; cursor: pointer; outline: none; box-shadow: 0 1px 2px rgba(0,0,0,0.05);"></select>
                                 <span class="badge" id="scrum-board-sprint-badge" style="font-size: 12px; font-weight: 700; background: #FEF3C7; color: #B45309; border: 1px solid #FCD34D;">Sprint 2 (ACTIVE)</span>
                             </div>
                             <p style="color: var(--text-muted); font-size: 13px; margin-top: 4px;" id="scrum-board-sprint-goal">
-                                Mục tiêu Sprint: Tích hợp VNPAY Sandbox, hoàn thiện giao diện checkout và kiểm thử đơn hàng.
+                                Mục tiêu Sprint đang tải...
                             </p>
                         </div>
                         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                             
-                            <button class="btn btn-secondary" onclick="navigateTo('sprint_report', 'SPR-02')">📈 Biểu đồ Burndown</button>
-                            <button class="btn btn-primary" onclick="navigateTo('create_task')">+ Thêm công việc</button>
-                            <button class="btn btn-secondary" onclick="completeActiveSprint()">✓ Hoàn thành Sprint</button>
+                            <button class="btn btn-secondary" onclick="navigateTo('sprint_report', window.appState?.selectedSprintId || '')" data-i18n="scrum_burndown">📈 Biểu đồ Burndown</button>
+                            <button class="btn btn-primary" onclick="navigateTo('create_task')" data-i18n="scrum_add_issue">+ Thêm công việc</button>
+                            <button class="btn btn-secondary" onclick="completeActiveSprint()" data-i18n="scrum_complete_sprint">✓ Hoàn thành Sprint</button>
                         </div>
                     </div>
 
-                    <!-- Board Controls: View Switcher, Role Scope Filter, Search, Assignee (Figma 2:323, 269:349, 233:2, 233:157) -->
+                    <!-- Board Controls -->
                     <div class="card" style="padding: 10px 16px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
                         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                            <!-- View Mode Toggle: Board vs List (Figma 269:349) -->
+                            <!-- View Mode Toggle -->
                             <div class="view-mode-toggle-group">
                                 <button type="button" id="btn-sprint-view-board" class="view-mode-btn active" onclick="switchSprintViewMode('board')">
-                                    <span>⊞</span> <span>Bảng</span>
+                                    <span>⊞</span> <span data-i18n="scrum_view_board">Bảng</span>
                                 </button>
                                 <button type="button" id="btn-sprint-view-list" class="view-mode-btn" onclick="switchSprintViewMode('list')">
-                                    <span>☰</span> <span>Danh sách</span>
+                                    <span>☰</span> <span data-i18n="scrum_view_list">Danh sách</span>
                                 </button>
                             </div>
 
-                            <!-- Role Scope Toggle: My Tasks vs Entire Team (Figma 233:2, 233:157, 269:188) -->
+                            <!-- Role Scope Toggle -->
                             <div class="scope-toggle-group">
-                                <button type="button" id="btn-sprint-scope-team" class="scope-toggle-btn active" onclick="switchSprintScope('team')">
+                                <button type="button" id="btn-sprint-scope-team" class="scope-toggle-btn active" onclick="switchSprintScope('team')" data-i18n="scrum_scope_team">
                                     Toàn nhóm
                                 </button>
-                                <button type="button" id="btn-sprint-scope-my" class="scope-toggle-btn" onclick="switchSprintScope('my')">
+                                <button type="button" id="btn-sprint-scope-my" class="scope-toggle-btn" onclick="switchSprintScope('my')" data-i18n="scrum_scope_my">
                                     Công việc của tôi
                                 </button>
                             </div>
 
                             <!-- Search & Assignee filter -->
-                            <input type="text" id="scrum-search-input" placeholder="Lọc thẻ trong Sprint..." style="width: 180px; padding: 6px 12px; font-size: 13px;" oninput="renderScrumBoard()">
+                            <input type="text" id="scrum-search-input" data-i18n-placeholder="scrum_search_placeholder" placeholder="Lọc thẻ trong Sprint..." style="width: 180px; padding: 6px 12px; font-size: 13px;" oninput="renderScrumBoard()">
                             <select id="scrum-filter-assignee" style="padding: 6px 10px; font-size: 13px;" onchange="renderScrumBoard()">
-                                <option value="">Tất cả người nhận</option>
+                                <option value="" data-i18n="scrum_all_assignees">Tất cả người nhận</option>
                             </select>
                         </div>
 
@@ -1027,106 +985,106 @@
                     <div class="page-header" style="margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
                         <div>
                             <div style="font-size: 12px; font-weight: 600; color: var(--color-royal); text-transform: uppercase; margin-bottom: 4px;">
-                                <span id="init-header-project-key">PRJ-01</span> › Initiatives
+                                <span id="init-header-project-key">PRJ-01</span> › <span data-i18n="nav_initiatives">Mục tiêu lớn</span>
                             </div>
-                            <h1 style="display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 20px; font-weight: 700; color: #0F172A;">
-                                <span>Initiatives</span>
+                            <h1 style="display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 20px; font-weight: 700; color: var(--text-heading);">
+                                <span data-i18n="nav_initiatives">Mục tiêu lớn</span>
                             </h1>
-                            <p style="color: var(--text-muted); font-size: 13px; margin: 4px 0 0;">Nhóm các chu kỳ (Cycles) và công việc (Issues) dưới một mục tiêu chiến lược duy nhất.</p>
+                            <p style="color: var(--text-muted); font-size: 13px; margin: 4px 0 0;" data-i18n="init_subtitle">Nhóm các chu kỳ Sprint và công việc dưới một mục tiêu chung của dự án.</p>
                         </div>
                         <div style="display: flex; gap: 8px; align-items: center;">
-                            <button class="btn btn-primary" onclick="openCreateInitiativeModal()" style="font-size: 13px; background: #0F172A; border-color: #0F172A; color: #FFFFFF; font-weight: 600;">+ New initiative</button>
+                            <button class="btn btn-primary" onclick="openCreateInitiativeModal()" data-i18n="init_btn_create" style="font-size: 13px; font-weight: 600;">+ Tạo mục tiêu</button>
                         </div>
                     </div>
 
-                    <!-- Sub-navigation Filter Tabs matching itsaplan (media_1795700751771_dd96301f.png) -->
+                    <!-- Sub-navigation Filter Tabs -->
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; flex-wrap: wrap; gap: 10px;">
                         <div style="display: flex; gap: 18px;" id="initiative-filter-tabs">
                             <button type="button" class="initiative-filter-tab" data-filter="active" onclick="setInitiativeFilter('active', this)" style="background: none; border: none; font-size: 13.5px; font-weight: 500; color: var(--text-muted); padding-bottom: 8px; cursor: pointer;">
-                                Active <span id="init-tab-count-active" style="color: var(--text-muted);">0</span>
+                                <span data-i18n="init_tab_active">Đang làm</span> <span id="init-tab-count-active" style="color: var(--text-muted);">0</span>
                             </button>
                             <button type="button" class="initiative-filter-tab" data-filter="planned" onclick="setInitiativeFilter('planned', this)" style="background: none; border: none; font-size: 13.5px; font-weight: 500; color: var(--text-muted); padding-bottom: 8px; cursor: pointer;">
-                                Planned <span id="init-tab-count-planned" style="color: var(--text-muted);">0</span>
+                                <span data-i18n="init_tab_planned">Đã lên kế hoạch</span> <span id="init-tab-count-planned" style="color: var(--text-muted);">0</span>
                             </button>
                             <button type="button" class="initiative-filter-tab" data-filter="proposed" onclick="setInitiativeFilter('proposed', this)" style="background: none; border: none; font-size: 13.5px; font-weight: 500; color: var(--text-muted); padding-bottom: 8px; cursor: pointer;">
-                                Proposed <span id="init-tab-count-proposed" style="color: var(--text-muted);">0</span>
+                                <span data-i18n="init_tab_proposed">Đề xuất</span> <span id="init-tab-count-proposed" style="color: var(--text-muted);">0</span>
                             </button>
                             <button type="button" class="initiative-filter-tab" data-filter="completed" onclick="setInitiativeFilter('completed', this)" style="background: none; border: none; font-size: 13.5px; font-weight: 500; color: var(--text-muted); padding-bottom: 8px; cursor: pointer;">
-                                Completed <span id="init-tab-count-completed" style="color: var(--text-muted);">0</span>
+                                <span data-i18n="init_tab_completed">Hoàn thành</span> <span id="init-tab-count-completed" style="color: var(--text-muted);">0</span>
                             </button>
-                            <button type="button" class="initiative-filter-tab active" data-filter="all" onclick="setInitiativeFilter('all', this)" style="background: none; border: none; font-size: 13.5px; font-weight: 600; color: #0F172A; border-bottom: 2px solid #0F172A; padding-bottom: 8px; cursor: pointer;">
-                                All initiatives <span id="init-tab-count-all" style="color: var(--text-muted);">0</span>
+                            <button type="button" class="initiative-filter-tab active" data-filter="all" onclick="setInitiativeFilter('all', this)" style="background: none; border: none; font-size: 13.5px; font-weight: 600; color: var(--color-royal); border-bottom: 2px solid var(--color-royal); padding-bottom: 8px; cursor: pointer;">
+                                <span data-i18n="init_tab_all">Tất cả</span> <span id="init-tab-count-all" style="color: var(--text-muted);">0</span>
                             </button>
                         </div>
                     </div>
 
-                    <!-- Initiatives Content Container (Empty state or List/Cards) -->
+                    <!-- Initiatives Content Container -->
                     <div id="initiatives-content-container">
                         <!-- Rendered dynamically by renderInitiatives() -->
                     </div>
                 </section>
 
-<!-- VIEW: SPRINTS MANAGEMENT (Screen 11 – Cycles / Sprint Planning in itsaplan style) -->
+<!-- VIEW: SPRINTS MANAGEMENT -->
                 <section id="view-sprints" class="view-section" style="display: none;">
                     <div class="page-header" style="margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
                         <div>
                             <div style="display: flex; align-items: center; gap: 8px;">
-                                <h1 style="display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 20px; font-weight: 700; color: #0F172A;">
-                                    <span>Cycles (Sprints)</span>
+                                <h1 style="display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 20px; font-weight: 700; color: var(--text-heading);">
+                                    <span data-i18n="nav_sprints">Chu kỳ Sprint</span>
                                 </h1>
                             </div>
-                            <p style="color: var(--text-muted); font-size: 13px; margin: 4px 0 0;">Chu kỳ phát triển Agile lặp đi lặp lại giúp nhóm cam kết và bàn giao tính năng đúng hạn.</p>
+                            <p style="color: var(--text-muted); font-size: 13px; margin: 4px 0 0;" data-i18n="sprints_subtitle">Quản lý các chu kỳ phát triển Agile giúp nhóm theo dõi tiến độ và bàn giao đúng hạn.</p>
                         </div>
                         <div style="display: flex; gap: 8px; align-items: center;">
-                            <button class="btn btn-secondary" onclick="navigateTo('backlog')" style="font-size: 13px;">📋 Xem Backlog</button>
-                            <button class="btn btn-secondary" onclick="navigateTo('scrum_board')" style="font-size: 13px;">⚡ Bảng Sprint (Board)</button>
-                            <button class="btn btn-primary" onclick="openCreateSprintModal()" style="font-size: 13px; background: #0F172A; border-color: #0F172A; color: #FFFFFF; font-weight: 600;">+ New cycle (Tạo Sprint)</button>
+                            <button class="btn btn-secondary" onclick="navigateTo('backlog')" data-i18n="sprints_btn_backlog" style="font-size: 13px;">📋 Xem Backlog</button>
+                            <button class="btn btn-secondary" onclick="navigateTo('scrum_board')" data-i18n="sprints_btn_board" style="font-size: 13px;">⚡ Bảng Sprint</button>
+                            <button class="btn btn-primary" onclick="openCreateSprintModal()" data-i18n="sprints_btn_create" style="font-size: 13px; font-weight: 600;">+ Tạo Sprint mới</button>
                         </div>
                     </div>
 
-                    <!-- View Switcher & Sub-nav Tabs (itsaplan style) -->
+                    <!-- View Switcher & Sub-nav Tabs -->
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; flex-wrap: wrap; gap: 10px;">
                         <div style="display: flex; gap: 18px;" id="sprint-cycle-filter-tabs">
-                            <button type="button" class="sprint-filter-tab active" data-filter="all" onclick="setSprintCycleFilter('all', this)" style="background: none; border: none; font-size: 13.5px; font-weight: 600; color: #0F172A; border-bottom: 2px solid #0F172A; padding-bottom: 8px; cursor: pointer;">
-                                All (<span id="sprint-tab-count-all">0</span>)
+                            <button type="button" class="sprint-filter-tab active" data-filter="all" onclick="setSprintCycleFilter('all', this)" style="background: none; border: none; font-size: 13.5px; font-weight: 600; color: var(--color-royal); border-bottom: 2px solid var(--color-royal); padding-bottom: 8px; cursor: pointer;">
+                                <span data-i18n="sprints_tab_all">Tất cả</span> (<span id="sprint-tab-count-all">0</span>)
                             </button>
                             <button type="button" class="sprint-filter-tab" data-filter="active" onclick="setSprintCycleFilter('active', this)" style="background: none; border: none; font-size: 13.5px; font-weight: 500; color: var(--text-muted); padding-bottom: 8px; cursor: pointer;">
-                                Active (<span id="sprint-tab-count-active">0</span>)
+                                <span data-i18n="sprints_tab_active">Đang chạy</span> (<span id="sprint-tab-count-active">0</span>)
                             </button>
                             <button type="button" class="sprint-filter-tab" data-filter="future" onclick="setSprintCycleFilter('future', this)" style="background: none; border: none; font-size: 13.5px; font-weight: 500; color: var(--text-muted); padding-bottom: 8px; cursor: pointer;">
-                                Upcoming (<span id="sprint-tab-count-future">0</span>)
+                                <span data-i18n="sprints_tab_upcoming">Sắp tới</span> (<span id="sprint-tab-count-future">0</span>)
                             </button>
                             <button type="button" class="sprint-filter-tab" data-filter="completed" onclick="setSprintCycleFilter('completed', this)" style="background: none; border: none; font-size: 13.5px; font-weight: 500; color: var(--text-muted); padding-bottom: 8px; cursor: pointer;">
-                                Completed (<span id="sprint-tab-count-completed">0</span>)
+                                <span data-i18n="sprints_tab_completed">Hoàn thành</span> (<span id="sprint-tab-count-completed">0</span>)
                             </button>
                         </div>
                         <div style="display: flex; gap: 6px;">
-                            <button type="button" id="btn-sprint-view-table" class="btn btn-sm btn-secondary active" onclick="setSprintViewMode('table')" style="font-size: 12px; font-weight: 600; background: #0F172A; color: #FFFFFF; border-color: #0F172A;">⊞ Table</button>
-                            <button type="button" id="btn-sprint-view-cards" class="btn btn-sm btn-secondary" onclick="setSprintViewMode('cards')" style="font-size: 12px; font-weight: 600; background: #FFFFFF; color: #475569;">📑 Cards</button>
+                            <button type="button" id="btn-sprint-view-table" class="btn btn-sm btn-secondary active" onclick="setSprintViewMode('table')" style="font-size: 12px; font-weight: 600; background: var(--color-royal); color: #FFFFFF; border-color: var(--color-royal);">⊞ <span data-i18n="sprints_view_table">Bảng</span></button>
+                            <button type="button" id="btn-sprint-view-cards" class="btn btn-sm btn-secondary" onclick="setSprintViewMode('cards')" style="font-size: 12px; font-weight: 600; background: #FFFFFF; color: #475569;">📑 <span data-i18n="sprints_view_cards">Thẻ</span></button>
                         </div>
                     </div>
 
                     <!-- Metrics bar (compact) -->
                     <div id="sprints-planning-metrics" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px;">
                         <div class="card" style="padding: 12px 16px; border: 1px solid var(--border-color); border-radius: 8px;">
-                            <div style="font-size: 11.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">ACTIVE CYCLE</div>
+                            <div style="font-size: 11.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;" data-i18n="sprints_metric_active">SPRINT ĐANG CHẠY</div>
                             <div style="font-size: 17px; font-weight: 700; color: #0F172A; margin-top: 4px;" id="sprint-metric-active-name">Sprint 2</div>
-                            <div style="font-size: 11px; font-weight: 600; color: #D97706; margin-top: 2px;">● Đang diễn ra</div>
+                            <div style="font-size: 11px; font-weight: 600; color: #D97706; margin-top: 2px;">● <span data-i18n="sprint_active">Đang diễn ra</span></div>
                         </div>
                         <div class="card" style="padding: 12px 16px; border: 1px solid var(--border-color); border-radius: 8px;">
-                            <div style="font-size: 11.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">TOTAL COMMITTED (SP)</div>
-                            <div style="font-size: 17px; font-weight: 700; color: #0F172A; margin-top: 4px;" id="sprint-metric-committed-sp">33 SP</div>
-                            <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Công suất tối ưu nhóm</div>
+                            <div style="font-size: 11.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;" data-i18n="sprints_metric_committed">TỔNG ĐIỂM CAM KẾT (SP)</div>
+                            <div style="font-size: 17px; font-weight: 700; color: #0F172A; margin-top: 4px;" id="sprint-metric-committed-sp">0 SP</div>
+                            <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;" data-i18n="sprints_metric_committed_sub">Khối lượng công việc nhóm</div>
                         </div>
                         <div class="card" style="padding: 12px 16px; border: 1px solid var(--border-color); border-radius: 8px;">
-                            <div style="font-size: 11.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">COMPLETION PROGRESS</div>
-                            <div style="font-size: 17px; font-weight: 700; color: #0F172A; margin-top: 4px;" id="sprint-metric-completion">65%</div>
-                            <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">15/23 Issues Done</div>
+                            <div style="font-size: 11.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;" data-i18n="sprints_metric_completion">TIẾN ĐỘ HOÀN THÀNH</div>
+                            <div style="font-size: 17px; font-weight: 700; color: #0F172A; margin-top: 4px;" id="sprint-metric-completion">0%</div>
+                            <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;" data-i18n="sprints_metric_completion_sub">Theo Story Points</div>
                         </div>
                         <div class="card" style="padding: 12px 16px; border: 1px solid var(--border-color); border-radius: 8px;">
-                            <div style="font-size: 11.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">BACKLOG CANDIDATES</div>
-                            <div style="font-size: 17px; font-weight: 700; color: #0F172A; margin-top: 4px;" id="sprint-metric-backlog-count">4 Issues</div>
-                            <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Chờ đưa vào kế hoạch</div>
+                            <div style="font-size: 11.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;" data-i18n="sprints_metric_backlog">VIỆC CHỜ TRONG BACKLOG</div>
+                            <div style="font-size: 17px; font-weight: 700; color: #0F172A; margin-top: 4px;" id="sprint-metric-backlog-count">0 việc</div>
+                            <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;" data-i18n="sprints_metric_backlog_sub">Chờ đưa vào kế hoạch</div>
                         </div>
                     </div>
 
@@ -1144,17 +1102,17 @@
                             <h1 style="display: flex; align-items: center; gap: 8px;">
                                 <span>🎯</span> <span data-i18n="nav_issues">Quản lý Issues</span>
                             </h1>
-                            <p style="color: var(--text-muted); font-size: 13px;">Danh sách toàn bộ Epic, Story, Task, Bug và Sub-task theo chuẩn Jira Software.</p>
+                            <p style="color: var(--text-muted); font-size: 13px;" data-i18n="issues_subtitle">Danh sách toàn bộ Epic, Story, Task, Bug và Sub-task theo chuẩn Jira Software.</p>
                         </div>
-                        <button class="btn btn-primary" onclick="openCreateIssueModal()">+ Tạo Issue mới</button>
+                        <button class="btn btn-primary" onclick="openCreateIssueModal()">+ <span data-i18n="issues_btn_create">Tạo Issue mới</span></button>
                     </div>
 
                     <!-- Filter Toolbar -->
                     <div class="card" style="padding: 12px 18px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                            <input type="text" id="issues-search-input" placeholder="Tìm theo mã TF-101 hoặc tiêu đề..." style="width: 250px; padding: 6px 12px; font-size: 13px;" oninput="renderIssuesTable()">
+                            <input type="text" id="issues-search-input" data-i18n-placeholder="issues_search_placeholder" placeholder="Tìm theo mã BGO-101 hoặc tiêu đề..." style="width: 250px; padding: 6px 12px; font-size: 13px;" oninput="renderIssuesTable()">
                             <select id="issues-filter-type" style="padding: 6px 10px; font-size: 13px;" onchange="renderIssuesTable()">
-                                <option value="">Tất cả loại Issue</option>
+                                <option value="" data-i18n="issues_filter_all_types">Tất cả loại Issue</option>
                                 <option value="EPIC">⚡ Epic</option>
                                 <option value="STORY">📖 Story</option>
                                 <option value="TASK">☑️ Task</option>
@@ -1162,19 +1120,19 @@
                                 <option value="SUBTASK">↳ Sub-task</option>
                             </select>
                             <select id="issues-filter-status" style="padding: 6px 10px; font-size: 13px;" onchange="renderIssuesTable()">
-                                <option value="">Tất cả trạng thái</option>
-                                <option value="TODO">Cần làm (To Do)</option>
-                                <option value="DOING">Đang thực hiện (In Progress)</option>
-                                <option value="IN_REVIEW">Chờ duyệt (In Review)</option>
-                                <option value="DONE">Hoàn thành (Done)</option>
-                                <option value="BLOCKED">Bị chặn (Blocked)</option>
+                                <option value="" data-i18n="issues_filter_all_statuses">Tất cả trạng thái</option>
+                                <option value="TODO">To Do</option>
+                                <option value="DOING">In Progress</option>
+                                <option value="IN_REVIEW">In Review</option>
+                                <option value="DONE">Done</option>
+                                <option value="BLOCKED">Blocked</option>
                             </select>
                             <select id="issues-filter-priority" style="padding: 6px 10px; font-size: 13px;" onchange="renderIssuesTable()">
-                                <option value="">Tất cả ưu tiên</option>
-                                <option value="urgent">Khẩn cấp</option>
-                                <option value="high">Cao</option>
-                                <option value="medium">Trung bình</option>
-                                <option value="low">Thấp</option>
+                                <option value="" data-i18n="issues_filter_all_priorities">Tất cả ưu tiên</option>
+                                <option value="urgent" data-i18n="priority_urgent">Khẩn cấp</option>
+                                <option value="high" data-i18n="priority_high">Cao</option>
+                                <option value="medium" data-i18n="priority_medium">Trung bình</option>
+                                <option value="low" data-i18n="priority_low">Thấp</option>
                             </select>
                         </div>
                     </div>
@@ -1185,16 +1143,16 @@
                             <table class="table" style="margin-bottom: 0;">
                                 <thead>
                                     <tr>
-                                        <th style="width: 80px;">Loại</th>
-                                        <th style="width: 100px;">Mã Issue</th>
-                                        <th>Tiêu đề / Tóm tắt</th>
+                                        <th style="width: 80px;" data-i18n="issue_col_type">Loại</th>
+                                        <th style="width: 100px;" data-i18n="issue_col_key">Mã Issue</th>
+                                        <th data-i18n="issue_col_summary">Tiêu đề / Tóm tắt</th>
                                         <th style="width: 140px;">Epic</th>
                                         <th style="width: 60px;">SP</th>
-                                        <th style="width: 130px;">Người nhận</th>
-                                        <th style="width: 110px;">Ưu tiên</th>
-                                        <th style="width: 120px;">Trạng thái</th>
-                                        <th style="width: 110px;">Hạn chót</th>
-                                        <th style="width: 100px; text-align: right;">Thao tác</th>
+                                        <th style="width: 130px;" data-i18n="issue_col_assignee">Người nhận</th>
+                                        <th style="width: 110px;" data-i18n="issue_col_priority">Ưu tiên</th>
+                                        <th style="width: 120px;" data-i18n="issue_col_status">Trạng thái</th>
+                                        <th style="width: 110px;" data-i18n="issue_col_due">Hạn chót</th>
+                                        <th style="width: 100px; text-align: right;" data-i18n="issue_col_actions">Thao tác</th>
                                     </tr>
                                 </thead>
                                 <tbody id="issues-table-body">
@@ -1215,12 +1173,11 @@
                     <div class="issue-detail-header" style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 16px;">
                         <div>
                             <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px;">
-                                <span class="badge badge-purple" style="font-size: 11px;">05 – CHI TIẾT CÔNG VIỆC</span>
                                 <a href="javascript:void(0)" onclick="navigateTo('projects')" style="color: var(--text-muted); text-decoration: none;">Dự án</a>
                                 <span style="color: var(--text-muted);">/</span>
                                 <a href="javascript:void(0)" onclick="navigateTo('project_detail', window.appState.selectedProjectId)" id="issue-view-breadcrumb-proj" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">PRJ-01</a>
                                 <span style="color: var(--text-muted);">/</span>
-                                <span id="issue-view-breadcrumb-key" style="font-weight: 700; color: var(--color-royal);">TF-142</span>
+                                <span id="issue-view-breadcrumb-key" style="font-weight: 700; color: var(--color-royal);">BGO-101</span>
                             </div>
                             <div style="display: flex; align-items: center; gap: 10px;">
                                 <span id="issue-view-type-badge" class="badge" style="background: #F0EBFA; color: #7559BF; font-weight: 700; font-size: 12px; padding: 4px 10px;">STORY</span>
@@ -1240,10 +1197,10 @@
                                 <span>🗑️</span> <span>Xóa</span>
                             </button>
                             <!-- Figma Screen 05: Primary Action Buttons -->
-                            <button type="button" id="btn-issue-view-submit-review" class="btn btn-primary" onclick="submitCurrentIssueForReview()" style="background: #536DA8; color: #FFFFFF; font-weight: 600; padding: 9px 20px; border-radius: 6px; border: none; font-size: 13.5px; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 2px 4px rgba(83, 109, 168, 0.2);">
+                            <button type="button" id="btn-issue-view-submit-review" class="btn btn-primary" onclick="submitCurrentIssueForReview()" style="font-weight: 600; padding: 9px 20px; border-radius: 6px; font-size: 13.5px; display: inline-flex; align-items: center; gap: 8px;">
                                 <span>🚀</span> <span>Gửi duyệt</span>
                             </button>
-                            <button type="button" class="btn" onclick="navigateTo('workflow')" style="background: #E8EAF7; color: #253B73; font-weight: 600; padding: 9px 18px; border-radius: 6px; border: 1px solid #D1D5E8; font-size: 13.5px; display: inline-flex; align-items: center; gap: 8px;">
+                            <button type="button" class="btn" onclick="navigateTo('workflow')" style="background: var(--color-cream); color: var(--color-midnight); font-weight: 600; padding: 9px 18px; border-radius: 6px; border: 1px solid var(--color-cream-border); font-size: 13.5px; display: inline-flex; align-items: center; gap: 8px;">
                                 <span>⚙️</span> <span>Xem quy trình</span>
                             </button>
                         </div>
@@ -1256,16 +1213,16 @@
                             <!-- Card 1: Issue Title & Description -->
                             <div class="card" style="padding: 22px 24px;">
                                 <h1 id="issue-view-title" style="font-size: 22px; font-weight: 700; color: var(--color-midnight); margin: 0 0 10px 0; line-height: 1.4;">
-                                    Tích hợp cổng thanh toán VNPAY Sandbox
+                                    Thiết kế Kubernetes Deployment, Service &amp; /health check
                                 </h1>
                                 <div style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 20px;">
-                                    Tạo bởi <strong id="issue-view-reporter" style="color: var(--color-midnight);">Thái Hoàng</strong> vào ngày <span id="issue-view-created-date">28/10/2026</span> · Dự án <span id="issue-view-proj-name" style="font-weight: 600; color: var(--color-royal);">Website TMĐT B2C (TF)</span>
+                                    Tạo bởi <strong id="issue-view-reporter" style="color: var(--color-midnight);">Thái Hoàng Nguyễn</strong> vào ngày <span id="issue-view-created-date">25/10/2026</span> · Dự án <span id="issue-view-proj-name" style="font-weight: 600; color: var(--color-royal);">BGO – Board Games Online</span>
                                 </div>
 
                                 <div style="margin-bottom: 8px;">
                                     <label style="display: block; font-size: 11px; font-weight: 700; color: #6B7A8C; text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.5px;">MÔ TẢ CÔNG VIỆC (DESCRIPTION)</label>
                                     <div id="issue-view-desc" style="padding: 14px 18px; background: var(--bg-page); border: 1px solid var(--border-subtle); border-radius: 8px; font-size: 13.5px; line-height: 1.65; color: var(--text-body);">
-                                        Tích hợp cổng thanh toán trực tuyến VNPAY Sandbox cho luồng đặt hàng và nộp học phí. Xử lý webhook xác thực chữ ký số HMAC-SHA512 và chuyển tiếp trạng thái đơn hàng sang Camunda workflow.
+                                        Viết manifest k8s/bgo-k8s.yaml cho cụm Pod Flask-SocketIO và kiểm thử rolling update.
                                     </div>
                                 </div>
                             </div>
@@ -1292,13 +1249,13 @@
                                     <div style="display: flex; align-items: center; gap: 10px;">
                                         <span style="font-size: 16px;">🌿</span>
                                         <div>
-                                            <div style="font-size: 13.5px; font-family: monospace; font-weight: 600; color: var(--color-royal); cursor: pointer;" id="issue-view-branch-name" onclick="navigateTo('repository_detail', 'teamflow-core-backend')">
-                                                feature/TF-142-vnpay-sandbox
+                                            <div style="font-size: 13.5px; font-family: monospace; font-weight: 600; color: var(--color-royal); cursor: pointer;" id="issue-view-branch-name" onclick="navigateTo('repository_detail', 'bgo-cloud-platform')">
+                                                feature/BGO-101-k8s-manifest
                                             </div>
-                                            <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">Kho: <strong id="issue-view-repo-name">teamflow-core-backend</strong> · Target: <code>develop</code></div>
+                                            <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">Kho: <strong id="issue-view-repo-name">bgo-cloud-platform</strong> · Target: <code>main</code></div>
                                         </div>
                                     </div>
-                                    <button type="button" class="btn btn-sm btn-subtle" onclick="navigateTo('repository_detail', 'teamflow-core-backend')" style="display: inline-flex; align-items: center; gap: 6px;">
+                                    <button type="button" class="btn btn-sm btn-subtle" onclick="navigateTo('repository_detail', 'bgo-cloud-platform')" style="display: inline-flex; align-items: center; gap: 6px;">
                                         <span>Xem trên Git</span> <span>➔</span>
                                     </button>
                                 </div>
@@ -1332,7 +1289,7 @@
                                 <div id="issue-role-actions-tester" style="padding-top: 10px; border-top: 1px dashed var(--border-color);">
                                     <div style="font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px;">Dành cho QA / Tester:</div>
                                     <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                                        <button type="button" class="btn btn-sm" style="background: #2563EB; color: #FFFFFF;" onclick="passCurrentIssueTesting()">🎯 Đạt kiểm thử (Hoàn thành - Done)</button>
+                                        <button type="button" class="btn btn-sm btn-primary" onclick="passCurrentIssueTesting()">🎯 Đạt kiểm thử (Hoàn thành - Done)</button>
                                         <button type="button" class="btn btn-sm btn-danger-subtle" onclick="failCurrentIssueTesting()">⚠️ Phát hiện lỗi (Fail QA)</button>
                                     </div>
                                 </div>
@@ -1415,7 +1372,6 @@
                     <!-- Header -->
                     <div class="create-task-header" style="margin-bottom: 24px;">
                         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 13px;">
-                            <span class="badge badge-purple" style="font-size: 11px;">12 – TẠO CÔNG VIỆC</span>
                             <a href="javascript:void(0)" onclick="navigateTo('backlog')" style="color: var(--text-muted); text-decoration: none;">Danh sách công việc</a>
                             <span style="color: var(--text-muted);">/</span>
                             <span style="font-weight: 600; color: var(--color-royal);">Tạo mới</span>
@@ -1434,9 +1390,10 @@
                                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
                                         <div>
                                             <label style="display: block; font-size: 11px; font-weight: 700; color: #6B7A8C; text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.5px;">DỰ ÁN *</label>
-                                            <select id="create-view-project" class="form-control" style="width: 100%; height: 42px; font-size: 13.5px;" onchange="updateCreateTaskKeyPreview()">
-                                                <option value="PRJ-01" selected>PRJ-01 · Website TMĐT B2C (TF)</option>
-                                                <option value="PRJ-02">PRJ-02 · Quản lý Thư viện Số (LIB)</option>
+                                            <select id="create-view-project" class="form-control" style="width: 100%; height: 42px; font-size: 13.5px;" onchange="onCreateViewProjectChange()">
+                                                <option value="PRJ-01" selected>PRJ-01 · BGO – Board Games Online</option>
+                                                <option value="PRJ-02">PRJ-02 · Hệ thống Gợi ý Chơi cờ AI</option>
+                                                <option value="PRJ-03">PRJ-03 · Hệ thống Quản lý Sách</option>
                                             </select>
                                         </div>
                                         <div>
@@ -1473,11 +1430,11 @@
                                         <div>
                                             <label style="display: block; font-size: 11px; font-weight: 700; color: #6B7A8C; text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.5px;">NGƯỜI PHỤ TRÁCH</label>
                                             <select id="create-view-assignee" class="form-control" style="width: 100%; height: 42px; font-size: 13.5px;">
-                                                <option value="Thái Hoàng" selected>Thái Hoàng (Product Owner)</option>
-                                                <option value="Nguyễn Minh Anh">Nguyễn Minh Anh (Leader)</option>
-                                                <option value="Trần Thị Mai">Trần Thị Mai (Developer)</option>
-                                                <option value="Lê Văn Long">Lê Văn Long (Developer)</option>
-                                                <option value="Phạm Thu Thảo">Phạm Thu Thảo (Tester)</option>
+                                                <option value="Thái Hoàng Nguyễn" selected>Thái Hoàng Nguyễn (Nhóm trưởng)</option>
+                                                <option value="Trần Minh Huy">Trần Minh Huy (Thành viên)</option>
+                                                <option value="Lê Thu Hà">Lê Thu Hà (Thành viên)</option>
+                                                <option value="Lê Hoàng Nam">Lê Hoàng Nam (Thành viên)</option>
+                                                <option value="Phạm Thùy Dương">Phạm Thùy Dương (Thành viên)</option>
                                             </select>
                                         </div>
                                         <div>
@@ -1496,8 +1453,8 @@
                                         <div>
                                             <label style="display: block; font-size: 11px; font-weight: 700; color: #6B7A8C; text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.5px;">CHU KỲ SPRINT</label>
                                             <select id="create-view-sprint" class="form-control" style="width: 100%; height: 42px; font-size: 13.5px;">
-                                                <option value="SPR-02" selected>Sprint 08 (Đang hoạt động)</option>
-                                                <option value="SPR-03">Sprint 09 (Kế hoạch tới)</option>
+                                                <option value="SPR-02" selected>Sprint 2 (Đang chạy)</option>
+                                                <option value="SPR-03">Sprint 3 (Sắp tới)</option>
                                                 <option value="">Product Backlog (Chưa gán)</option>
                                             </select>
                                         </div>
@@ -1522,7 +1479,7 @@
 
                                     <!-- Submit / Cancel Buttons -->
                                     <div style="margin-top: 14px; padding-top: 18px; border-top: 1px solid var(--border-color); display: flex; align-items: center; gap: 14px;">
-                                        <button type="submit" class="btn btn-primary" style="background: #536DA8; color: #FFFFFF; font-weight: 600; padding: 11px 24px; border-radius: 6px; border: none; font-size: 14px; cursor: pointer;">
+                                        <button type="submit" class="btn btn-primary" style="font-weight: 600; padding: 11px 24px; border-radius: 6px; font-size: 14px; cursor: pointer;">
                                             Tạo công việc
                                         </button>
                                         <button type="button" class="btn btn-link" onclick="navigateTo('backlog')" style="color: #6B7A8C; font-weight: 500; text-decoration: none; font-size: 13.5px; background: none; border: none; cursor: pointer;">
@@ -1539,7 +1496,7 @@
                             <div class="card" style="padding: 22px 24px; text-align: center;">
                                 <div style="font-size: 11px; font-weight: 700; color: #6B7A8C; text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.5px;">MÃ CÔNG VIỆC DỰ KIẾN</div>
                                 <div id="create-task-preview-key" style="font-size: 28px; font-weight: 800; color: var(--color-royal); letter-spacing: -0.5px;">
-                                    TF-156
+                                    BGO-108
                                 </div>
                                 <div style="font-size: 12px; color: var(--text-muted); margin-top: 6px;">
                                     Mã định danh được sinh tự động theo quy chuẩn Agile của dự án Jiraiya.
@@ -1568,7 +1525,6 @@
                     <div class="page-header" style="margin-bottom: 16px;">
                         <div>
                             <div style="display: flex; align-items: center; gap: 8px;">
-                                <span class="badge badge-purple" style="font-size: 11px;">16 – HỘP THƯ QUY TRÌNH</span>
                                 <h1 style="display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 20px;">
                                     <span>📥</span> <span data-i18n="workflow_inbox_title">Hộp thư quy trình Camunda</span>
                                 </h1>
@@ -1577,7 +1533,7 @@
                         </div>
                         <div style="display: flex; gap: 8px; align-items: center;">
                             <button class="btn btn-secondary" onclick="renderWorkflowInbox()" style="display: inline-flex; align-items: center; gap: 6px;">
-                                <span>🔄</span> <span>Làm mới</span>
+                                <span>🔄</span> <span data-i18n="btn_refresh">Làm mới</span>
                             </button>
                         </div>
                     </div>
@@ -1586,24 +1542,24 @@
                     <div class="stats-row" style="margin-bottom: 20px;">
                         <div class="stat-box">
                             <div class="stat-box-title">
-                                <span>⏳ Chờ duyệt (Leader Review)</span>
+                                <span>⏳ <span data-i18n="wf_metric_leader_title">Chờ duyệt (Leader Review)</span></span>
                             </div>
                             <div class="stat-box-number" id="wf-metric-leader" style="color: #D97706;">0</div>
-                            <div class="stat-box-hint">Tác vụ cần nhóm trưởng thẩm định</div>
+                            <div class="stat-box-hint" data-i18n="wf_metric_leader_hint">Tác vụ cần nhóm trưởng thẩm định</div>
                         </div>
                         <div class="stat-box">
                             <div class="stat-box-title">
-                                <span>🛠️ Cần sửa (Member Rework)</span>
+                                <span>🛠️ <span data-i18n="wf_metric_member_title">Cần sửa (Member Rework)</span></span>
                             </div>
                             <div class="stat-box-number" id="wf-metric-member" style="color: #DC2626;">0</div>
-                            <div class="stat-box-hint">Tác vụ bị từ chối cần chỉnh sửa lại</div>
+                            <div class="stat-box-hint" data-i18n="wf_metric_member_hint">Tác vụ bị từ chối cần chỉnh sửa lại</div>
                         </div>
                         <div class="stat-box">
                             <div class="stat-box-title">
-                                <span>✅ Hoàn thành (Auto-Completed)</span>
+                                <span>✅ <span data-i18n="wf_metric_done_title">Hoàn thành (Auto-Completed)</span></span>
                             </div>
                             <div class="stat-box-number" id="wf-metric-done" style="color: #16A34A;">--</div>
-                            <div class="stat-box-hint">Đã nghiệm thu qua Service Task</div>
+                            <div class="stat-box-hint" data-i18n="wf_metric_done_hint">Đã nghiệm thu qua Service Task</div>
                         </div>
                     </div>
 
@@ -1620,8 +1576,8 @@
                         <div id="workflow-inbox-items-container">
                             <div class="empty-state-card">
                                 <div class="empty-state-icon">📥</div>
-                                <div class="empty-state-title">Hộp thư quy trình trống</div>
-                                <div class="empty-state-desc">Hiện tại bạn không có tác vụ nào cần xử lý trong các quy trình Camunda.</div>
+                                <div class="empty-state-title" data-i18n="wf_inbox_empty_title">Hộp thư quy trình trống</div>
+                                <div class="empty-state-desc" data-i18n="wf_inbox_empty_desc">Hiện tại bạn không có tác vụ nào cần xử lý trong các quy trình Camunda.</div>
                             </div>
                         </div>
                     </div>
@@ -1649,13 +1605,13 @@
                     <div class="card" style="padding: 20px; margin-bottom: 20px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
                             <div>
-                                <h3 style="font-size: 15px; font-weight: 700; color: var(--text-title); margin-bottom: 2px;">5 Giai đoạn chuẩn của công việc (Task Lifecycle)</h3>
-                                <p style="font-size: 12.5px; color: var(--text-muted);">Mỗi nhiệm vụ trong dự án đều trải qua 5 bước sau để đảm bảo chất lượng phần mềm.</p>
+                                <h3 style="font-size: 15px; font-weight: 700; color: var(--text-title); margin-bottom: 2px;" data-i18n="wf_lifecycle_title">5 Giai đoạn chuẩn của công việc (Task Lifecycle)</h3>
+                                <p style="font-size: 12.5px; color: var(--text-muted);" data-i18n="wf_lifecycle_sub">Mỗi nhiệm vụ trong dự án đều trải qua 5 bước sau để đảm bảo chất lượng phần mềm.</p>
                             </div>
                             <div style="display: flex; align-items: center; gap: 8px;">
-                                <span class="badge" style="background: rgba(37, 59, 115, 0.08); color: var(--color-royal); font-weight: 600; padding: 4px 10px;">Chuẩn Scrum & Agile</span>
+                                <span class="badge" style="background: rgba(37, 59, 115, 0.08); color: var(--color-royal); font-weight: 600; padding: 4px 10px;" data-i18n="wf_lifecycle_badge">Chuẩn Scrum & Agile</span>
                                 <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-lifecycle" onclick="toggleTaskLifecycle()" style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-size: 12px; cursor: pointer;">
-                                    <span id="lifecycle-toggle-icon">▴</span> <span id="lifecycle-toggle-text">Thu gọn sơ đồ</span>
+                                    <span id="lifecycle-toggle-icon">▴</span> <span id="lifecycle-toggle-text" data-i18n="wf_collapse_diagram">Thu gọn sơ đồ</span>
                                 </button>
                             </div>
                         </div>
@@ -1665,50 +1621,50 @@
                             <div class="workflow-step-card">
                                 <div class="workflow-step-header">
                                     <div class="workflow-step-number">1</div>
-                                    <div class="workflow-step-title">Cần làm (To Do)</div>
+                                    <div class="workflow-step-title" data-i18n="wf_stage1_title">Cần làm (To Do)</div>
                                 </div>
-                                <span class="workflow-step-role" style="background: #E2E8F0; color: #475569;">Gán việc</span>
-                                <p class="workflow-step-desc">Công việc được tạo từ Backlog và đưa vào Sprint. Chờ thành viên nhận việc.</p>
+                                <span class="workflow-step-role" style="background: #E2E8F0; color: #475569;" data-i18n="wf_stage1_role">Gán việc</span>
+                                <p class="workflow-step-desc" data-i18n="wf_stage1_desc">Công việc được tạo từ Backlog và đưa vào Sprint. Chờ thành viên nhận việc.</p>
                             </div>
 
                             <!-- Stage 2 -->
                             <div class="workflow-step-card">
                                 <div class="workflow-step-header">
                                     <div class="workflow-step-number" style="background: #0284C7;">2</div>
-                                    <div class="workflow-step-title">Đang thực hiện</div>
+                                    <div class="workflow-step-title" data-i18n="wf_stage2_title">Đang thực hiện</div>
                                 </div>
-                                <span class="workflow-step-role" style="background: #E0F2FE; color: #0369A1;">Thành viên thực hiện</span>
-                                <p class="workflow-step-desc">Lập trình viên tạo nhánh Git (feature/...) và viết mã nguồn theo yêu cầu.</p>
+                                <span class="workflow-step-role" style="background: #E0F2FE; color: #0369A1;" data-i18n="wf_stage2_role">Thành viên thực hiện</span>
+                                <p class="workflow-step-desc" data-i18n="wf_stage2_desc">Lập trình viên tạo nhánh Git (feature/...) và viết mã nguồn theo yêu cầu.</p>
                             </div>
 
                             <!-- Stage 3 -->
                             <div class="workflow-step-card">
                                 <div class="workflow-step-header">
                                     <div class="workflow-step-number" style="background: #D97706;">3</div>
-                                    <div class="workflow-step-title">Chờ duyệt</div>
+                                    <div class="workflow-step-title" data-i18n="wf_stage3_title">Chờ duyệt</div>
                                 </div>
-                                <span class="workflow-step-role" style="background: #FEF3C7; color: #B45309;">Nhóm trưởng / Reviewer</span>
-                                <p class="workflow-step-desc">Đánh giá Pull Request, kiểm tra chất lượng code và tiêu chí nghiệm thu.</p>
+                                <span class="workflow-step-role" style="background: #FEF3C7; color: #B45309;" data-i18n="wf_stage3_role">Nhóm trưởng / Reviewer</span>
+                                <p class="workflow-step-desc" data-i18n="wf_stage3_desc">Đánh giá Pull Request, kiểm tra chất lượng code và tiêu chí nghiệm thu.</p>
                             </div>
 
                             <!-- Stage 4 -->
                             <div class="workflow-step-card">
                                 <div class="workflow-step-header">
                                     <div class="workflow-step-number" style="background: #7C3AED;">4</div>
-                                    <div class="workflow-step-title">Kiểm thử</div>
+                                    <div class="workflow-step-title" data-i18n="wf_stage4_title">Kiểm thử</div>
                                 </div>
-                                <span class="workflow-step-role" style="background: #EDE9FE; color: #6D28D9;">Tester / QA</span>
-                                <p class="workflow-step-desc">Chạy kịch bản kiểm thử tính năng trên môi trường Staging/Test.</p>
+                                <span class="workflow-step-role" style="background: #EDE9FE; color: #6D28D9;" data-i18n="wf_stage4_role">Tester / QA</span>
+                                <p class="workflow-step-desc" data-i18n="wf_stage4_desc">Chạy kịch bản kiểm thử tính năng trên môi trường Staging/Test.</p>
                             </div>
 
                             <!-- Stage 5 -->
                             <div class="workflow-step-card">
                                 <div class="workflow-step-header">
                                     <div class="workflow-step-number" style="background: #16A34A;">5</div>
-                                    <div class="workflow-step-title">Hoàn thành</div>
+                                    <div class="workflow-step-title" data-i18n="wf_stage5_title">Hoàn thành</div>
                                 </div>
-                                <span class="workflow-step-role" style="background: #DCFCE7; color: #15803D;">Done & Merge</span>
-                                <p class="workflow-step-desc">Code được hợp nhất vào nhánh chính (main), công việc tự động đóng lại.</p>
+                                <span class="workflow-step-role" style="background: #DCFCE7; color: #15803D;" data-i18n="wf_stage5_role">Done & Merge</span>
+                                <p class="workflow-step-desc" data-i18n="wf_stage5_desc">Code được hợp nhất vào nhánh chính (main), công việc tự động đóng lại.</p>
                             </div>
                         </div>
                     </div>
@@ -1717,10 +1673,10 @@
                     <div class="card" style="padding: 20px; margin-bottom: 20px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
                             <div>
-                                <h3 style="font-size: 15px; font-weight: 700; color: var(--text-title); margin-bottom: 2px;">Công việc cần thẩm định hoặc kiểm thử ngay</h3>
-                                <p style="font-size: 12.5px; color: var(--text-muted);">Các công việc đang dừng ở bước [Chờ duyệt] hoặc [Kiểm thử] chờ bạn xử lý.</p>
+                                <h3 style="font-size: 15px; font-weight: 700; color: var(--text-title); margin-bottom: 2px;" data-i18n="wf_active_tasks_title">Công việc cần thẩm định hoặc kiểm thử ngay</h3>
+                                <p style="font-size: 12.5px; color: var(--text-muted);" data-i18n="wf_active_tasks_sub">Các công việc đang dừng ở bước [Chờ duyệt] hoặc [Kiểm thử] chờ bạn xử lý.</p>
                             </div>
-                            <button class="btn btn-secondary btn-sm" onclick="window.navigateTo('sprint_board')">Mở Bảng Sprint ➔</button>
+                            <button class="btn btn-secondary btn-sm" onclick="window.navigateTo('sprint_board')" data-i18n="btn_open_sprint_board">Mở Bảng Sprint ➔</button>
                         </div>
                         <div id="workflow-active-tasks-container">
                             <!-- Populated dynamically via app.js -->
@@ -1733,12 +1689,12 @@
                             <div style="display: flex; align-items: center; gap: 10px;">
                                 <span style="font-size: 18px;">⚙️</span>
                                 <div>
-                                    <h4 style="font-size: 13.5px; font-weight: 700; color: var(--text-title); margin: 0;">Thông số kỹ thuật & Mô hình Camunda BPMN</h4>
-                                    <p style="font-size: 12px; color: var(--text-muted); margin: 0;">Dành cho Giảng viên / Quản trị viên kiểm tra tích hợp Camunda Engine 7.22</p>
+                                    <h4 style="font-size: 13.5px; font-weight: 700; color: var(--text-title); margin: 0;" data-i18n="wf_tech_title">Thông số kỹ thuật & Mô hình Camunda BPMN</h4>
+                                    <p style="font-size: 12px; color: var(--text-muted); margin: 0;" data-i18n="wf_tech_sub">Dành cho Giảng viên / Quản trị viên kiểm tra tích hợp Camunda Engine 7.22</p>
                                 </div>
                             </div>
                             <button id="wf-accordion-btn" class="accordion-toggle-btn" type="button">
-                                <span id="wf-accordion-icon">▶</span> <span id="wf-accordion-text">Xem chi tiết kỹ thuật</span>
+                                <span id="wf-accordion-icon">▶</span> <span id="wf-accordion-text" data-i18n="wf_tech_toggle">Xem chi tiết kỹ thuật</span>
                             </button>
                         </div>
 
@@ -1820,16 +1776,16 @@
                     <div class="page-header" style="margin-bottom: 16px;">
                         <div>
                             <h1 style="display: flex; align-items: center; gap: 8px;">
-                                <span>🐙</span> <span data-i18n="nav_repositories">07 – Kho mã nguồn (Source Code)</span>
+                                <span>🐙</span> <span data-i18n="repos_heading">Kho mã nguồn (Git Repositories)</span>
                             </h1>
-                            <p style="color: var(--text-muted); font-size: 13px;">Quản lý kho Git, nhánh tính năng theo Issue (ví dụ: feature/TF-101), Commits và Pull Requests.</p>
+                            <p style="color: var(--text-muted); font-size: 13px;" data-i18n="repos_subtitle">Quản lý kho Git, nhánh tính năng theo Issue (ví dụ: feature/BGO-101), Commits và Pull Requests.</p>
                         </div>
-                        <button class="btn btn-primary" onclick="openCreateRepoModal()">+ Liên kết Repo mới</button>
+                        <button class="btn btn-primary" onclick="openCreateRepoModal()" data-i18n="repos_btn_link">+ Liên kết Repo mới</button>
                     </div>
 
                     <!-- Transparent Git integration disclaimer -->
                     <div style="padding: 10px 14px; background: rgba(37,99,235,0.06); border-radius: 8px; font-size: 12px; color: var(--color-royal); margin-bottom: 16px; border: 1px solid rgba(37,99,235,0.2);">
-                        📌 <strong>Lưu ý tích hợp:</strong> Chiến lược Remote Git Provider (GitHub, GitLab, Bitbucket) chưa được quyết định. Các thông số kho mã nguồn hiện được quản lý nội bộ theo phạm vi dự án Jiraiya.
+                        📌 <span data-i18n="repos_integration_note">Lưu ý tích hợp: Các thông số kho mã nguồn, nhánh tính năng và Pull Requests được quản lý đồng bộ theo phạm vi từng dự án Jiraiya.</span>
                     </div>
 
                     <div id="repositories-grid-container" class="courses-grid">
@@ -1843,32 +1799,32 @@
                     <div class="page-header" style="margin-bottom: 16px;">
                         <div>
                             <h1 style="display: flex; align-items: center; gap: 8px;">
-                                <span>📊</span> <span data-i18n="nav_reports">08 – Báo cáo & Hiệu suất</span>
+                                <span>📊</span> <span data-i18n="reports_heading">Báo cáo & Hiệu suất</span>
                             </h1>
-                            <p style="color: var(--text-muted); font-size: 13px;">Báo cáo vận tốc bàn giao (Velocity), tiến độ hoàn thành và trạng thái phân bổ công việc.</p>
+                            <p style="color: var(--text-muted); font-size: 13px;" data-i18n="reports_subtitle">Báo cáo vận tốc bàn giao (Velocity), tiến độ hoàn thành và trạng thái phân bổ công việc.</p>
                         </div>
                         <div style="display: flex; gap: 8px;">
-                            <button class="btn btn-secondary" onclick="exportReport('PDF')">📥 Xuất PDF</button>
-                            <button class="btn btn-primary" onclick="exportReport('EXCEL')">📊 Xuất Excel</button>
+                            <button class="btn btn-secondary" onclick="exportReport('PDF')" data-i18n="reports_btn_pdf">📥 Xuất PDF</button>
+                            <button class="btn btn-primary" onclick="exportReport('EXCEL')" data-i18n="reports_btn_excel">📊 Xuất Excel</button>
                         </div>
                     </div>
 
                     <!-- 3 Summary Metrics -->
                     <div class="stats-row" style="margin-bottom: 20px;">
                         <div class="stat-box">
-                            <div class="stat-box-title">Vận tốc trung bình</div>
+                            <div class="stat-box-title" data-i18n="reports_avg_velocity">Vận tốc trung bình</div>
                             <div class="stat-box-number" id="report-avg-velocity" style="color: #1E293B;">24 <small style="font-size: 14px;">SP/Sprint</small></div>
-                            <div class="stat-box-hint" style="color: #64748B;">Dựa trên các Sprint đã hoàn thành</div>
+                            <div class="stat-box-hint" style="color: #64748B;" data-i18n="reports_avg_velocity_hint">Dựa trên các Sprint đã hoàn thành</div>
                         </div>
                         <div class="stat-box">
-                            <div class="stat-box-title"><span>🎯</span> Tỷ lệ hoàn thành cam kết</div>
+                            <div class="stat-box-title"><span>🎯</span> <span data-i18n="reports_commit_rate">Tỷ lệ hoàn thành cam kết</span></div>
                             <div class="stat-box-number" id="report-completion-rate" style="color: #1E293B;">85%</div>
-                            <div class="stat-box-hint" style="color: #64748B;">Số SP hoàn thành / SP cam kết</div>
+                            <div class="stat-box-hint" style="color: #64748B;" data-i18n="reports_commit_rate_hint">Số SP hoàn thành / SP cam kết</div>
                         </div>
                         <div class="stat-box">
-                            <div class="stat-box-title"><span>✅</span> Tổng Issue đã giải quyết</div>
+                            <div class="stat-box-title"><span>✅</span> <span data-i18n="reports_resolved_title">Tổng Issue đã giải quyết</span></div>
                             <div class="stat-box-number" id="report-resolved-issues" style="color: #1E293B;">12</div>
-                            <div class="stat-box-hint" style="color: #64748B;">Trạng thái DONE với resolution DONE</div>
+                            <div class="stat-box-hint" style="color: #64748B;" data-i18n="reports_resolved_hint">Trạng thái DONE với resolution DONE</div>
                         </div>
                     </div>
 
@@ -1877,8 +1833,8 @@
                         <!-- Velocity Chart Card -->
                         <div class="card" style="padding: 20px;">
                             <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between;">
-                                <span>Biểu đồ vận tốc Sprint (Velocity Chart)</span>
-                                <span style="font-size: 11px; font-weight: 500; color: var(--text-muted);">Story Points theo Sprint</span>
+                                <span data-i18n="reports_velocity_chart_title">Biểu đồ vận tốc Sprint (Velocity Chart)</span>
+                                <span style="font-size: 11px; font-weight: 500; color: var(--text-muted);" data-i18n="reports_velocity_chart_sub">Story Points theo Sprint</span>
                             </h3>
                             <div id="report-velocity-bars-container" style="display: flex; flex-direction: column; gap: 12px; margin-top: 10px;">
                                 <!-- Rendered dynamically -->
@@ -1887,9 +1843,9 @@
 
                         <!-- Burndown Progress Card -->
                         <div class="card" style="padding: 20px;">
-                            <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 6px;">Tiến độ Sprint đang chạy (Burndown Status)</h3>
+                            <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 6px;" data-i18n="reports_burndown_title">Tiến độ Sprint đang chạy (Burndown Status)</h3>
                             <div style="padding: 8px 12px; background: rgba(37,99,235,0.06); border-radius: 6px; font-size: 11.5px; color: var(--color-royal); margin-bottom: 14px; border: 1px solid rgba(37,99,235,0.2);">
-                                ℹ️ <em>Minh bạch dữ liệu: Biểu diễn khối lượng SP hiện thời của Sprint. Dữ liệu Snapshot lịch sử theo ngày sẽ được kích hoạt khi cấu hình Job lưu trữ định kỳ.</em>
+                                ℹ️ <em data-i18n="reports_burndown_note">Minh bạch dữ liệu: Biểu diễn khối lượng SP hiện thời của Sprint. Dữ liệu Snapshot lịch sử theo ngày sẽ được kích hoạt khi cấu hình Job lưu trữ định kỳ.</em>
                             </div>
                             <div id="report-burndown-container">
                                 <!-- Rendered dynamically -->
@@ -1899,7 +1855,7 @@
 
                     <!-- Issue Status Breakdown Card -->
                     <div class="card" style="padding: 20px;">
-                        <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 14px;">Phân bổ công việc theo 5 trạng thái (Agile Lifecycle)</h3>
+                        <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 14px;" data-i18n="reports_breakdown_title">Phân bổ công việc theo 5 trạng thái (Agile Lifecycle)</h3>
                         <div id="report-status-breakdown-container" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px;">
                             <!-- Rendered dynamically -->
                         </div>
@@ -1914,7 +1870,7 @@
                             <h1 style="display: flex; align-items: center; gap: 8px;">
                                 <span data-i18n="nav_settings">Cài đặt</span>
                             </h1>
-                            <p style="color: var(--text-muted); font-size: 13px;">Quản lý hồ sơ cá nhân, tài khoản bảo mật và tùy biến giao diện toàn hệ thống.</p>
+                            <p style="color: var(--text-muted); font-size: 13px;" data-i18n="settings_subtitle">Quản lý hồ sơ cá nhân, tài khoản bảo mật và tùy biến giao diện toàn hệ thống.</p>
                         </div>
                     </div>
 
@@ -1922,11 +1878,11 @@
                     <div class="card" style="padding: 24px; margin-bottom: 22px; max-width: 900px;">
                         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
                             <div>
-                                <h3 style="font-size: 16px; font-weight: 700; color: var(--text-title); margin-bottom: 4px;">👤 Thông tin cá nhân & Hồ sơ người dùng</h3>
-                                <p style="font-size: 12.5px; color: var(--text-muted); margin: 0;">Thông tin này được hiển thị trên thẻ công việc, nhật ký phân quyền và báo cáo tiến độ.</p>
+                                <h3 style="font-size: 16px; font-weight: 700; color: var(--text-title); margin-bottom: 4px;" data-i18n="settings_profile_title">👤 Thông tin cá nhân & Hồ sơ người dùng</h3>
+                                <p style="font-size: 12.5px; color: var(--text-muted); margin: 0;" data-i18n="settings_profile_desc">Thông tin này được hiển thị trên thẻ công việc, nhật ký phân quyền và báo cáo tiến độ.</p>
                             </div>
                             <div style="text-align: right;">
-                                <span style="font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 3px;">Vai trò tại dự án đang chọn:</span>
+                                <span style="font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 3px;" data-i18n="settings_project_role_label">Vai trò tại dự án đang chọn:</span>
                                 <span class="project-role-pill role-owner" id="settings-user-role-badge">👑 CHỦ DỰ ÁN</span>
                             </div>
                         </div>
@@ -1935,7 +1891,7 @@
                             <!-- Avatar Column -->
                             <div style="text-align: center;">
                                 <div class="user-avatar-circle" id="settings-avatar-preview" style="width: 80px; height: 80px; font-size: 28px; font-weight: 700; margin: 0 auto 10px; background: var(--color-royal); color: #fff; box-shadow: 0 4px 12px rgba(37,59,115,0.2);">TH</div>
-                                <span style="font-size: 11.5px; color: var(--text-muted); display: block; margin-bottom: 8px;">Ảnh đại diện</span>
+                                <span style="font-size: 11.5px; color: var(--text-muted); display: block; margin-bottom: 8px;" data-i18n="settings_avatar_label">Ảnh đại diện</span>
                             </div>
 
                             <!-- Profile Form -->
@@ -1943,41 +1899,41 @@
                                 <form id="settings-profile-form" onsubmit="event.preventDefault(); saveSettingsProfile();">
                                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
                                         <div>
-                                            <label style="font-size: 12px; font-weight: 600; color: var(--text-title); display: block; margin-bottom: 6px;">Họ và tên <span style="color: #DC2626;">*</span></label>
+                                            <label style="font-size: 12px; font-weight: 600; color: var(--text-title); display: block; margin-bottom: 6px;"><span data-i18n="settings_label_name">Họ và tên</span> <span style="color: #DC2626;">*</span></label>
                                             <input type="text" id="settings-input-name" class="form-input" style="width: 100%; padding: 8px 12px; font-size: 13px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-page); color: var(--text-title);" required>
                                         </div>
                                         <div>
-                                            <label style="font-size: 12px; font-weight: 600; color: var(--text-title); display: block; margin-bottom: 6px;">Email liên hệ <span style="color: #DC2626;">*</span></label>
+                                            <label style="font-size: 12px; font-weight: 600; color: var(--text-title); display: block; margin-bottom: 6px;"><span data-i18n="settings_label_email">Email liên hệ</span> <span style="color: #DC2626;">*</span></label>
                                             <input type="email" id="settings-input-email" class="form-input" style="width: 100%; padding: 8px 12px; font-size: 13px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-page); color: var(--text-title);" required>
                                         </div>
                                     </div>
 
                                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
                                         <div>
-                                            <label style="font-size: 12px; font-weight: 600; color: var(--text-title); display: block; margin-bottom: 6px;">Vị trí chuyên môn / Nghề nghiệp (Job Title)</label>
+                                            <label style="font-size: 12px; font-weight: 600; color: var(--text-title); display: block; margin-bottom: 6px;" data-i18n="settings_label_job">Vị trí chuyên môn / Nghề nghiệp (Job Title)</label>
                                             <select id="settings-input-role" class="form-select" style="width: 100%; padding: 8px 12px; font-size: 13px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-page); color: var(--text-title);">
-                                                <option value="Lập trình viên Frontend">🎨 Lập trình viên Frontend (Frontend Developer)</option>
-                                                <option value="Lập trình viên Backend">⚙️ Lập trình viên Backend (Backend Developer)</option>
-                                                <option value="Lập trình viên Fullstack">💻 Lập trình viên Fullstack</option>
-                                                <option value="Kỹ sư kiểm thử (Tester / QA)">🐞 Kỹ sư kiểm thử (Tester / QA)</option>
-                                                <option value="Kỹ sư DevOps / Hạ tầng">🚀 Kỹ sư DevOps / Hạ tầng</option>
-                                                <option value="Thiết kế giao diện (UI/UX)">✨ Thiết kế giao diện (UI/UX Designer)</option>
-                                                <option value="Phân tích nghiệp vụ (BA)">📋 Phân tích nghiệp vụ (Business Analyst)</option>
+                                                <option value="Lập trình viên Frontend">🎨 Frontend Developer</option>
+                                                <option value="Lập trình viên Backend">⚙️ Backend Developer</option>
+                                                <option value="Lập trình viên Fullstack">💻 Fullstack Developer</option>
+                                                <option value="Kỹ sư kiểm thử (Tester / QA)">🐞 QA / Tester</option>
+                                                <option value="Kỹ sư DevOps / Hạ tầng">🚀 DevOps Engineer</option>
+                                                <option value="Thiết kế giao diện (UI/UX)">✨ UI/UX Designer</option>
+                                                <option value="Phân tích nghiệp vụ (BA)">📋 Business Analyst (BA)</option>
                                             </select>
                                         </div>
                                         <div>
-                                            <label style="font-size: 12px; font-weight: 600; color: var(--text-title); display: block; margin-bottom: 6px;">Số điện thoại / Telegram</label>
+                                            <label style="font-size: 12px; font-weight: 600; color: var(--text-title); display: block; margin-bottom: 6px;" data-i18n="settings_label_phone">Số điện thoại / Telegram</label>
                                             <input type="text" id="settings-input-phone" class="form-input" placeholder="0987.654.321 / @thaihoang" style="width: 100%; padding: 8px 12px; font-size: 13px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-page); color: var(--text-title);">
                                         </div>
                                     </div>
 
                                     <div style="margin-bottom: 18px;">
-                                        <label style="font-size: 12px; font-weight: 600; color: var(--text-title); display: block; margin-bottom: 6px;">Giới thiệu ngắn (Bio)</label>
-                                        <textarea id="settings-input-bio" rows="2" placeholder="Ghi chú về trách nhiệm chính hoặc kỹ năng của bạn..." style="width: 100%; padding: 8px 12px; font-size: 13px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-page); color: var(--text-title);"></textarea>
+                                        <label style="font-size: 12px; font-weight: 600; color: var(--text-title); display: block; margin-bottom: 6px;" data-i18n="settings_label_bio">Giới thiệu ngắn (Bio)</label>
+                                        <textarea id="settings-input-bio" rows="2" data-i18n-placeholder="settings_bio_placeholder" placeholder="Ghi chú về trách nhiệm chính hoặc kỹ năng của bạn..." style="width: 100%; padding: 8px 12px; font-size: 13px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-page); color: var(--text-title);"></textarea>
                                     </div>
 
                                     <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                                        <button type="submit" class="btn btn-primary" style="padding: 8px 20px; font-size: 13px; font-weight: 600;">
+                                        <button type="submit" class="btn btn-primary" style="padding: 8px 20px; font-size: 13px; font-weight: 600;" data-i18n="settings_btn_save_profile">
                                             💾 Lưu thông tin cá nhân
                                         </button>
                                     </div>
@@ -1986,8 +1942,8 @@
                                     <div style="margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--border-color);">
                                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                                             <div>
-                                                <h4 style="font-size: 13px; font-weight: 700; color: var(--text-title); margin: 0 0 2px 0;">📂 Vai trò & Quyền hạn của bạn theo từng Dự án</h4>
-                                                <p style="font-size: 11.5px; color: var(--text-muted); margin: 0;">Quyền hạn trong hệ thống tự động thay đổi theo dự án bạn chọn làm việc (Chủ dự án hoặc Thành viên).</p>
+                                                <h4 style="font-size: 13px; font-weight: 700; color: var(--text-title); margin: 0 0 2px 0;" data-i18n="settings_roles_list_title">📂 Vai trò & Quyền hạn của bạn theo từng Dự án</h4>
+                                                <p style="font-size: 11.5px; color: var(--text-muted); margin: 0;" data-i18n="settings_roles_list_desc">Quyền hạn trong hệ thống tự động thay đổi theo dự án bạn chọn làm việc (Chủ dự án hoặc Thành viên).</p>
                                             </div>
                                         </div>
                                         <div id="settings-project-roles-list" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px;">
@@ -1998,51 +1954,42 @@
                         </div>
                     </div>
 
-                    <!-- 2. SECURITY & PASSWORD CARD -->
+                    <!-- 2. GOOGLE ACCOUNT SECURITY CARD -->
                     <div class="card" style="padding: 22px 24px; margin-bottom: 22px; max-width: 900px;">
-                        <h3 style="font-size: 15px; font-weight: 700; color: var(--text-title); margin-bottom: 4px;">🔒 Bảo mật & Đổi mật khẩu</h3>
-                        <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 16px;">Đổi mật khẩu định kỳ để nâng cao tính an toàn cho tài khoản làm việc.</p>
-
-                        <form id="settings-password-form" onsubmit="event.preventDefault(); handleUpdatePassword();" style="display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 14px; align-items: end;">
-                            <div>
-                                <label style="font-size: 11.5px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 4px;">Mật khẩu hiện tại</label>
-                                <input type="password" id="settings-pwd-current" placeholder="••••••••" style="width: 100%; padding: 7px 10px; font-size: 13px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-page); color: var(--text-title);">
-                            </div>
-                            <div>
-                                <label style="font-size: 11.5px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 4px;">Mật khẩu mới</label>
-                                <input type="password" id="settings-pwd-new" placeholder="Tối thiểu 6 ký tự" style="width: 100%; padding: 7px 10px; font-size: 13px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-page); color: var(--text-title);">
-                            </div>
-                            <div style="display: flex; gap: 8px; align-items: flex-end;">
-                                <div style="flex: 1;">
-                                    <label style="font-size: 11.5px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 4px;">Xác nhận</label>
-                                    <input type="password" id="settings-pwd-confirm" placeholder="Nhập lại" style="width: 100%; padding: 7px 10px; font-size: 13px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-page); color: var(--text-title);">
-                                </div>
-                                <button type="submit" class="btn btn-secondary" style="padding: 7px 14px; font-size: 12.5px; white-space: nowrap; height: 35px;">Đổi MK</button>
-                            </div>
-                        </form>
+                        <h3 style="font-size: 15px; font-weight: 700; color: var(--text-title); margin-bottom: 4px;" data-i18n="settings_google_title">🔒 Xác thực tài khoản Google OAuth 2.0</h3>
+                        <p style="font-size: 12.5px; color: var(--text-muted); margin: 0;" data-i18n="settings_google_desc">Phiên đăng nhập của bạn được bảo mật trực tiếp qua Google Account — không sử dụng mật khẩu cục bộ.</p>
                     </div>
 
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; max-width: 900px;">
                         <!-- Theme Palette Selector (All 8 Themes) -->
                         <div class="card" style="padding: 22px;">
-                            <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 6px;">Giao diện & 8 Bộ Theme màu sắc</h3>
-                            <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 16px;">Chọn màu sắc chủ đạo yêu thích, hệ thống tự động lưu vào bộ nhớ trình duyệt.</p>
-                            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;" id="settings-theme-selector-grid">
-                                <button class="btn btn-sm" onclick="setTheme('blue')" style="background: #2563EB; color: #fff; font-weight: 600; padding: 8px;">Blue</button>
-                                <button class="btn btn-sm" onclick="setTheme('botanical')" style="background: #047857; color: #fff; font-weight: 600; padding: 8px;">Botanical</button>
-                                <button class="btn btn-sm" onclick="setTheme('pink')" style="background: #EC4899; color: #fff; font-weight: 600; padding: 8px;">Pink</button>
-                                <button class="btn btn-sm" onclick="setTheme('cherry')" style="background: #BE123C; color: #fff; font-weight: 600; padding: 8px;">Cherry</button>
-                                <button class="btn btn-sm" onclick="setTheme('lavender')" style="background: #7C3AED; color: #fff; font-weight: 600; padding: 8px;">Lavender</button>
-                                <button class="btn btn-sm" onclick="setTheme('green')" style="background: #16A34A; color: #fff; font-weight: 600; padding: 8px;">Green</button>
-                                <button class="btn btn-sm" onclick="setTheme('polo')" style="background: #0369A1; color: #fff; font-weight: 600; padding: 8px;">Polo</button>
-                                <button class="btn btn-sm" onclick="setTheme('matcha')" style="background: #65A30D; color: #fff; font-weight: 600; padding: 8px;">Matcha</button>
+                            <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 6px;" data-i18n="settings_themes_title">Giao diện & 8 Bộ Theme màu sắc</h3>
+                            <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 16px;" data-i18n="settings_themes_desc">Chọn màu sắc chủ đạo yêu thích, hệ thống tự động lưu vào bộ nhớ trình duyệt.</p>
+                            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;" id="settings-theme-selector-grid">
+                                <button class="btn btn-sm theme-option-btn" data-theme="blue" onclick="setTheme('blue')"><span class="theme-color-preview" style="background: #253B73;"></span><span data-i18n="theme_blue_label">Xanh dương (Gốc)</span></button>
+                                <button class="btn btn-sm theme-option-btn" data-theme="botanical" onclick="setTheme('botanical')"><span class="theme-color-preview" style="background: #2D6A4F;"></span><span data-i18n="theme_botanical_label">Xanh rêu · Lá rơi</span></button>
+                                <button class="btn btn-sm theme-option-btn" data-theme="pink" onclick="setTheme('pink')"><span class="theme-color-preview" style="background: #EC4899;"></span><span data-i18n="theme_pink_label">Hồng · Hoa anh đào</span></button>
+                                <button class="btn btn-sm theme-option-btn" data-theme="cherry" onclick="setTheme('cherry')"><span class="theme-color-preview" style="background: #991B1B;"></span><span data-i18n="theme_cherry_label">Đỏ rượu · Cherry</span></button>
+                                <button class="btn btn-sm theme-option-btn" data-theme="lavender" onclick="setTheme('lavender')"><span class="theme-color-preview" style="background: #8B5CF6;"></span><span data-i18n="theme_lavender_label">Tím · Aurora</span></button>
+                                <button class="btn btn-sm theme-option-btn" data-theme="green" onclick="setTheme('green')"><span class="theme-color-preview" style="background: #16A34A;"></span><span data-i18n="theme_green_label">Xanh ngọc · Gió lá</span></button>
+                                <button class="btn btn-sm theme-option-btn" data-theme="polo" onclick="setTheme('polo')"><span class="theme-color-preview" style="background: #641E2A;"></span><span data-i18n="theme_polo_label">Đỏ đô · Gold</span></button>
+                                <button class="btn btn-sm theme-option-btn" data-theme="matcha" onclick="setTheme('matcha')"><span class="theme-color-preview" style="background: #7A9255;"></span><span data-i18n="theme_matcha_label">Trà xanh · Matcha</span></button>
+                            </div>
+                            <div class="ambient-toggle-row" style="margin-top: 14px; padding-top: 12px;">
+                                <div>
+                                    <div style="font-size: 13px; font-weight: 600; color: var(--text-title);" data-i18n="ambient_toggle_label">🌸 Hiệu ứng hoa / lá rơi</div>
+                                    <div style="font-size: 11.5px; color: var(--text-muted);" data-i18n="ambient_toggle_desc">Tắt nếu muốn màn hình tĩnh hoàn toàn (Blue gốc luôn tĩnh).</div>
+                                </div>
+                                <button type="button" id="settings-ambient-toggle-btn" class="ambient-toggle-btn" data-active="true" onclick="toggleAmbientEffects(event)">
+                                    <span class="ambient-toggle-state" data-i18n="ambient_state_on">Đang bật</span>
+                                </button>
                             </div>
                         </div>
 
                         <!-- Language Switcher -->
                         <div class="card" style="padding: 22px;">
-                            <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 6px;">Ngôn ngữ hiển thị (Display Language)</h3>
-                            <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 16px;">Chuyển đổi ngôn ngữ hiển thị của toàn bộ hệ thống.</p>
+                            <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 6px;" data-i18n="settings_lang_title">Ngôn ngữ hiển thị</h3>
+                            <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 16px;" data-i18n="settings_lang_desc">Chuyển đổi ngôn ngữ hiển thị của toàn bộ hệ thống.</p>
                             <div style="display: flex; gap: 12px;">
                                 <button class="btn btn-secondary" onclick="setLanguage('vi')" id="btn-lang-vi" style="flex: 1; padding: 10px; font-weight: 600;">🇻🇳 Tiếng Việt</button>
                                 <button class="btn btn-secondary" onclick="setLanguage('en')" id="btn-lang-en" style="flex: 1; padding: 10px; font-weight: 600;">🇬🇧 English</button>
@@ -2057,53 +2004,52 @@
                     <div class="page-header" style="margin-bottom: 16px;">
                         <div>
                             <div style="display: flex; align-items: center; gap: 8px;">
-                                <span class="badge badge-purple" style="font-size: 11px;">13 – THÀNH VIÊN VÀ VAI TRÒ</span>
                                 <h1 style="display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 20px;">
-                                    <span>👥</span> <span>Thành viên và phân quyền vai trò</span>
+                                    <span>👥</span> <span data-i18n="members_page_title">Thành viên và phân quyền vai trò</span>
                                 </h1>
                             </div>
-                            <p style="color: var(--text-muted); font-size: 13px; margin-top: 4px;">Quản lý nhân sự trong Workspace, phân định vai trò Agile (Scrum Master, Product Owner, Developer, QA Tester).</p>
+                            <p style="color: var(--text-muted); font-size: 13px; margin-top: 4px;" data-i18n="members_page_sub">Quản lý nhân sự trong Workspace, phân định vai trò Agile (Scrum Master, Product Owner, Developer, QA Tester).</p>
                         </div>
                         <div style="display: flex; gap: 8px;">
-                            <button class="btn btn-secondary" onclick="exportMembersList()">📥 Xuất danh sách</button>
-                            <button class="btn btn-primary" onclick="openAddMemberModal()">+ Thêm thành viên</button>
+                            <button class="btn btn-secondary" onclick="exportMembersList()" data-i18n="members_btn_export">📥 Xuất danh sách</button>
+                            <button class="btn btn-primary" onclick="openAddMemberModal()" data-i18n="members_btn_add">+ Thêm thành viên</button>
                         </div>
                     </div>
 
                     <!-- 4 Members Stats Cards -->
                     <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px;">
                         <div class="card" style="padding: 14px; border-left: 4px solid var(--color-royal);">
-                            <div style="font-size: 12px; color: var(--text-muted);">TỔNG THÀNH VIÊN</div>
+                            <div style="font-size: 12px; color: var(--text-muted);" data-i18n="members_stat_total">TỔNG THÀNH VIÊN</div>
                             <div style="font-size: 22px; font-weight: 700; color: var(--text-heading); margin-top: 4px;" id="members-stat-total">5</div>
-                            <div style="font-size: 11px; color: #10b981; margin-top: 2px;">● Đang hoạt động</div>
+                            <div style="font-size: 11px; color: #10b981; margin-top: 2px;">● <span data-i18n="member_status_active">Đang hoạt động</span></div>
                         </div>
                         <div class="card" style="padding: 14px; border-left: 4px solid #8b5cf6;">
                             <div style="font-size: 12px; color: var(--text-muted);">SCRUM MASTER / LEAD</div>
                             <div style="font-size: 22px; font-weight: 700; color: #8b5cf6; margin-top: 4px;" id="members-stat-leads">1</div>
-                            <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Điều phối quy trình BPMN</div>
+                            <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;" data-i18n="members_stat_lead_sub">Điều phối quy trình BPMN</div>
                         </div>
                         <div class="card" style="padding: 14px; border-left: 4px solid #3b82f6;">
                             <div style="font-size: 12px; color: var(--text-muted);">DEVELOPERS</div>
                             <div style="font-size: 22px; font-weight: 700; color: #3b82f6; margin-top: 4px;" id="members-stat-devs">3</div>
-                            <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Phát triển chức năng</div>
+                            <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;" data-i18n="members_stat_devs_sub">Phát triển chức năng</div>
                         </div>
                         <div class="card" style="padding: 14px; border-left: 4px solid #10b981;">
                             <div style="font-size: 12px; color: var(--text-muted);">QA / TESTERS</div>
                             <div style="font-size: 22px; font-weight: 700; color: #10b981; margin-top: 4px;" id="members-stat-testers">1</div>
-                            <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Kiểm thử & chất lượng</div>
+                            <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;" data-i18n="members_stat_testers_sub">Kiểm thử & chất lượng</div>
                         </div>
                     </div>
 
                     <!-- Search & Filter Bar -->
                     <div class="card" style="padding: 12px 18px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                            <input type="text" id="members-search-input" placeholder="Tìm theo tên, email, mã SV..." style="width: 260px; padding: 6px 12px; font-size: 13px;" oninput="renderMembersView()">
+                            <input type="text" id="members-search-input" data-i18n-placeholder="members_search_placeholder" placeholder="Tìm theo tên, email, mã SV..." style="width: 260px; padding: 6px 12px; font-size: 13px;" oninput="renderMembersView()">
                             <select id="members-filter-role" style="padding: 6px 10px; font-size: 13px;" onchange="renderMembersView()">
-                                <option value="">Tất cả vai trò</option>
-                                <option value="LEADER">👑 Scrum Master / Nhóm trưởng</option>
+                                <option value="" data-i18n="filter_all_roles">Tất cả vai trò</option>
+                                <option value="LEADER">👑 Scrum Master / Lead</option>
                                 <option value="DEVELOPER">💻 Developer</option>
                                 <option value="TESTER">🔍 QA / Tester</option>
-                                <option value="VIEWER">👁️ Khách / Viewer</option>
+                                <option value="VIEWER">👁️ Viewer</option>
                             </select>
                         </div>
                         <div style="font-size: 12px; color: var(--text-muted);" id="members-count-indicator">
@@ -2117,13 +2063,13 @@
                             <table class="table" style="margin-bottom: 0;">
                                 <thead>
                                     <tr>
-                                        <th>THÀNH VIÊN</th>
-                                        <th>MÃ SV / USERNAME</th>
-                                        <th>VAI TRÒ AGILE</th>
-                                        <th>DỰ ÁN PHỤ TRÁCH</th>
-                                        <th>ISSUES ĐANG LÀM</th>
-                                        <th>TRẠNG THÁI</th>
-                                        <th style="text-align: right;">THAO TÁC</th>
+                                        <th data-i18n="members_col_member">THÀNH VIÊN</th>
+                                        <th data-i18n="members_col_code">MÃ SV / USERNAME</th>
+                                        <th data-i18n="members_col_role">VAI TRÒ AGILE</th>
+                                        <th data-i18n="members_col_projects">DỰ ÁN PHỤ TRÁCH</th>
+                                        <th data-i18n="members_col_issues">ISSUES ĐANG LÀM</th>
+                                        <th data-i18n="col_status">TRẠNG THÁI</th>
+                                        <th style="text-align: right;" data-i18n="col_actions">THAO TÁC</th>
                                     </tr>
                                 </thead>
                                 <tbody id="members-table-body">
@@ -2140,25 +2086,24 @@
                     <div class="page-header" style="margin-bottom: 16px;">
                         <div>
                             <div style="display: flex; align-items: center; gap: 8px;">
-                                <span class="badge badge-purple" style="font-size: 11px;">14 – THÔNG BÁO</span>
                                 <h1 style="display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 20px;">
-                                    <span>🔔</span> <span>Trung tâm thông báo</span>
+                                    <span>🔔</span> <span data-i18n="notif_page_title">Trung tâm thông báo</span>
                                 </h1>
                             </div>
-                            <p style="color: var(--text-muted); font-size: 13px; margin-top: 4px;">Thông báo thời gian thực về điều phối quy trình BPMN, phê duyệt Camunda, giao việc và thảo luận.</p>
+                            <p style="color: var(--text-muted); font-size: 13px; margin-top: 4px;" data-i18n="notif_page_sub">Thông báo thời gian thực về điều phối quy trình BPMN, phê duyệt Camunda, giao việc và thảo luận.</p>
                         </div>
                         <div style="display: flex; gap: 8px;">
-                            <button class="btn btn-secondary" onclick="markAllNotificationsAsRead()">✓ Đánh dấu tất cả đã đọc</button>
-                            <button class="btn btn-secondary" onclick="clearReadNotifications()">🗑️ Dọn dẹp</button>
+                            <button class="btn btn-secondary" onclick="markAllNotificationsAsRead()" data-i18n="mark_all_read">✓ Đánh dấu tất cả đã đọc</button>
+                            <button class="btn btn-secondary" onclick="clearReadNotifications()" data-i18n="notif_btn_clear">🗑️ Dọn dẹp</button>
                         </div>
                     </div>
 
                     <!-- Filter Tabs -->
                     <div class="table-tabs" id="notif-filter-tabs" style="margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 6px;">
-                        <button class="tab-btn active" data-filter="ALL" onclick="switchNotificationsTab('ALL', this)">Tất cả (<span id="notif-count-all">0</span>)</button>
+                        <button class="tab-btn active" data-filter="ALL" onclick="switchNotificationsTab('ALL', this)"><span data-i18n="filter_pill_all">Tất cả</span> (<span id="notif-count-all">0</span>)</button>
                         <button class="tab-btn" data-filter="CAMUNDA" onclick="switchNotificationsTab('CAMUNDA', this)">⚡ Camunda BPMN (<span id="notif-count-camunda">0</span>)</button>
-                        <button class="tab-btn" data-filter="TASK" onclick="switchNotificationsTab('TASK', this)">📋 Giao việc & Sprint (<span id="notif-count-task">0</span>)</button>
-                        <button class="tab-btn" data-filter="GIT" onclick="switchNotificationsTab('GIT', this)">📂 Git & Mã nguồn (<span id="notif-count-git">0</span>)</button>
+                        <button class="tab-btn" data-filter="TASK" onclick="switchNotificationsTab('TASK', this)">📋 <span data-i18n="notif_tab_task">Giao việc & Sprint</span> (<span id="notif-count-task">0</span>)</button>
+                        <button class="tab-btn" data-filter="GIT" onclick="switchNotificationsTab('GIT', this)">📂 <span data-i18n="notif_tab_git">Git & Mã nguồn</span> (<span id="notif-count-git">0</span>)</button>
                     </div>
 
                     <!-- Notification Cards Container -->
@@ -2173,7 +2118,6 @@
                     <div class="page-header" style="margin-bottom: 16px;">
                         <div>
                             <div style="display: flex; align-items: center; gap: 8px;">
-                                <span class="badge badge-purple" style="font-size: 11px;">17 – CHI TIẾT KHO MÃ NGUỒN</span>
                                 <span class="badge badge-blue" id="repo-detail-provider" style="font-size: 11px;">GIT</span>
                             </div>
                             <h1 id="repo-detail-name" style="margin-top: 4px; display: flex; align-items: center; gap: 8px;">
@@ -2290,7 +2234,6 @@
                     <div class="page-header" style="margin-bottom: 16px;">
                         <div>
                             <div style="display: flex; align-items: center; gap: 8px;">
-                                <span class="badge badge-purple" style="font-size: 11px;">18 – BÁO CÁO SPRINT</span>
                                 <h1 style="display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 20px;">
                                     <span>📊</span> <span>Báo cáo tổng kết chu kỳ Sprint</span>
                                 </h1>
@@ -2386,8 +2329,8 @@
                     <!-- Page Header matching Figma Screen 19 -->
                     <div class="project-settings-header" style="margin-bottom: 24px;">
                         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
-                            <span class="badge badge-purple" style="font-size: 11px; text-transform: uppercase;" id="proj-settings-screen-badge">19 – TẠO DỰ ÁN MỚI</span>
-                            <span style="font-size: 12px; font-weight: 600; color: var(--color-royal);" id="proj-settings-key-badge">TF</span>
+                            <span class="badge badge-purple" style="font-size: 11px; text-transform: uppercase;" id="proj-settings-screen-badge">TẠO DỰ ÁN MỚI</span>
+                            <span style="font-size: 12px; font-weight: 600; color: var(--color-royal);" id="proj-settings-key-badge">BGO</span>
                         </div>
                         <h1 id="proj-settings-heading" style="font-size: 26px; font-weight: 700; color: var(--color-midnight); margin: 0 0 6px;">Tạo dự án mới</h1>
                         <p id="proj-settings-subtitle" style="font-size: 13.5px; color: var(--color-text-muted); margin: 0;">Cấu hình thông tin dự án, quy trình công việc và thiết lập bàn giao mặc định</p>
@@ -2661,7 +2604,7 @@
 
                             <!-- Action Buttons matching Figma Screen 19 -->
                             <div style="margin-top: 36px; padding-top: 22px; border-top: 1px solid #D9DDF0; display: flex; align-items: center; gap: 14px;">
-                                <button type="button" id="proj-settings-submit-btn" class="btn btn-primary" onclick="saveProjectSettingsForm()" style="background: #536DA8; color: #FFFFFF; font-weight: 600; padding: 10px 22px; border-radius: 6px; border: none; cursor: pointer;">Tạo dự án</button>
+                                <button type="button" id="proj-settings-submit-btn" class="btn btn-primary" onclick="saveProjectSettingsForm()" style="font-weight: 600; padding: 10px 22px; border-radius: 6px; cursor: pointer;">Tạo dự án</button>
                                 <button type="button" id="proj-settings-cancel-btn" class="btn btn-link" onclick="cancelProjectSettingsForm()" style="color: #6B7A8C; font-weight: 500; text-decoration: none; font-size: 13.5px; background: none; border: none; cursor: pointer;">Hủy</button>
                                 <button type="button" id="proj-settings-delete-btn" class="btn-danger-subtle btn-sm" style="margin-left: auto;" onclick="deleteCurrentProjectFromSettings()">🗑️ Xóa dự án</button>
                             </div>
@@ -2793,10 +2736,9 @@
                     <div class="page-header" style="margin-bottom: 16px;">
                         <div>
                             <div style="display: flex; align-items: center; gap: 8px;">
-                                <span class="badge badge-purple" style="font-size: 11px;">10 – TỔNG QUAN DỰ ÁN</span>
-                                <span style="font-size: 12px; font-weight: 600; color: var(--color-royal);" id="project-detail-course">CS301 · Kỹ thuật phần mềm</span>
+                                <span style="font-size: 12px; font-weight: 600; color: var(--color-royal);" id="project-detail-course">CLD301 · Điện toán đám mây</span>
                             </div>
-                            <h1 id="project-detail-title" style="margin-top: 4px;">Ứng dụng Kết nối Trường</h1>
+                            <h1 id="project-detail-title" style="margin-top: 4px;">BGO – Board Games Online</h1>
                         </div>
                         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                             <button class="btn btn-secondary" onclick="navigateTo('projects')">← Danh sách dự án</button>
@@ -2999,7 +2941,7 @@
                         <div class="card" style="text-align: center; padding: 32px 20px;">
                             <div class="user-avatar-circle" style="width: 72px; height: 72px; font-size: 26px; margin: 0 auto 14px;">MA</div>
                             <h3 id="prof-name-display">Nguyễn Minh Anh</h3>
-                            <p id="prof-email-display" style="font-size: 13px; color: var(--text-muted);">minhanh@sv.edu.vn</p>
+                            <p id="prof-email-display" style="font-size: 13px; color: var(--text-muted);">user@gmail.com</p>
                             <span class="badge badge-blue" style="margin-top: 10px;">Sinh viên</span>
                             <div style="border-top: 1px solid var(--border-color); margin-top: 20px; padding-top: 16px; font-size: 12px; color: var(--text-muted);">
                                 Trường Đại học Việt Nhật (VJU) • ĐHQGHN
@@ -3410,7 +3352,7 @@
                 <div class="modal-body">
                     <div>
                         <label>Tên dự án nhóm *</label>
-                        <input type="text" id="new-proj-name" placeholder="Ví dụ: Ứng dụng Kết nối Trường" required>
+                        <input type="text" id="new-proj-name" placeholder="Ví dụ: BGO – Board Games Online" required>
                     </div>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                         <div>
@@ -3484,9 +3426,8 @@
             <div class="modal-header">
                 <div>
                     <div style="display: flex; align-items: center; gap: 8px;">
-                        <span class="badge badge-purple" style="font-size: 11px;">12 – TẠO CÔNG VIỆC</span>
                         <h3 data-i18n="btn_create_task" style="display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 18px;">
-                            Tạo Issue / Công việc mới
+                            Tạo công việc mới
                         </h3>
                     </div>
                     <small style="color: var(--text-muted); display: block; margin-top: 4px;">Hỗ trợ chuẩn Jira Agile: Epic, Story, Task, Bug, Sub-task kèm Story Points & Estimate</small>
@@ -3852,7 +3793,7 @@
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <span id="modal-sprint-proj-code" style="font-size: 13px; font-weight: 700; color: var(--color-royal);">PRJ-01</span>
                     <span style="color: var(--text-muted); font-size: 12px;">›</span>
-                    <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: #0F172A;">Tạo Sprint mới (New cycle)</h3>
+                    <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: #0F172A;">Tạo Sprint mới</h3>
                 </div>
                 <button type="button" class="modal-close-btn" onclick="closeModal('modal-create-sprint')" style="background: none; border: none; font-size: 18px; color: var(--text-muted); cursor: pointer;">&times;</button>
             </div>
@@ -3870,7 +3811,7 @@
                         <label style="display: block; font-size: 12.5px; font-weight: 600; color: #1E293B; margin-bottom: 6px;">Thời lượng chu kỳ (Length)</label>
                         <div style="display: flex; gap: 8px;" id="sprint-length-pills">
                             <button type="button" class="btn-sprint-length" data-weeks="1" onclick="selectSprintLength(1, this)" style="flex: 1; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: #F8FAFC; color: #475569; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.15s ease;">1 tuần</button>
-                            <button type="button" class="btn-sprint-length active" data-weeks="2" onclick="selectSprintLength(2, this)" style="flex: 1; padding: 7px 10px; border-radius: 6px; border: 1px solid #0F172A; background: #0F172A; color: #FFFFFF; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.15s ease;">2 tuần</button>
+                            <button type="button" class="btn-sprint-length active" data-weeks="2" onclick="selectSprintLength(2, this)" style="flex: 1; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--color-royal); background: var(--color-royal); color: #FFFFFF; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.15s ease;">2 tuần</button>
                             <button type="button" class="btn-sprint-length" data-weeks="3" onclick="selectSprintLength(3, this)" style="flex: 1; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: #F8FAFC; color: #475569; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.15s ease;">3 tuần</button>
                             <button type="button" class="btn-sprint-length" data-weeks="4" onclick="selectSprintLength(4, this)" style="flex: 1; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: #F8FAFC; color: #475569; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.15s ease;">4 tuần</button>
                         </div>
@@ -3888,7 +3829,7 @@
                 </div>
                 <div class="modal-footer" style="padding: 14px 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 10px; background: #F8FAFC;">
                     <button type="button" class="btn btn-secondary" onclick="closeModal('modal-create-sprint')" style="padding: 8px 18px; border-radius: 6px; font-size: 13px; font-weight: 600; border: 1px solid var(--border-color); background: #FFFFFF; color: #475569;">Cancel (Hủy)</button>
-                    <button type="submit" class="btn btn-primary" style="padding: 8px 20px; border-radius: 6px; font-size: 13px; font-weight: 600; background: #0F172A; border-color: #0F172A; color: #FFFFFF;">Create cycle (Tạo Sprint)</button>
+                    <button type="submit" class="btn btn-primary" style="padding: 8px 20px; border-radius: 6px; font-size: 13px; font-weight: 600;">Create cycle (Tạo Sprint)</button>
                 </div>
             </form>
         </div>
@@ -4266,7 +4207,7 @@
                 <span class="badge" id="drawer-issue-status-badge" style="background: rgba(83,109,168,0.12); color: var(--color-royal); font-weight: 700; font-size: 11px;">CẦN LÀM</span>
             </div>
             <div class="drawer-header-actions">
-                <button type="button" class="btn btn-sm btn-subtle" onclick="openFullIssueDetailFromDrawer()" title="Mở toàn bộ chi tiết công việc (Màn 05)">
+                <button type="button" class="btn btn-sm btn-subtle" onclick="openFullIssueDetailFromDrawer()" title="Mở toàn bộ chi tiết công việc">
                     <span>Mở chi tiết đầy đủ</span> ↗
                 </button>
                 <button type="button" class="drawer-close-btn" onclick="closeIssueQuickDrawer()" title="Đóng (ESC)" aria-label="Đóng">✕</button>
@@ -4283,7 +4224,7 @@
                 <div class="drawer-meta-item">
                     <span class="drawer-meta-label">Người phụ trách</span>
                     <div class="drawer-meta-value" id="drawer-assignee-box">
-                        <span class="avatar-sm" id="drawer-assignee-avatar" style="width: 22px; height: 22px; border-radius: 50%; background: #536DA8; color: #FFF; display: inline-flex; align-items: center; justify-content: center; font-size: 10px;">MA</span>
+                        <span class="avatar-sm" id="drawer-assignee-avatar" style="width: 22px; height: 22px; border-radius: 50%; background: var(--color-royal); color: #FFF; display: inline-flex; align-items: center; justify-content: center; font-size: 10px;">MA</span>
                         <span id="drawer-assignee-name">Nguyễn Minh Anh</span>
                     </div>
                 </div>
@@ -4307,16 +4248,22 @@
                 </div>
                 <div class="drawer-meta-item">
                     <span class="drawer-meta-label">Dự án</span>
-                    <div class="drawer-meta-value" id="drawer-project-text">PRJ-01 · Ứng dụng Kết nối Trường</div>
+                    <div class="drawer-meta-value" id="drawer-project-text">PRJ-01 · BGO – Board Games Online</div>
                 </div>
             </div>
 
             <!-- Description -->
             <div class="drawer-section">
-                <div class="drawer-section-title">Mô tả công việc</div>
+                <div class="drawer-section-title" data-i18n="drawer_desc_title">Mô tả công việc</div>
                 <div class="drawer-description-content" id="drawer-description-content">
                     Thực hiện tích hợp và kiểm thử tính năng theo yêu cầu đồ án.
                 </div>
+            </div>
+
+            <!-- Git Repository, Branch, Commits & Pull Request for Review -->
+            <div class="drawer-section" id="drawer-git-section">
+                <div class="drawer-section-title" data-i18n="drawer_git_title">Kho mã nguồn &amp; Nhánh Review (Git)</div>
+                <div id="drawer-git-box"></div>
             </div>
 
             <!-- Acceptance Criteria -->
@@ -4354,26 +4301,26 @@
             <div class="modal-header" style="padding: 16px 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <span style="font-size: 16px;">⚡</span>
-                    <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: #253B73;">Tạo công việc nhanh</h3>
-                    <span class="badge" style="background: rgba(83,109,168,0.1); color: var(--color-royal); font-size: 11px;">P1 UX</span>
+                    <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-heading);">Tạo công việc nhanh</h3>
                 </div>
                 <button type="button" class="btn-close" onclick="closeQuickCreateModal()" style="background: none; border: none; font-size: 18px; cursor: pointer; color: var(--text-muted);">✕</button>
             </div>
             <form id="quick-create-form" onsubmit="handleQuickCreateSubmit(event)" style="padding: 20px;">
                 <div style="margin-bottom: 14px;">
-                    <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: #253B73;">Tiêu đề công việc <span style="color: #EF4444;">*</span></label>
-                    <input type="text" id="quick-create-title" placeholder="Ví dụ: Thiết kế giao diện responsive..." required style="width: 100%; box-sizing: border-box; padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 14px;">
+                    <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: var(--text-heading);">Tiêu đề công việc <span style="color: #EF4444;">*</span></label>
+                    <input type="text" id="quick-create-title" placeholder="Ví dụ: Cấu hình Ingress Nginx cho cụm Kubernetes..." required style="width: 100%; box-sizing: border-box; padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 14px;">
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
                     <div>
-                        <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: #253B73;">Dự án</label>
-                        <select id="quick-create-project" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13.5px;">
-                            <option value="PRJ-01">PRJ-01 · Ứng dụng Kết nối Trường</option>
-                            <option value="PRJ-02">PRJ-02 · API quản lý lịch học</option>
+                        <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: var(--text-heading);">Dự án</label>
+                        <select id="quick-create-project" onchange="populateQuickCreateDropdowns(this.value)" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13.5px;">
+                            <option value="PRJ-01">PRJ-01 · BGO – Board Games Online</option>
+                            <option value="PRJ-02">PRJ-02 · Hệ thống Gợi ý Chơi cờ AI</option>
+                            <option value="PRJ-03">PRJ-03 · Hệ thống Quản lý Sách</option>
                         </select>
                     </div>
                     <div>
-                        <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: #253B73;">Loại công việc</label>
+                        <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: var(--text-heading);">Loại công việc</label>
                         <select id="quick-create-type" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13.5px;">
                             <option value="STORY">📖 Story</option>
                             <option value="TASK" selected>📋 Task</option>
@@ -4383,16 +4330,17 @@
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
                     <div>
-                        <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: #253B73;">Người phụ trách</label>
+                        <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: var(--text-heading);">Người phụ trách</label>
                         <select id="quick-create-assignee" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13.5px;">
-                            <option value="Nguyễn Minh Anh">Nguyễn Minh Anh (Chủ dự án)</option>
+                            <option value="Thái Hoàng Nguyễn">Thái Hoàng Nguyễn (Nhóm trưởng)</option>
                             <option value="Trần Minh Huy">Trần Minh Huy (Thành viên)</option>
                             <option value="Lê Thu Hà">Lê Thu Hà (Thành viên)</option>
-                            <option value="Phạm Quang">Phạm Quang (Thành viên)</option>
+                            <option value="Lê Hoàng Nam">Lê Hoàng Nam (Thành viên)</option>
+                            <option value="Phạm Thùy Dương">Phạm Thùy Dương (Thành viên)</option>
                         </select>
                     </div>
                     <div>
-                        <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: #253B73;">Mức ưu tiên</label>
+                        <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: var(--text-heading);">Mức ưu tiên</label>
                         <select id="quick-create-priority" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13.5px;">
                             <option value="URGENT">🔴 Khẩn cấp</option>
                             <option value="HIGH" selected>🟠 Cao</option>
@@ -4403,21 +4351,21 @@
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px;">
                     <div>
-                        <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: #253B73;">Sprint</label>
+                        <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: var(--text-heading);">Sprint</label>
                         <select id="quick-create-sprint" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13.5px;">
-                            <option value="Sprint 2">Sprint 2 (ACTIVE)</option>
-                            <option value="Sprint 3">Sprint 3</option>
-                            <option value="Product Backlog">Product Backlog</option>
+                            <option value="SPR-02">Sprint 2 (Đang chạy)</option>
+                            <option value="SPR-03">Sprint 3 (Sắp tới)</option>
+                            <option value="">Product Backlog</option>
                         </select>
                     </div>
                     <div>
-                        <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: #253B73;">Story Points (SP)</label>
+                        <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: var(--text-heading);">Story Points (SP)</label>
                         <input type="number" id="quick-create-points" value="3" min="1" max="21" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13.5px;">
                     </div>
                 </div>
                 <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 1px solid var(--border-color);">
                     <a href="javascript:void(0)" onclick="closeQuickCreateModal(); navigateTo('create_task');" style="font-size: 12.5px; color: var(--color-royal); text-decoration: none; font-weight: 600;">
-                        Mở biểu mẫu đầy đủ (Màn 12) ➔
+                        Mở biểu mẫu đầy đủ ➔
                     </a>
                     <div style="display: flex; gap: 8px;">
                         <button type="button" class="btn btn-secondary btn-sm" onclick="closeQuickCreateModal()">Hủy</button>
@@ -4435,7 +4383,7 @@
         <div class="global-search-card">
             <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 12px;">
                 <span style="font-size: 18px; color: var(--color-royal);">🔍</span>
-                <input type="text" id="global-search-query-input" placeholder="Tìm kiếm công việc, dự án, quy trình... (Nhấn ESC để đóng)" oninput="handleGlobalSearchInput(this.value)" style="flex: 1; border: none; outline: none; font-size: 15px; color: #253B73; background: transparent;">
+                <input type="text" id="global-search-query-input" placeholder="Tìm kiếm công việc, dự án, quy trình... (Nhấn ESC để đóng)" oninput="handleGlobalSearchInput(this.value)" style="flex: 1; border: none; outline: none; font-size: 15px; color: var(--text-heading); background: transparent;">
                 <kbd style="font-size: 11px; padding: 2px 6px; border-radius: 4px; background: rgba(0,0,0,0.06); color: var(--text-muted); border: 1px solid var(--border-subtle);">ESC</kbd>
             </div>
             <div id="global-search-results-box" style="max-height: 380px; overflow-y: auto; padding: 12px 16px;">
@@ -4456,19 +4404,19 @@
             <div class="modal-header" style="padding: 16px 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <span style="font-size: 16px;">✏️</span>
-                    <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: #253B73;">Chỉnh sửa thuộc tính Issue</h3>
+                    <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-heading);">Chỉnh sửa thuộc tính Issue</h3>
                 </div>
                 <button type="button" class="btn-close" onclick="closeIssueQuickEditModal()" style="background: none; border: none; font-size: 18px; cursor: pointer; color: var(--text-muted);">✕</button>
             </div>
             <form id="issue-quick-edit-form" onsubmit="handleQuickEditSubmit(event)" style="padding: 20px;">
                 <input type="hidden" id="quick-edit-issue-id">
                 <div style="margin-bottom: 14px;">
-                    <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: #253B73;">Tiêu đề công việc</label>
+                    <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: var(--text-heading);">Tiêu đề công việc</label>
                     <input type="text" id="quick-edit-title" required style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13.5px;">
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
                     <div>
-                        <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: #253B73;">Người phụ trách</label>
+                        <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: var(--text-heading);">Người phụ trách</label>
                         <select id="quick-edit-assignee" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13.5px;">
                             <option value="Nguyễn Minh Anh">Nguyễn Minh Anh</option>
                             <option value="Trần Minh Huy">Trần Minh Huy</option>
@@ -4477,7 +4425,7 @@
                         </select>
                     </div>
                     <div>
-                        <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: #253B73;">Mức ưu tiên</label>
+                        <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: var(--text-heading);">Mức ưu tiên</label>
                         <select id="quick-edit-priority" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13.5px;">
                             <option value="URGENT">🔴 Khẩn cấp</option>
                             <option value="HIGH">🟠 Cao</option>
@@ -4488,11 +4436,11 @@
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px;">
                     <div>
-                        <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: #253B73;">Story Points (SP)</label>
+                        <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: var(--text-heading);">Story Points (SP)</label>
                         <input type="number" id="quick-edit-points" min="1" max="21" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13.5px;">
                     </div>
                     <div>
-                        <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: #253B73;">Hạn hoàn thành</label>
+                        <label style="display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; color: var(--text-heading);">Hạn hoàn thành</label>
                         <input type="date" id="quick-edit-due-date" style="width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13.5px;">
                     </div>
                 </div>
@@ -4509,38 +4457,38 @@
         <div class="modal-dialog" style="max-width: 520px; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); background: #FFFFFF;">
             <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: #FAFAFA;">
                 <div style="font-size: 13px; font-weight: 600; color: #64748B;">
-                    <span id="modal-init-project-key">PRJ-01</span> › <span style="color: #0F172A;">New initiative</span>
+                    <span id="modal-init-project-key">PRJ-01</span> › <span style="color: var(--text-heading);">Mục tiêu mới</span>
                 </div>
                 <button type="button" onclick="closeCreateInitiativeModal()" style="border: none; background: none; font-size: 16px; color: #64748B; cursor: pointer;">✕</button>
             </div>
             <div style="padding: 20px;">
                 <div style="margin-bottom: 14px;">
-                    <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px;">Name (Tên mục tiêu) *</label>
-                    <input type="text" id="init-modal-name" placeholder="Ví dụ: Nền tảng B2C v1.0, Tích hợp cổng thanh toán..." style="width: 100%; padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 13.5px; outline: none; box-sizing: border-box;">
+                    <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px;">Tên mục tiêu *</label>
+                    <input type="text" id="init-modal-name" placeholder="Ví dụ: Đóng gói Kubernetes & triển khai 5 board games..." style="width: 100%; padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 13.5px; outline: none; box-sizing: border-box;">
                 </div>
                 <div style="margin-bottom: 14px;">
-                    <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px;">Goal (Mục tiêu & Tiêu chí bàn giao)</label>
-                    <textarea id="init-modal-goal" rows="3" placeholder="What should this initiative achieve? Group related issues under this strategic goal." style="width: 100%; padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 13px; outline: none; resize: vertical; box-sizing: border-box;"></textarea>
+                    <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px;">Mô tả & Tiêu chí bàn giao</label>
+                    <textarea id="init-modal-goal" rows="3" placeholder="Mục tiêu cần đạt được khi hoàn thành nhóm công việc này..." style="width: 100%; padding: 8px 12px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 13px; outline: none; resize: vertical; box-sizing: border-box;"></textarea>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
                     <div>
-                        <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px;">Status (Trạng thái)</label>
+                        <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px;">Trạng thái</label>
                         <select id="init-modal-status" style="width: 100%; padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 13px; outline: none; background: #FFFFFF; box-sizing: border-box;">
-                            <option value="ACTIVE" selected>Active (Đang triển khai)</option>
-                            <option value="PLANNED">Planned (Đã lên kế hoạch)</option>
-                            <option value="PROPOSED">Proposed (Đề xuất)</option>
-                            <option value="COMPLETED">Completed (Hoàn thành)</option>
+                            <option value="ACTIVE" selected>Đang triển khai</option>
+                            <option value="PLANNED">Đã lên kế hoạch</option>
+                            <option value="PROPOSED">Đề xuất</option>
+                            <option value="COMPLETED">Hoàn thành</option>
                         </select>
                     </div>
                     <div>
-                        <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px;">Target date (Hạn mục tiêu)</label>
+                        <label style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px;">Hạn mục tiêu</label>
                         <input type="date" id="init-modal-target-date" style="width: 100%; padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 13px; outline: none; background: #FFFFFF; box-sizing: border-box;">
                     </div>
                 </div>
             </div>
             <div style="padding: 14px 20px; background: #F8FAFC; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 8px;">
-                <button type="button" class="btn btn-secondary" onclick="closeCreateInitiativeModal()" style="font-size: 13px;">Cancel (Hủy)</button>
-                <button type="button" class="btn btn-primary" onclick="submitCreateInitiative()" style="font-size: 13px; background: #0F172A; border-color: #0F172A; color: #FFFFFF; font-weight: 600;">Create initiative</button>
+                <button type="button" class="btn btn-secondary" onclick="closeCreateInitiativeModal()" style="font-size: 13px;">Hủy</button>
+                <button type="button" class="btn btn-primary" onclick="submitCreateInitiative()" style="font-size: 13px; font-weight: 600;">Tạo mục tiêu</button>
             </div>
         </div>
     </div>

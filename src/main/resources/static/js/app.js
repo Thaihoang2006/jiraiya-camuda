@@ -112,8 +112,9 @@ function getActiveSidebarTab(tabName) {
         case 'sprint_planning':
             return 'sprint_board';
         case 'workflow':
-        case 'workflow_inbox':
             return 'workflow';
+        case 'workflow_inbox':
+            return 'workflow_inbox';
         case 'repositories':
         case 'source_repositories':
         case 'repository_detail':
@@ -165,604 +166,253 @@ window.cleanSprintName = cleanSprintName;
 // ==========================================================================
 const DEFAULT_COURSES = [
     {
-        id: "CS301",
-        code: "CS301",
-        name: "Kỹ thuật phần mềm",
-        teacher: "Nguyễn Minh Anh",
+        id: 'CLD301',
+        code: 'CLD301',
+        name: 'Điện toán đám mây',
+        teacher: 'TS. Nguyễn Văn An',
         credits: 3,
-        semester: "Học kỳ I · 2026-2027",
-        schedule: "Thứ Ba & Năm · 10:00–11:30",
-        room: "B2-405",
+        semester: 'Học kỳ I · 2026-2027',
+        schedule: 'Thứ Ba & Năm · 08:00–10:00',
+        room: 'Lab Cloud B2-405',
         progress: 68,
-        archived: false,
-        membersCount: 4,
-        projectsCount: 2,
-        description: "Môn học trang bị kiến thức và kỹ năng về quy trình phát triển phần mềm, phân tích yêu cầu (SRS), thiết kế kiến trúc hệ thống và kiểm thử chất lượng phần mềm.",
-        resources: [
-            { name: "De_cuong_mon_hoc_CS301.pdf", updated: "10/10/2026", size: "1.2 MB" },
-            { name: "Huong_dan_do_an_nhom.pdf", updated: "08/10/2026", size: "850 KB" }
-        ]
-    },
-    {
-        id: "DES210",
-        code: "DES210",
-        name: "Thiết kế tương tác",
-        teacher: "Trần Thu Hà",
-        credits: 3,
-        semester: "Học kỳ I · 2026-2027",
-        schedule: "Thứ Hai & Tư · 14:00–15:30",
-        room: "A1-201",
-        progress: 50,
-        archived: false,
-        membersCount: 3,
-        projectsCount: 1,
-        description: "Nghiên cứu hành vi người dùng, quy trình thiết kế tương tác và trải nghiệm người dùng (UX/UI), xây dựng wireframe và prototype tương tác.",
-        resources: [
-            { name: "Huong_dan_phong_van.pdf", updated: "10/10/2026", size: "520 KB" },
-            { name: "Tom_tat_nghien_cuu.pdf", updated: "05/10/2026", size: "1.1 MB" }
-        ]
-    },
-    {
-        id: "BUS220",
-        code: "BUS220",
-        name: "Phân tích kinh doanh",
-        teacher: "Lê Thu Trang",
-        credits: 3,
-        semester: "Học kỳ I · 2026-2027",
-        schedule: "Thứ Tư & Sáu · 09:00–10:30",
-        room: "C3-302",
-        progress: 80,
         archived: false,
         membersCount: 5,
         projectsCount: 1,
-        description: "Phương pháp phân tích kinh doanh, khảo sát thị trường và đánh giá hiệu quả kinh tế cho các dự án khởi nghiệp công nghệ.",
+        description: 'Thiết kế, đóng gói container Docker, điều phối Kubernetes, triển khai dịch vụ đa người chơi real-time trên đám mây.',
         resources: [
-            { name: "Ket_qua_khao_sat.xlsx", updated: "11/10/2026", size: "780 KB" },
-            { name: "Huong_dan_bao_cao.pdf", updated: "07/10/2026", size: "900 KB" }
+            { name: 'Project-Cloud-Computing.pdf', updated: '12/10/2026', size: '1.4 MB' },
+            { name: 'Huong_dan_Kubernetes_Deployment.pdf', updated: '18/10/2026', size: '920 KB' }
+        ]
+    },
+    {
+        id: 'AI3201',
+        code: 'AI3201',
+        name: 'Trí tuệ nhân tạo',
+        teacher: 'PGS.TS. Trần Minh Tuấn',
+        credits: 3,
+        semester: 'Học kỳ I · 2026-2027',
+        schedule: 'Thứ Hai & Tư · 13:30–15:30',
+        room: 'A1-302',
+        progress: 55,
+        archived: false,
+        membersCount: 5,
+        projectsCount: 1,
+        description: 'Tìm kiếm đối kháng Minimax, cắt tỉa Alpha-Beta, Monte Carlo Tree Search (MCTS) và xây dựng hàm Heuristic đánh giá thế cờ.',
+        resources: [
+            { name: 'Slide_Minimax_AlphaBeta.pdf', updated: '10/10/2026', size: '1.1 MB' },
+            { name: 'Tieu_chi_danh_gia_AI_Chess.pdf', updated: '15/10/2026', size: '680 KB' }
+        ]
+    },
+    {
+        id: 'ADV2104',
+        code: 'ADV2104',
+        name: 'Lập trình nâng cao',
+        teacher: 'ThS. Lê Hoàng Yến',
+        credits: 3,
+        semester: 'Học kỳ I · 2026-2027',
+        schedule: 'Thứ Tư & Sáu · 09:00–11:00',
+        room: 'Phòng máy B1-204',
+        progress: 48,
+        archived: false,
+        membersCount: 5,
+        projectsCount: 1,
+        description: 'Kiến trúc 3 tầng chuẩn OOP (Entity - DAL - BUS - GUI), Design Patterns, xử lý ngoại lệ, JDBC/MySQL và kiểm thử đơn vị.',
+        resources: [
+            { name: 'De_cuong_Lap_trinh_nang_cao.pdf', updated: '09/10/2026', size: '980 KB' },
+            { name: 'Mau_bao_cao_OOP_3_tang.docx', updated: '14/10/2026', size: '540 KB' }
         ]
     }
 ];
 
 const DEFAULT_PROJECTS = [
     {
-        id: "PRJ-01",
-        name: "Ứng dụng Kết nối Trường",
-        courseId: "CS301",
-        courseName: "CS301 · Kỹ thuật phần mềm",
-        role: "Trưởng nhóm",
-        progress: 75,
-        status: "Quá hạn",
-        milestone: "Bản trình diễn giai đoạn 2 · 09/10",
-        tasksLeft: 3,
-        appId: "APP-CONN-01",
-        description: "Xây dựng trải nghiệm kết nối sinh viên với thông tin và hoạt động của trường.",
-        dueDate: "2026-10-14",
-        members: [
-            { name: "Nguyễn Minh Anh", email: "minhanh@sv.edu.vn", role: "Trưởng nhóm", avatar: "MA", status: "active" },
-            { name: "Trần Minh Huy", email: "huy@sv.edu.vn", role: "Thành viên", avatar: "TH", status: "active" },
-            { name: "Lê Thu Hà", email: "ha@sv.edu.vn", role: "Thành viên", avatar: "LH", status: "active" },
-            { name: "Phạm Quang", email: "quang@sv.edu.vn", role: "Thành viên", avatar: "PQ", status: "active" },
-            { name: "Vũ Thảo", email: "thao@sv.edu.vn", role: "Quan sát viên", avatar: "VT", status: "pending" }
-        ],
-        milestones: [
-            { title: "Khảo sát nhu cầu sinh viên", progress: 100, status: "Hoàn thành" },
-            { title: "Thiết kế giao diện", progress: 70, status: "Đang thực hiện" },
-            { title: "Tích hợp dữ liệu", progress: 0, status: "Chưa bắt đầu" }
-        ]
-    },
-    {
-        id: "PRJ-02",
-        name: "API quản lý lịch học",
-        courseId: "CS301",
-        courseName: "CS301 · Kỹ thuật phần mềm",
-        role: "Thành viên",
-        progress: 60,
-        status: "Đang thực hiện",
-        milestone: "Tích hợp API · 16/10",
-        tasksLeft: 2,
-        appId: "APP-CAL-02",
-        description: "Xây dựng hệ thống backend quản lý thời khóa biểu và gửi thông báo.",
-        dueDate: "2026-10-16",
-        lead: "Trần Minh Huy",
-        leaderUsername: "huy@sv.edu.vn",
-        leaderName: "Trần Minh Huy",
-        members: [
-            { name: "Nguyễn Minh Anh", email: "minhanh@sv.edu.vn", role: "Thành viên", avatar: "MA", status: "active" },
-            { name: "Trần Minh Huy", email: "huy@sv.edu.vn", role: "Trưởng nhóm", avatar: "TH", status: "active" }
-        ],
-        milestones: [
-            { title: "Thiết kế cơ sở dữ liệu MySQL", progress: 100, status: "Hoàn thành" },
-            { title: "Xây dựng Spring Boot REST API", progress: 80, status: "Đang thực hiện" },
-            { title: "Kiểm thử bảo mật", progress: 0, status: "Chưa bắt đầu" }
-        ]
-    },
-    {
-        id: "PRJ-03",
-        name: "Nghiên cứu trải nghiệm cổng sinh viên",
-        courseId: "DES210",
-        courseName: "DES210 · Thiết kế tương tác",
-        role: "Thành viên",
-        progress: 50,
-        status: "Hôm nay",
-        milestone: "Kết quả nghiên cứu · 12/10",
+        id: 'PRJ-01',
+        name: 'BGO – Board Games Online',
+        courseId: 'CLD301',
+        courseName: 'CLD301 · Điện toán đám mây',
+        role: 'Trưởng nhóm',
+        progress: 68,
+        status: 'Đang thực hiện',
+        milestone: 'Demo Docker & Kubernetes BGO',
         tasksLeft: 5,
-        appId: "APP-UX-03",
-        description: "Khảo sát và đề xuất cải tiến UI/UX cổng thông tin sinh viên.",
-        dueDate: "2026-10-12",
+        appId: 'PRJ-01',
+        leaderUsername: 'student',
+        leaderName: 'Thái Hoàng Nguyễn',
+        dueDate: '2026-12-20',
+        description: 'Nền tảng Board Games Online đa người chơi gồm 5 tựa game (Cờ Caro, Cờ Cá Ngựa, Gem Kingdom, Cờ Tỷ Phú, Undercover) triển khai Docker & Kubernetes, backend Flask + Socket.IO, giao diện Sunset Glassmorphism.',
         members: [
-            { name: "Nguyễn Minh Anh", email: "minhanh@sv.edu.vn", role: "Thành viên", avatar: "MA", status: "active" },
-            { name: "Lê Thu Hà", email: "ha@sv.edu.vn", role: "Trưởng nhóm", avatar: "LH", status: "active" },
-            { name: "Vũ Thảo", email: "thao@sv.edu.vn", role: "Thành viên", avatar: "VT", status: "active" }
+            { name: 'Thái Hoàng Nguyễn', email: 'student', role: 'Trưởng nhóm', avatar: 'TH', status: 'active' },
+            { name: 'Trần Minh Huy', email: 'minhhuy@sv.edu.vn', role: 'Thành viên', avatar: 'MH', status: 'active' },
+            { name: 'Lê Thu Hà', email: 'thuha@sv.edu.vn', role: 'Thành viên', avatar: 'LH', status: 'active' },
+            { name: 'Lê Hoàng Nam', email: 'hoangnam@sv.edu.vn', role: 'Thành viên', avatar: 'HN', status: 'active' },
+            { name: 'Phạm Thùy Dương', email: 'thuyduong@sv.edu.vn', role: 'Thành viên', avatar: 'TD', status: 'active' }
         ],
         milestones: [
-            { title: "Phỏng vấn người dùng", progress: 100, status: "Hoàn thành" },
-            { title: "Vẽ wireframe Figma", progress: 50, status: "Đang thực hiện" }
+            { title: 'Sprint 1: Khởi tạo Flask + Socket.IO, Lobby & Caro/Cá Ngựa', progress: 100, status: 'Hoàn thành' },
+            { title: 'Sprint 2: Gem Kingdom, Cờ Tỷ Phú & Đóng gói Docker/K8s', progress: 65, status: 'Đang thực hiện' },
+            { title: 'Sprint 3: Undercover, Auto-scaling HPA & Nghiệm thu', progress: 10, status: 'Kế hoạch' }
         ]
     },
     {
-        id: "PRJ-04",
-        name: "Phân tích thị trường bền vững",
-        courseId: "BUS220",
-        courseName: "BUS220 · Phân tích kinh doanh",
-        role: "Thành viên",
-        progress: 80,
-        status: "Đang thực hiện",
-        milestone: "Báo cáo cuối kỳ · 14/10",
-        tasksLeft: 2,
-        appId: "APP-MKT-04",
-        description: "Phân tích xu hướng tiêu dùng sản phẩm thân thiện với môi trường.",
-        dueDate: "2026-10-14",
+        id: 'PRJ-02',
+        name: 'Hệ thống Gợi ý Chơi cờ AI',
+        courseId: 'AI3201',
+        courseName: 'AI3201 · Trí tuệ nhân tạo',
+        role: 'Thành viên',
+        progress: 55,
+        status: 'Đang thực hiện',
+        milestone: 'Đánh giá thuật toán Minimax Alpha-Beta',
+        tasksLeft: 4,
+        appId: 'PRJ-02',
+        leaderUsername: 'minhhuy',
+        leaderName: 'Trần Minh Huy',
+        dueDate: '2026-12-15',
+        description: 'Hệ thống phân tích thế cờ và gợi ý Top-3 nước đi tối ưu cho Cờ Vua & Cờ Caro bằng Minimax cắt tỉa Alpha-Beta, MCTS và Heuristic đa tiêu chí.',
         members: [
-            { name: "Nguyễn Minh Anh", email: "minhanh@sv.edu.vn", role: "Thành viên", avatar: "MA", status: "active" },
-            { name: "Phạm Quang", email: "quang@sv.edu.vn", role: "Trưởng nhóm", avatar: "PQ", status: "active" }
+            { name: 'Trần Minh Huy', email: 'minhhuy@sv.edu.vn', role: 'Trưởng nhóm', avatar: 'MH', status: 'active' },
+            { name: 'Thái Hoàng Nguyễn', email: 'student', role: 'Thành viên', avatar: 'TH', status: 'active' },
+            { name: 'Nguyễn Khánh Linh', email: 'khanhlinh@sv.edu.vn', role: 'Thành viên', avatar: 'KL', status: 'active' },
+            { name: 'Phạm Quang Minh', email: 'quangminh@sv.edu.vn', role: 'Thành viên', avatar: 'QM', status: 'active' },
+            { name: 'Đỗ Anh Khoa', email: 'anhkhoa@sv.edu.vn', role: 'Thành viên', avatar: 'AK', status: 'active' }
         ],
         milestones: [
-            { title: "Thu thập số liệu", progress: 100, status: "Hoàn thành" },
-            { title: "Tổng hợp biểu đồ và kết luận", progress: 60, status: "Đang thực hiện" }
+            { title: 'Sprint 1: Sinh nước đi hợp lệ & Heuristic cơ bản', progress: 100, status: 'Hoàn thành' },
+            { title: 'Sprint 2: Minimax Alpha-Beta & API Gợi ý Top-3', progress: 55, status: 'Đang thực hiện' },
+            { title: 'Sprint 3: Benchmark ELO & Trực quan hóa cây tìm kiếm', progress: 0, status: 'Kế hoạch' }
+        ]
+    },
+    {
+        id: 'PRJ-03',
+        name: 'Hệ thống Quản lý Sách',
+        courseId: 'ADV2104',
+        courseName: 'ADV2104 · Lập trình nâng cao',
+        role: 'Thành viên',
+        progress: 48,
+        status: 'Đang thực hiện',
+        milestone: 'Hoàn thiện mượn trả & tìm kiếm sách',
+        tasksLeft: 4,
+        appId: 'PRJ-03',
+        leaderUsername: 'thuha',
+        leaderName: 'Lê Thu Hà',
+        dueDate: '2026-12-18',
+        description: 'Ứng dụng Quản lý Sách & Thư viện theo mô hình 3 tầng OOP (Entity - DAL - BUS - GUI), tìm kiếm đa tiêu chí, quản lý mượn trả và thống kê.',
+        members: [
+            { name: 'Lê Thu Hà', email: 'thuha@sv.edu.vn', role: 'Trưởng nhóm', avatar: 'LH', status: 'active' },
+            { name: 'Thái Hoàng Nguyễn', email: 'student', role: 'Thành viên', avatar: 'TH', status: 'active' },
+            { name: 'Lê Hoàng Nam', email: 'hoangnam@sv.edu.vn', role: 'Thành viên', avatar: 'HN', status: 'active' },
+            { name: 'Vũ Bảo Anh', email: 'baoanh@sv.edu.vn', role: 'Thành viên', avatar: 'BA', status: 'active' },
+            { name: 'Đặng Tuấn Kiệt', email: 'tuankiet@sv.edu.vn', role: 'Thành viên', avatar: 'TK', status: 'active' }
+        ],
+        milestones: [
+            { title: 'Sprint 1: Thiết kế lớp OOP & Cấu trúc CSDL', progress: 100, status: 'Hoàn thành' },
+            { title: 'Sprint 2: CRUD Sách & Nghiệp vụ Mượn - Trả', progress: 50, status: 'Đang thực hiện' },
+            { title: 'Sprint 3: Thống kê quá hạn & Xuất báo cáo CSV', progress: 0, status: 'Kế hoạch' }
         ]
     }
 ];
 
 const DEFAULT_EPICS = [
-    { key: "TF-100", name: "Cổng sinh viên & Xác thực người dùng", color: "#7C3AED", projectId: "PRJ-01", summary: "Hệ thống xác thực JWT, phân quyền sinh viên / cán bộ và cổng thông tin kết nối trường." },
-    { key: "TF-110", name: "Cổng thanh toán & Học phí VNPay", color: "#2563EB", projectId: "PRJ-01", summary: "Tích hợp cổng thanh toán trực tuyến VNPay Sandbox, biên lai học phí và lịch sử giao dịch." },
-    { key: "TF-120", name: "Quản lý khóa học & Thời khóa biểu", color: "#059669", projectId: "PRJ-02", summary: "Module đồng bộ lịch học, phòng học và thông báo đẩy khi có thay đổi lịch." }
+    { key: 'BGO-100', name: 'Hạ tầng Cloud Kubernetes & WebSocket Đa người chơi', color: '#7C3AED', projectId: 'PRJ-01', summary: 'Docker, Kubernetes k8s/bgo-k8s.yaml, Health Check và phòng chơi Socket.IO.' },
+    { key: 'BGO-120', name: 'Bộ 5 Board Games & Giao diện Sunset Glassmorphism', color: '#2563EB', projectId: 'PRJ-01', summary: 'Cờ Caro, Cờ Cá Ngựa, Gem Kingdom, Cờ Tỷ Phú, Undercover.' },
+    { key: 'AI-200', name: 'Engine Tìm kiếm Nước đi & Hàm Đánh giá Thế cờ', color: '#059669', projectId: 'PRJ-02', summary: 'Minimax Alpha-Beta, MCTS và giải thích chiến thuật nước đi.' },
+    { key: 'BK-300', name: 'Kiến trúc 3 tầng OOP & Nghiệp vụ Thư viện Sách', color: '#D97706', projectId: 'PRJ-03', summary: 'Quản lý sách, tác giả, độc giả, phiếu mượn trả và thống kê.' }
 ];
 
 const DEFAULT_SPRINTS = [
-    {
-        id: "SPR-01",
-        projectId: "PRJ-01",
-        name: "Sprint 1",
-        goal: "Thiết lập cấu trúc Spring Boot REST API, database schema và giao diện xác thực người dùng.",
-        startDate: "2026-10-01",
-        endDate: "2026-10-14",
-        status: "COMPLETED",
-        sequence: 1
-    },
-    {
-        id: "SPR-02",
-        projectId: "PRJ-01",
-        name: "Sprint 2",
-        goal: "Tích hợp VNPAY Sandbox, hoàn thiện giao diện checkout và kiểm thử đơn hàng.",
-        startDate: "2026-10-15",
-        endDate: "2026-10-31",
-        status: "ACTIVE",
-        sequence: 2
-    },
-    {
-        id: "SPR-03",
-        projectId: "PRJ-01",
-        name: "Sprint 3",
-        goal: "Hoàn thiện dashboard phân tích, xuất báo cáo PDF/Excel và kiểm thử tải hệ thống.",
-        startDate: "2026-11-01",
-        endDate: "2026-11-15",
-        status: "FUTURE",
-        sequence: 3
-    },
-    {
-        id: "SPR-04",
-        projectId: "PRJ-02",
-        name: "Sprint 1",
-        goal: "Xây dựng database schema sách, tác giả và API mượn trả tài liệu.",
-        startDate: "2026-10-01",
-        endDate: "2026-10-14",
-        status: "COMPLETED",
-        sequence: 1
-    },
-    {
-        id: "SPR-05",
-        projectId: "PRJ-02",
-        name: "Sprint 2",
-        goal: "Tích hợp quy trình phê duyệt mượn sách qua Camunda BPMN và quản lý bạn đọc.",
-        startDate: "2026-10-15",
-        endDate: "2026-10-31",
-        status: "ACTIVE",
-        sequence: 2
-    },
-    {
-        id: "SPR-06",
-        projectId: "PRJ-02",
-        name: "Sprint 3",
-        goal: "Kiểm thử hệ thống trả sách quá hạn, xuất biên lai và báo cáo thống kê thư viện.",
-        startDate: "2026-11-01",
-        endDate: "2026-11-15",
-        status: "FUTURE",
-        sequence: 3
-    }
+    { id: 'SPR-01', projectId: 'PRJ-01', name: 'Sprint 1', goal: 'Khởi tạo Flask + Socket.IO, Lobby và game Cờ Caro / Cờ Cá Ngựa.', startDate: '2026-10-01', endDate: '2026-10-18', status: 'COMPLETED', sequence: 1 },
+    { id: 'SPR-02', projectId: 'PRJ-01', name: 'Sprint 2', goal: 'Hoàn thiện Gem Kingdom, Cờ Tỷ Phú và đóng gói Docker / Kubernetes.', startDate: '2026-10-19', endDate: '2026-11-15', status: 'ACTIVE', sequence: 2 },
+    { id: 'SPR-03', projectId: 'PRJ-01', name: 'Sprint 3', goal: 'Game Undercover, Auto-scaling HPA & kiểm thử nghiệm thu.', startDate: '2026-11-16', endDate: '2026-12-05', status: 'FUTURE', sequence: 3 },
+    { id: 'SPR-04', projectId: 'PRJ-02', name: 'Sprint 1', goal: 'Biểu diễn bàn cờ, sinh nước đi hợp lệ và Heuristic cơ bản.', startDate: '2026-10-01', endDate: '2026-10-18', status: 'COMPLETED', sequence: 1 },
+    { id: 'SPR-05', projectId: 'PRJ-02', name: 'Sprint 2', goal: 'Tối ưu Minimax Alpha-Beta & API gợi ý Top-3 nước đi.', startDate: '2026-10-19', endDate: '2026-11-15', status: 'ACTIVE', sequence: 2 },
+    { id: 'SPR-06', projectId: 'PRJ-02', name: 'Sprint 3', goal: 'Đánh giá ELO và trực quan hóa cây tìm kiếm AI.', startDate: '2026-11-16', endDate: '2026-12-10', status: 'FUTURE', sequence: 3 },
+    { id: 'SPR-07', projectId: 'PRJ-03', name: 'Sprint 1', goal: 'Thiết kế lớp OOP (Entity-DAL-BUS) & lưu trữ CSDL sách.', startDate: '2026-10-01', endDate: '2026-10-18', status: 'COMPLETED', sequence: 1 },
+    { id: 'SPR-08', projectId: 'PRJ-03', name: 'Sprint 2', goal: 'CRUD Sách, tìm kiếm tiếng Việt và luồng mượn trả.', startDate: '2026-10-19', endDate: '2026-11-15', status: 'ACTIVE', sequence: 2 },
+    { id: 'SPR-09', projectId: 'PRJ-03', name: 'Sprint 3', goal: 'Thống kê sách quá hạn, xuất CSV & Unit Test hoàn chỉnh.', startDate: '2026-11-16', endDate: '2026-12-10', status: 'FUTURE', sequence: 3 }
 ];
 
 const DEFAULT_REPOSITORIES = [
-    {
-        id: "REPO-01",
-        projectId: "PRJ-01",
-        name: "teamflow-core-service",
-        description: "Backend core service xây dựng bằng Java Spring Boot, Spring Security và REST interfaces.",
-        visibility: "PUBLIC",
-        mainLanguage: "Java",
-        defaultBranch: "main",
-        cloneUrl: "https://gitlab.example.com/teamflow/teamflow-core-service.git",
-        providerType: "GITLAB",
-        starsCount: 14,
-        forksCount: 3,
-        branchesCount: 6,
-        commitsCount: 48,
-        pullRequestsCount: 2
-    },
-    {
-        id: "REPO-02",
-        projectId: "PRJ-01",
-        name: "teamflow-web-client",
-        description: "Giao diện quản lý dự án phong cách Jira Software, hỗ trợ song ngữ VI/EN và đa dạng theme.",
-        visibility: "PUBLIC",
-        mainLanguage: "JavaScript",
-        defaultBranch: "main",
-        cloneUrl: "https://github.com/teamflow/teamflow-web-client.git",
-        providerType: "GITHUB",
-        starsCount: 29,
-        forksCount: 7,
-        branchesCount: 4,
-        commitsCount: 62,
-        pullRequestsCount: 1
-    }
+    { id: 'REPO-01', projectId: 'PRJ-01', name: 'bgo-cloud-platform', description: 'Flask + Socket.IO Server, Docker multi-stage & Kubernetes manifests (k8s/bgo-k8s.yaml).', visibility: 'PRIVATE', mainLanguage: 'Python', defaultBranch: 'main', cloneUrl: 'https://github.com/Thaihoang2006/bgo-cloud-platform.git', providerType: 'GITHUB', starsCount: 18, forksCount: 4, branchesCount: 6, commitsCount: 54, pullRequestsCount: 3 },
+    { id: 'REPO-02', projectId: 'PRJ-01', name: 'bgo-frontend-sunset', description: 'Giao diện sảnh chờ & 5 bàn chơi Board Games phong cách Sunset Glassmorphism.', visibility: 'PRIVATE', mainLanguage: 'JavaScript', defaultBranch: 'main', cloneUrl: 'https://github.com/Thaihoang2006/bgo-frontend-sunset.git', providerType: 'GITHUB', starsCount: 12, forksCount: 2, branchesCount: 4, commitsCount: 39, pullRequestsCount: 2 },
+    { id: 'REPO-03', projectId: 'PRJ-02', name: 'chess-ai-recommender', description: 'Engine Minimax Alpha-Beta, MCTS & REST API gợi ý nước đi thông minh.', visibility: 'PRIVATE', mainLanguage: 'Python', defaultBranch: 'main', cloneUrl: 'https://github.com/Thaihoang2006/chess-ai-recommender.git', providerType: 'GITHUB', starsCount: 9, forksCount: 2, branchesCount: 5, commitsCount: 31, pullRequestsCount: 2 },
+    { id: 'REPO-04', projectId: 'PRJ-03', name: 'book-management-oop', description: 'Hệ thống Quản lý Sách đa tầng OOP (Entity - DAL - BUS - GUI) + MySQL.', visibility: 'PRIVATE', mainLanguage: 'Java', defaultBranch: 'main', cloneUrl: 'https://github.com/Thaihoang2006/book-management-oop.git', providerType: 'GITHUB', starsCount: 7, forksCount: 1, branchesCount: 4, commitsCount: 27, pullRequestsCount: 1 }
 ];
 
 const DEFAULT_COMMITS = [
-    { hash: "7f4a21e", message: "feat(auth): TF-101 hoàn thiện luồng đăng nhập JWT và phân quyền", author: "minhanh", time: "2 giờ trước", branch: "feature/TF-101-auth-jwt" },
-    { hash: "c38b901", message: "fix(checkout): TF-104 khắc phục lỗi tính tổng số tiền thanh toán khi áp mã giảm giá", author: "huytm", time: "5 giờ trước", branch: "bugfix/TF-104-checkout-discount" },
-    { hash: "a81d432", message: "feat(api): TF-102 thiết kế schema cơ sở dữ liệu MySQL và JPA mapping", author: "minhanh", time: "1 ngày trước", branch: "feature/TF-102-db-schema" },
-    { hash: "e29f109", message: "test(service): TF-106 viết unit tests cho nghiệp vụ tính Story Points sprint", author: "quangp", time: "2 ngày trước", branch: "test/TF-106-sprint-calc" }
+    { hash: 'b81c4d2', message: 'feat(k8s): BGO-101 manifest deployment, service & /health probe', author: 'Thái Hoàng Nguyễn', time: '15 phút trước', branch: 'feature/BGO-101-k8s', issue: 'BGO-101' },
+    { hash: 'e4f5g6h', message: 'feat(tycoon): BGO-102 đồng bộ tung xúc xắc và mua ô đất qua Socket.IO', author: 'Trần Minh Huy', time: '1 giờ trước', branch: 'feature/BGO-102-tycoon', issue: 'BGO-102' },
+    { hash: '9876abc', message: 'feat(ai): AI-201 tối ưu Move Ordering cho Minimax Alpha-Beta depth 5', author: 'Thái Hoàng Nguyễn', time: '3 giờ trước', branch: 'feature/AI-201-alphabeta', issue: 'AI-201' },
+    { hash: '3456def', message: 'fix(book): BK-303 chuẩn hóa tìm kiếm tác giả tiếng Việt Unicode NFD', author: 'Đặng Tuấn Kiệt', time: 'Hôm qua', branch: 'bugfix/BK-303-search', issue: 'BK-303' }
 ];
 
 const DEFAULT_PULL_REQUESTS = [
-    { id: 12, title: "feat(auth): TF-101 Xác thực JWT và phân quyền Spring Security", author: "Nguyễn Minh Anh", branch: "feature/TF-101-auth-jwt", target: "main", status: "OPEN", reviews: "2/2 Approved", updated: "3 giờ trước" },
-    { id: 11, title: "fix(checkout): TF-104 Xử lý lỗi ngoại lệ null khi nộp hồ sơ", author: "Trần Minh Huy", branch: "bugfix/TF-104-checkout-discount", target: "main", status: "OPEN", reviews: "1 Awaiting", updated: "6 giờ trước" }
+    { id: 14, title: 'feat(gem): BGO-103 hoàn thiện luật chơi Gem Kingdom & quý tộc', author: 'Lê Thu Hà', branch: 'feature/BGO-103-gem-kingdom ➔ main', target: 'main', status: 'OPEN', issue: 'BGO-103', reviews: 'Chờ trưởng nhóm duyệt', updated: '2 giờ trước' },
+    { id: 13, title: 'feat(ai): AI-202 hàm Heuristic đánh giá thế cờ & kiểm soát trung tâm', author: 'Nguyễn Khánh Linh', branch: 'feature/AI-202-heuristic ➔ main', target: 'main', status: 'MERGED', issue: 'AI-202', reviews: 'Đã duyệt', updated: '5 giờ trước' },
+    { id: 12, title: 'feat(book): BK-302 nghiệp vụ Mượn - Trả sách & phí quá hạn', author: 'Vũ Bảo Anh', branch: 'feature/BK-302-borrow ➔ main', target: 'main', status: 'OPEN', issue: 'BK-302', reviews: 'Đang review', updated: 'Hôm qua' }
 ];
 
 const DEFAULT_MEMBERS = [
-    { id: 'MEM-01', name: 'Nguyễn Minh Anh', username: 'minhanh', email: 'minhanh@sv.edu.vn', role: 'LEADER', roleLabel: '👑 Scrum Master / Leader', project: 'APP-CONN-01 · Ứng dụng Kết nối Trường', activeIssues: 2, status: 'Hoạt động', avatar: 'MA' },
-    { id: 'MEM-02', name: 'Trần Bảo Long', username: 'baolong', email: 'baolong@sv.edu.vn', role: 'DEVELOPER', roleLabel: '💻 Backend Developer', project: 'APP-CONN-01 · Ứng dụng Kết nối Trường', activeIssues: 4, status: 'Hoạt động', avatar: 'BL' },
-    { id: 'MEM-03', name: 'Lê Hoàng Nam', username: 'hoangnam', email: 'hoangnam@sv.edu.vn', role: 'DEVELOPER', roleLabel: '💻 Frontend Developer', project: 'APP-CONN-01 · Ứng dụng Kết nối Trường', activeIssues: 3, status: 'Hoạt động', avatar: 'HN' },
-    { id: 'MEM-04', name: 'Phạm Thu Thảo', username: 'thuthao', email: 'thuthao@sv.edu.vn', role: 'TESTER', roleLabel: '🔍 QA / QC Engineer', project: 'APP-CONN-01 · Ứng dụng Kết nối Trường', activeIssues: 1, status: 'Hoạt động', avatar: 'TT' },
-    { id: 'MEM-05', name: 'Đặng Tuấn Kiệt', username: 'tuankiet', email: 'tuankiet@sv.edu.vn', role: 'DEVELOPER', roleLabel: '💻 Fullstack Developer', project: 'E-COMMERCE-01 · Sàn TMĐT B2C', activeIssues: 2, status: 'Hoạt động', avatar: 'TK' }
+    { id: 'MEM-01', name: 'Thái Hoàng Nguyễn', username: 'student', email: 'thaihoang2006@gmail.com', role: 'LEADER', roleLabel: '👑 Nhóm trưởng (BGO) / Thành viên', project: 'PRJ-01 · BGO – Board Games Online', activeIssues: 4, status: 'Hoạt động', avatar: 'TH' },
+    { id: 'MEM-02', name: 'Trần Minh Huy', username: 'minhhuy', email: 'minhhuy@sv.edu.vn', role: 'LEADER', roleLabel: '👑 Nhóm trưởng (AI) / Backend Dev', project: 'PRJ-02 · Hệ thống Gợi ý Chơi cờ AI', activeIssues: 3, status: 'Hoạt động', avatar: 'MH' },
+    { id: 'MEM-03', name: 'Lê Thu Hà', username: 'thuha', email: 'thuha@sv.edu.vn', role: 'LEADER', roleLabel: '👑 Nhóm trưởng (Sách) / Fullstack', project: 'PRJ-03 · Hệ thống Quản lý Sách', activeIssues: 3, status: 'Hoạt động', avatar: 'LH' },
+    { id: 'MEM-04', name: 'Lê Hoàng Nam', username: 'hoangnam', email: 'hoangnam@sv.edu.vn', role: 'MEMBER', roleLabel: '💻 Frontend & WebSocket Dev', project: 'PRJ-01 · BGO – Board Games Online', activeIssues: 3, status: 'Hoạt động', avatar: 'HN' },
+    { id: 'MEM-05', name: 'Phạm Thùy Dương', username: 'thuyduong', email: 'thuyduong@sv.edu.vn', role: 'MEMBER', roleLabel: '🔍 DevOps & QA Tester', project: 'PRJ-01 · BGO – Board Games Online', activeIssues: 2, status: 'Hoạt động', avatar: 'TD' }
 ];
 
 const DEFAULT_TASKS = [
-    {
-        id: "TASK-01",
-        issueKey: "TF-101",
-        issueType: "TASK",
-        epicKey: "TF-100",
-        sprintId: "SPR-02",
-        storyPoints: 5,
-        originalEstimate: "8h",
-        remainingEstimate: "1h",
-        reporter: "Nguyễn Minh Anh",
-        labels: "srs, analysis, docs",
-        components: "Specification",
-        fixVersion: "v1.0.0",
-        title: "Nộp bản phân tích đặc tả yêu cầu phần mềm (SRS)",
-        courseName: "CS301 · Kỹ thuật phần mềm",
-        projectName: "Ứng dụng Kết nối Trường",
-        projectId: "PRJ-01",
-        dueDate: "2026-10-09",
-        priority: "urgent",
-        status: "overdue",
-        assignedTo: "Nguyễn Minh Anh",
-        assignedBy: "GV: Nguyễn Minh Anh",
-        estimatedHours: "8 giờ",
-        spentHours: "7 giờ",
-        description: "Hoàn thiện và gửi bản phân tích đặc tả yêu cầu người dùng (SRS) lên cổng học tập.",
-        checklist: [
-            { text: "Rà soát lại sơ đồ Use Case", done: true },
-            { text: "Định nghĩa các yêu cầu phi chức năng", done: true },
-            { text: "Xuất file PDF ký duyệt nhóm", done: false }
-        ],
-        blocked: false,
-        links: [{ type: "relates to", issueKey: "TF-106", title: "Thiết kế cơ sở dữ liệu và ERD" }],
-        comments: [
-            { author: "Trần Minh Huy", time: "09/10/2026 14:00", text: "Mình đã ký vào trang bìa rồi nhé." }
-        ]
-    },
-    {
-        id: "TASK-02",
-        issueKey: "TF-102",
-        issueType: "STORY",
-        epicKey: "TF-100",
-        sprintId: "SPR-02",
-        storyPoints: 3,
-        originalEstimate: "4h",
-        remainingEstimate: "2h",
-        reporter: "Lê Thu Hà",
-        labels: "ux, survey, figma",
-        components: "UI/UX",
-        fixVersion: "v1.0.0",
-        title: "Hoàn thiện bộ câu hỏi khảo sát người dùng",
-        courseName: "DES210 · Thiết kế tương tác",
-        projectName: "Ứng dụng Kết nối Trường",
-        projectId: "PRJ-01",
-        dueDate: "2026-10-12",
-        priority: "high",
-        status: "review",
-        assignedTo: "Nguyễn Minh Anh",
-        assignedBy: "Lê Thu Hà",
-        estimatedHours: "4 giờ",
-        spentHours: "2 giờ",
-        description: "Hoàn thiện bộ câu hỏi khảo sát, kiểm tra tính rõ ràng của câu hỏi và chuẩn bị bản cuối để thu thập phản hồi sinh viên.",
-        checklist: [
-            { text: "Câu hỏi được rà soát chính tả và không trùng lặp", done: true },
-            { text: "Đã thử nghiệm khảo sát với ít nhất 3 sinh viên", done: true },
-            { text: "Chia sẻ đường dẫn và tệp kết quả cho nhóm", done: false }
-        ],
-        blocked: false,
-        links: [],
-        comments: [
-            { author: "Lê Thu Hà", time: "11/10/2026 09:30", text: "Cố gắng xong trước 17h hôm nay để gửi sinh viên nhé." }
-        ]
-    },
-    {
-        id: "TASK-03",
-        issueKey: "TF-103",
-        issueType: "TASK",
-        epicKey: "TF-110",
-        sprintId: "SPR-02",
-        storyPoints: 5,
-        originalEstimate: "5h",
-        remainingEstimate: "5h",
-        reporter: "Trần Minh Huy",
-        labels: "report, sprint2",
-        components: "Documentation",
-        fixVersion: "v1.0.0",
-        title: "Viết báo cáo tiến độ giai đoạn 2",
-        courseName: "CS301 · Kỹ thuật phần mềm",
-        projectName: "Ứng dụng Kết nối Trường",
-        projectId: "PRJ-01",
-        dueDate: "2026-10-13",
-        priority: "high",
-        status: "todo",
-        assignedTo: "Nguyễn Minh Anh",
-        assignedBy: "Trần Minh Huy",
-        estimatedHours: "5 giờ",
-        spentHours: "0 giờ",
-        description: "Tổng hợp các tính năng đã hoàn thiện trong sprint 2 và các khó khăn gặp phải.",
-        checklist: [
-            { text: "Chụp ảnh màn hình các tính năng", done: false },
-            { text: "Viết mục công việc tồn đọng", done: false }
-        ],
-        blocked: false,
-        links: [],
-        comments: []
-    },
-    {
-        id: "TASK-04",
-        issueKey: "TF-104",
-        issueType: "BUG",
-        epicKey: "TF-100",
-        sprintId: "SPR-02",
-        storyPoints: 2,
-        originalEstimate: "4h",
-        remainingEstimate: "1h",
-        reporter: "Nguyễn Minh Anh",
-        labels: "security, auth, jwt",
-        components: "Security",
-        fixVersion: "v1.0.0",
-        title: "Kiểm thử giao diện đăng nhập và phân quyền",
-        courseName: "CS301 · Kỹ thuật phần mềm",
-        projectName: "Ứng dụng Kết nối Trường",
-        projectId: "PRJ-01",
-        dueDate: "2026-10-14",
-        priority: "medium",
-        status: "in_progress",
-        assignedTo: "Trần Minh Huy",
-        assignedBy: "Nguyễn Minh Anh",
-        estimatedHours: "4 giờ",
-        spentHours: "3 giờ",
-        description: "Viết test case kiểm thử đăng nhập các vai trò Sinh viên, Giảng viên.",
-        checklist: [
-            { text: "Kiểm tra token hết hạn", done: true },
-            { text: "Kiểm tra tài khoản không tồn tại", done: false }
-        ],
-        blocked: false,
-        links: [],
-        comments: []
-    },
-    {
-        id: "TASK-05",
-        issueKey: "TF-105",
-        issueType: "STORY",
-        epicKey: "TF-110",
-        sprintId: "SPR-03",
-        storyPoints: 8,
-        originalEstimate: "3h",
-        remainingEstimate: "3h",
-        reporter: "Phạm Quang",
-        labels: "presentation, slides",
-        components: "Business",
-        fixVersion: "v1.1.0",
-        title: "Chuẩn bị slide thuyết trình giữa kỳ",
-        courseName: "CS301 · Kỹ thuật phần mềm",
-        projectName: "Ứng dụng Kết nối Trường",
-        projectId: "PRJ-01",
-        dueDate: "2026-10-16",
-        priority: "low",
-        status: "todo",
-        assignedTo: "Nguyễn Minh Anh",
-        assignedBy: "Phạm Quang",
-        estimatedHours: "3 giờ",
-        spentHours: "0 giờ",
-        description: "Thiết kế template slide theo màu nhận diện của trường.",
-        checklist: [],
-        blocked: false,
-        links: [],
-        comments: []
-    },
-    {
-        id: "TASK-06",
-        issueKey: "TF-106",
-        issueType: "TASK",
-        epicKey: "TF-100",
-        sprintId: "SPR-01",
-        storyPoints: 5,
-        originalEstimate: "6h",
-        remainingEstimate: "0h",
-        reporter: "Nguyễn Minh Anh",
-        labels: "database, mysql, erd",
-        components: "Database",
-        fixVersion: "v0.9.0",
-        title: "Thiết kế cơ sở dữ liệu và ERD",
-        courseName: "CS301 · Kỹ thuật phần mềm",
-        projectName: "Ứng dụng Kết nối Trường",
-        projectId: "PRJ-01",
-        dueDate: "2026-10-05",
-        priority: "high",
-        status: "done",
-        assignedTo: "Nguyễn Minh Anh",
-        assignedBy: "GV: Nguyễn Minh Anh",
-        estimatedHours: "6 giờ",
-        spentHours: "6 giờ",
-        description: "Hoàn thiện biểu đồ quan hệ thực thể ERD với đầy đủ khóa ngoại Foreign Keys.",
-        checklist: [
-            { text: "Thiết lập bảng Sinh viên và Môn học", done: true },
-            { text: "Thiết lập Foreign Key chặt chẽ", done: true }
-        ],
-        blocked: false,
-        links: [],
-        comments: []
-    },
-    {
-        id: "TASK-07",
-        issueKey: "TF-107",
-        issueType: "STORY",
-        epicKey: "TF-110",
-        sprintId: "",
-        storyPoints: 8,
-        originalEstimate: "16h",
-        remainingEstimate: "16h",
-        reporter: "Nguyễn Minh Anh",
-        labels: "payment, vnpay, api",
-        components: "Checkout",
-        fixVersion: "v1.1.0",
-        title: "Tích hợp cổng thanh toán VNPay Checkout API",
-        courseName: "CS301 · Kỹ thuật phần mềm",
-        projectName: "Ứng dụng Kết nối Trường",
-        projectId: "PRJ-01",
-        dueDate: "2026-11-20",
-        priority: "high",
-        status: "todo",
-        assignedTo: "Nguyễn Minh Anh",
-        assignedBy: "Nguyễn Minh Anh",
-        estimatedHours: "16 giờ",
-        spentHours: "0 giờ",
-        description: "Xây dựng endpoint khởi tạo giao dịch VNPay và xử lý IPN webhook callback.",
-        checklist: [
-            { text: "Tạo tài khoản VNPay Sandbox Merchant", done: true },
-            { text: "Tạo hàm băm bảo mật SHA512 Checksum", done: false },
-            { text: "Kiểm thử luồng callback IPN", done: false }
-        ],
-        blocked: false,
-        links: [],
-        comments: []
-    },
-    {
-        id: "TASK-08",
-        issueKey: "TF-108",
-        issueType: "BUG",
-        epicKey: "TF-110",
-        sprintId: "",
-        storyPoints: 3,
-        originalEstimate: "3h",
-        remainingEstimate: "3h",
-        reporter: "Trần Minh Huy",
-        labels: "format, pdf, invoice",
-        components: "Checkout",
-        fixVersion: "v1.1.0",
-        title: "Lỗi hiển thị sai định dạng tiền tệ VND trong biên lai PDF",
-        courseName: "CS301 · Kỹ thuật phần mềm",
-        projectName: "Ứng dụng Kết nối Trường",
-        projectId: "PRJ-01",
-        dueDate: "2026-11-18",
-        priority: "medium",
-        status: "todo",
-        assignedTo: "Trần Minh Huy",
-        assignedBy: "Nguyễn Minh Anh",
-        estimatedHours: "3 giờ",
-        spentHours: "0 giờ",
-        description: "Dấu phân cách hàng nghìn bị in thành dấu chấm phẩy thay vì dấu chấm khi xuất PDF.",
-        checklist: [],
-        blocked: false,
-        links: [],
-        comments: []
-    },
-    {
-        id: "TASK-09",
-        issueKey: "TF-109",
-        issueType: "TASK",
-        epicKey: "TF-100",
-        sprintId: "",
-        storyPoints: 5,
-        originalEstimate: "8h",
-        remainingEstimate: "8h",
-        reporter: "Phạm Quang",
-        labels: "devops, docker, ci-cd",
-        components: "DevOps",
-        fixVersion: "v1.1.0",
-        title: "Viết kịch bản tự động hóa CI/CD với Docker và GitLab Actions",
-        courseName: "CS301 · Kỹ thuật phần mềm",
-        projectName: "Ứng dụng Kết nối Trường",
-        projectId: "PRJ-01",
-        dueDate: "2026-11-25",
-        priority: "medium",
-        status: "todo",
-        assignedTo: "Phạm Quang",
-        assignedBy: "Nguyễn Minh Anh",
-        estimatedHours: "8 giờ",
-        spentHours: "0 giờ",
-        description: "Cấu hình Dockerfile đa tầng và pipeline tự động build và chạy unit test khi merge vào main.",
-        checklist: [],
-        blocked: false,
-        links: [],
-        comments: []
-    }
+    // === PRJ-01: BGO – Board Games Online (Điện toán đám mây) ===
+    { id: 'TASK-BGO-S1-1', issueKey: 'BGO-098', issueType: 'STORY', epicKey: 'BGO-100', sprintId: 'SPR-01', storyPoints: 5, reporter: 'Thái Hoàng Nguyễn', title: 'Khởi tạo Flask + Socket.IO Server và sảnh chờ (Lobby)', courseName: 'CLD301 · Điện toán đám mây', projectName: 'BGO – Board Games Online', projectId: 'PRJ-01', dueDate: '2026-10-10', priority: 'high', status: 'done', assignedTo: 'Thái Hoàng Nguyễn', repo: 'bgo-cloud-platform', branch: 'feature/BGO-098-lobby', description: 'Thiết lập kết nối Socket.IO phòng chơi theo Room ID và tạo giao diện Sunset Glassmorphism.', checklist: [{ text: 'Tạo phòng và tham gia phòng qua mã 6 ký tự', done: true }] },
+    { id: 'TASK-BGO-S1-2', issueKey: 'BGO-099', issueType: 'STORY', epicKey: 'BGO-120', sprintId: 'SPR-01', storyPoints: 5, reporter: 'Thái Hoàng Nguyễn', title: 'Hoàn thiện game Cờ Caro (Gomoku) & Cờ Cá Ngựa (Ludo)', courseName: 'CLD301 · Điện toán đám mây', projectName: 'BGO – Board Games Online', projectId: 'PRJ-01', dueDate: '2026-10-17', priority: 'high', status: 'done', assignedTo: 'Trần Minh Huy', repo: 'bgo-frontend-sunset', branch: 'feature/BGO-099-caro-ludo', description: 'Xử lý luật thắng 5 quân liên tiếp và tung xúc xắc Ludo real-time.', checklist: [{ text: 'Đồng bộ lượt đánh & phát hiện người thắng', done: true }] },
+
+    // Sprint 2 (Active - ĐỦ TẤT CẢ TRẠNG THÁI: todo, in_progress, in_review, testing, rework, done)
+    { id: 'TSK-101', issueKey: 'BGO-101', issueType: 'TASK', epicKey: 'BGO-100', sprintId: 'SPR-02', storyPoints: 5, reporter: 'Thái Hoàng Nguyễn', title: 'Thiết kế Kubernetes Deployment, Service & /health check', courseName: 'CLD301 · Điện toán đám mây', projectName: 'BGO – Board Games Online', projectId: 'PRJ-01', dueDate: '2026-10-25', priority: 'high', status: 'done', assignedTo: 'Thái Hoàng Nguyễn', repo: 'bgo-cloud-platform', branch: 'feature/BGO-101-k8s', description: 'Viết manifest k8s/bgo-k8s.yaml cho cụm Pod Flask-SocketIO, gắn liveness/readiness probe /health.', checklist: [{ text: 'Viết Deployment 2 replicas', done: true }, { text: 'Kiểm thử endpoint /health trả HTTP 200', done: true }] },
+    { id: 'TSK-102', issueKey: 'BGO-102', issueType: 'STORY', epicKey: 'BGO-120', sprintId: 'SPR-02', storyPoints: 8, reporter: 'Thái Hoàng Nguyễn', title: 'Đồng bộ WebSocket bàn chơi Cờ Tỷ Phú (Property Tycoon)', courseName: 'CLD301 · Điện toán đám mây', projectName: 'BGO – Board Games Online', projectId: 'PRJ-01', dueDate: '2026-11-05', priority: 'urgent', status: 'in_progress', assignedTo: 'Trần Minh Huy', repo: 'bgo-cloud-platform', branch: 'feature/BGO-102-tycoon', description: 'Xử lý tung xúc xắc, mua ô đất, thu tiền thuê và phát sóng trạng thái bàn chơi qua Socket.IO.', checklist: [{ text: 'Xử lý lượt đi và qua ô Bắt đầu +200$', done: true }, { text: 'Cơ chế đấu giá đất & thế chấp', done: false }] },
+    { id: 'TSK-103', issueKey: 'BGO-103', issueType: 'STORY', epicKey: 'BGO-120', sprintId: 'SPR-02', storyPoints: 5, reporter: 'Thái Hoàng Nguyễn', title: 'Xây dựng logic Gem Kingdom (Splendor) & kho đá quý', courseName: 'CLD301 · Điện toán đám mây', projectName: 'BGO – Board Games Online', projectId: 'PRJ-01', dueDate: '2026-11-08', priority: 'high', status: 'in_review', assignedTo: 'Lê Thu Hà', repo: 'bgo-frontend-sunset', branch: 'feature/BGO-103-gem-kingdom', description: 'Cài đặt kiểm tra ngân hàng 5 loại đá quý, đặt thẻ phát triển cấp 1-3 và kích hoạt thẻ quý tộc.', checklist: [{ text: 'Lấy tối đa 3 gem khác màu hoặc 2 gem cùng màu', done: true }, { text: 'Kiểm tra điều kiện nhận Noble card', done: true }] },
+    { id: 'TSK-104', issueKey: 'BGO-104', issueType: 'BUG', epicKey: 'BGO-100', sprintId: 'SPR-02', storyPoints: 3, reporter: 'Thái Hoàng Nguyễn', title: 'Sửa lỗi mất đồng bộ khi người chơi reconnect vào phòng Caro', courseName: 'CLD301 · Điện toán đám mây', projectName: 'BGO – Board Games Online', projectId: 'PRJ-01', dueDate: '2026-11-04', priority: 'urgent', status: 'testing', assignedTo: 'Lê Hoàng Nam', repo: 'bgo-cloud-platform', branch: 'bugfix/BGO-104-reconnect', description: 'Khôi phục lại state bàn cờ 15x15 và lượt đánh khi Socket.IO tái kết nối sang Pod khác trên Kubernetes.', checklist: [{ text: 'Lưu room snapshot vào shared cache/SQLite', done: true }, { text: 'Test F5 trình duyệt giữa trận không mất quân cờ', done: false }] },
+    { id: 'TSK-105', issueKey: 'BGO-105', issueType: 'TASK', epicKey: 'BGO-100', sprintId: 'SPR-02', storyPoints: 3, reporter: 'Thái Hoàng Nguyễn', title: 'Tối ưu Dockerfile Multi-stage & Docker Compose MySQL', courseName: 'CLD301 · Điện toán đám mây', projectName: 'BGO – Board Games Online', projectId: 'PRJ-01', dueDate: '2026-11-12', priority: 'medium', status: 'todo', assignedTo: 'Phạm Thùy Dương', repo: 'bgo-cloud-platform', branch: 'feature/BGO-105-docker', description: 'Giảm dung lượng image Flask xuống dưới 180MB và cấu hình healthcheck MySQL trong docker-compose.yml.', checklist: [{ text: 'Tách build stage với python:3.11-slim', done: false }] },
+    { id: 'TSK-108', issueKey: 'BGO-108', issueType: 'BUG', epicKey: 'BGO-120', sprintId: 'SPR-02', storyPoints: 2, reporter: 'Lê Thu Hà', title: 'Sửa lỗi hiển thị điểm thẻ trên giao diện mobile Sunset Glassmorphism', courseName: 'CLD301 · Điện toán đám mây', projectName: 'BGO – Board Games Online', projectId: 'PRJ-01', dueDate: '2026-11-09', priority: 'medium', status: 'rework', assignedTo: 'Lê Hoàng Nam', repo: 'bgo-frontend-sunset', branch: 'bugfix/BGO-108-mobile-ui', description: 'Thẻ bài Gem Kingdom bị tràn viền ở màn hình nhỏ < 390px; đã review yêu cầu chỉnh lại grid responsive.', checklist: [{ text: 'Thu gọn padding card trên màn hình điện thoại', done: false }] },
+
+    // Sprint 3 (Future) & Backlog
+    { id: 'TSK-106', issueKey: 'BGO-106', issueType: 'STORY', epicKey: 'BGO-120', sprintId: 'SPR-03', storyPoints: 5, reporter: 'Thái Hoàng Nguyễn', title: 'Xây dựng chế độ Undercover (Bỏ phiếu & vai trò ẩn)', courseName: 'CLD301 · Điện toán đám mây', projectName: 'BGO – Board Games Online', projectId: 'PRJ-01', dueDate: '2026-11-28', priority: 'medium', status: 'todo', assignedTo: 'Lê Hoàng Nam', repo: 'bgo-cloud-platform', branch: 'feature/BGO-106-undercover', description: 'Chia từ khóa Civilian/Undercover/Mr.White và đếm phiếu loại người chơi theo vòng.', checklist: [] },
+    { id: 'TSK-107', issueKey: 'BGO-107', issueType: 'TASK', epicKey: 'BGO-100', sprintId: 'SPR-03', storyPoints: 5, reporter: 'Thái Hoàng Nguyễn', title: 'Cấu hình Horizontal Pod Autoscaler (HPA) cho Kubernetes', courseName: 'CLD301 · Điện toán đám mây', projectName: 'BGO – Board Games Online', projectId: 'PRJ-01', dueDate: '2026-12-02', priority: 'high', status: 'todo', assignedTo: 'Thái Hoàng Nguyễn', repo: 'bgo-cloud-platform', branch: 'feature/BGO-107-hpa', description: 'Tự động scale từ 2 lên 5 Pod khi CPU vượt 70%.', checklist: [] },
+    { id: 'TSK-109', issueKey: 'BGO-109', issueType: 'TASK', epicKey: 'BGO-100', sprintId: '', storyPoints: 3, reporter: 'Thái Hoàng Nguyễn', title: 'Tích hợp GitHub Actions CI/CD tự động build & push Docker image', courseName: 'CLD301 · Điện toán đám mây', projectName: 'BGO – Board Games Online', projectId: 'PRJ-01', dueDate: '2026-12-10', priority: 'low', status: 'todo', assignedTo: 'Phạm Thùy Dương', repo: 'bgo-cloud-platform', branch: 'feature/BGO-109-cicd', description: 'Pipeline chạy pytest và đẩy Docker image lên Docker Hub mỗi khi merge main.', checklist: [] },
+
+    // === PRJ-02: Hệ thống Gợi ý Chơi cờ AI (Trí tuệ nhân tạo) ===
+    { id: 'TSK-204', issueKey: 'AI-204', issueType: 'STORY', epicKey: 'AI-200', sprintId: 'SPR-04', storyPoints: 5, reporter: 'Trần Minh Huy', title: 'Khởi tạo bộ sinh nước đi hợp lệ & kiểm tra chiếu hết', courseName: 'AI3201 · Trí tuệ nhân tạo', projectName: 'Hệ thống Gợi ý Chơi cờ AI', projectId: 'PRJ-02', dueDate: '2026-10-16', priority: 'high', status: 'done', assignedTo: 'Trần Minh Huy', repo: 'chess-ai-recommender', branch: 'feature/AI-204-movegen', description: 'Hỗ trợ đầy đủ nhập thành, bắt tốt qua đường và phong cấp.', checklist: [{ text: 'Pass 100% Perft test độ sâu 3', done: true }] },
+    { id: 'TSK-201', issueKey: 'AI-201', issueType: 'STORY', epicKey: 'AI-200', sprintId: 'SPR-05', storyPoints: 8, reporter: 'Trần Minh Huy', title: 'Cài đặt thuật toán Minimax cắt tỉa Alpha-Beta độ sâu 5', courseName: 'AI3201 · Trí tuệ nhân tạo', projectName: 'Hệ thống Gợi ý Chơi cờ AI', projectId: 'PRJ-02', dueDate: '2026-11-05', priority: 'high', status: 'in_progress', assignedTo: 'Thái Hoàng Nguyễn', repo: 'chess-ai-recommender', branch: 'feature/AI-201-alphabeta', description: 'Áp dụng Move Ordering (MVV-LVA) để tăng tỉ lệ cắt nhánh Alpha-Beta giảm 60% thời gian suy nghĩ.', checklist: [{ text: 'Cài đặt Alpha-Beta pruning cơ bản', done: true }, { text: 'Tối ưu Transposition Table Zobrist Hash', done: false }] },
+    { id: 'TSK-202', issueKey: 'AI-202', issueType: 'TASK', epicKey: 'AI-200', sprintId: 'SPR-05', storyPoints: 5, reporter: 'Trần Minh Huy', title: 'Xây dựng hàm Heuristic đánh giá thế cờ & kiểm soát trung tâm', courseName: 'AI3201 · Trí tuệ nhân tạo', projectName: 'Hệ thống Gợi ý Chơi cờ AI', projectId: 'PRJ-02', dueDate: '2026-11-07', priority: 'high', status: 'in_review', assignedTo: 'Nguyễn Khánh Linh', repo: 'chess-ai-recommender', branch: 'feature/AI-202-heuristic', description: 'Tính điểm vật chất quân cờ, Piece-Square Table và độ an toàn của Vua.', checklist: [{ text: 'Cân bằng trọng số tàn cuộc & khai cuộc', done: true }] },
+    { id: 'TSK-203', issueKey: 'AI-203', issueType: 'TASK', epicKey: 'AI-200', sprintId: 'SPR-05', storyPoints: 3, reporter: 'Trần Minh Huy', title: 'API trả về Top 3 nước đi gợi ý kèm điểm đánh giá', courseName: 'AI3201 · Trí tuệ nhân tạo', projectName: 'Hệ thống Gợi ý Chơi cờ AI', projectId: 'PRJ-02', dueDate: '2026-11-10', priority: 'medium', status: 'testing', assignedTo: 'Phạm Quang Minh', repo: 'chess-ai-recommender', branch: 'feature/AI-203-top3-api', description: 'Endpoint REST trả về 3 phương án tốt nhất cùng đánh giá lợi thế (+/- điểm).', checklist: [{ text: 'Kiểm thử thời gian phản hồi < 1.2s', done: false }] },
+    { id: 'TSK-205', issueKey: 'AI-205', issueType: 'TASK', epicKey: 'AI-200', sprintId: 'SPR-05', storyPoints: 3, reporter: 'Trần Minh Huy', title: 'Giao diện gợi ý nước đi trực quan bằng mũi tên trên bàn cờ', courseName: 'AI3201 · Trí tuệ nhân tạo', projectName: 'Hệ thống Gợi ý Chơi cờ AI', projectId: 'PRJ-02', dueDate: '2026-11-12', priority: 'medium', status: 'todo', assignedTo: 'Đỗ Anh Khoa', repo: 'chess-ai-recommender', branch: 'feature/AI-205-hint-ui', description: 'Vẽ mũi tên SVG màu xanh/vàng theo mức điểm của Top 3 nước đi AI.', checklist: [] },
+    { id: 'TSK-206', issueKey: 'AI-206', issueType: 'STORY', epicKey: 'AI-200', sprintId: 'SPR-06', storyPoints: 5, reporter: 'Trần Minh Huy', title: 'Tích hợp Monte Carlo Tree Search (MCTS) cho cờ Caro 15x15', courseName: 'AI3201 · Trí tuệ nhân tạo', projectName: 'Hệ thống Gợi ý Chơi cờ AI', projectId: 'PRJ-02', dueDate: '2026-12-05', priority: 'medium', status: 'todo', assignedTo: 'Thái Hoàng Nguyễn', repo: 'chess-ai-recommender', branch: 'feature/AI-206-mcts', description: 'So sánh tỷ lệ thắng giữa Alpha-Beta và MCTS ở 1000 lượt mô phỏng.', checklist: [] },
+
+    // === PRJ-03: Hệ thống Quản lý Sách (Lập trình nâng cao) ===
+    { id: 'TSK-300', issueKey: 'BK-300', issueType: 'TASK', epicKey: 'BK-300', sprintId: 'SPR-07', storyPoints: 5, reporter: 'Lê Thu Hà', title: 'Thiết kế các lớp Entity, DAL, BUS và kết nối JDBC MySQL', courseName: 'ADV2104 · Lập trình nâng cao', projectName: 'Hệ thống Quản lý Sách', projectId: 'PRJ-03', dueDate: '2026-10-16', priority: 'high', status: 'done', assignedTo: 'Lê Thu Hà', repo: 'book-management-oop', branch: 'feature/BK-300-oop-layers', description: 'Phân tách rõ trách nhiệm 3 tầng, áp dụng Interface Generic Repository.', checklist: [{ text: 'Tạo Book, Author, Reader, BorrowTicket entities', done: true }] },
+    { id: 'TSK-301', issueKey: 'BK-301', issueType: 'STORY', epicKey: 'BK-300', sprintId: 'SPR-08', storyPoints: 5, reporter: 'Lê Thu Hà', title: 'Xây dựng module CRUD Sách, Thể loại và kiểm tra mã ISBN', courseName: 'ADV2104 · Lập trình nâng cao', projectName: 'Hệ thống Quản lý Sách', projectId: 'PRJ-03', dueDate: '2026-11-06', priority: 'high', status: 'in_progress', assignedTo: 'Thái Hoàng Nguyễn', repo: 'book-management-oop', branch: 'feature/BK-301-crud-book', description: 'Thêm/sửa/xóa đầu sách, validate định dạng ISBN-13 và xử lý Custom Exception.', checklist: [{ text: 'Validate ISBN-13 & năm xuất bản hợp lệ', done: true }, { text: 'Unit Test BookService CRUD', done: false }] },
+    { id: 'TSK-302', issueKey: 'BK-302', issueType: 'STORY', epicKey: 'BK-300', sprintId: 'SPR-08', storyPoints: 5, reporter: 'Lê Thu Hà', title: 'Nghiệp vụ Mượn - Trả sách và tính phí phạt quá hạn', courseName: 'ADV2104 · Lập trình nâng cao', projectName: 'Hệ thống Quản lý Sách', projectId: 'PRJ-03', dueDate: '2026-11-08', priority: 'high', status: 'in_review', assignedTo: 'Vũ Bảo Anh', repo: 'book-management-oop', branch: 'feature/BK-302-borrow-return', description: 'Kiểm tra số lượng tồn kho sách khi mượn, tự động trừ kho và tính tiền phạt theo ngày trễ.', checklist: [{ text: 'Cập nhật tồn kho nguyên tử trong transaction', done: true }] },
+    { id: 'TSK-303', issueKey: 'BK-303', issueType: 'BUG', epicKey: 'BK-300', sprintId: 'SPR-08', storyPoints: 3, reporter: 'Lê Thu Hà', title: 'Sửa lỗi tìm kiếm tiếng Việt có dấu theo tên tác giả', courseName: 'ADV2104 · Lập trình nâng cao', projectName: 'Hệ thống Quản lý Sách', projectId: 'PRJ-03', dueDate: '2026-11-09', priority: 'medium', status: 'testing', assignedTo: 'Đặng Tuấn Kiệt', repo: 'book-management-oop', branch: 'bugfix/BK-303-search-vi', description: 'Chuẩn hóa Unicode NFD khi tìm kiếm không phân biệt hoa thường và dấu tiếng Việt.', checklist: [{ text: 'Test tìm "Nguyen Nhat Anh" khớp "Nguyễn Nhật Ánh"', done: true }] },
+    { id: 'TSK-304', issueKey: 'BK-304', issueType: 'TASK', epicKey: 'BK-300', sprintId: 'SPR-08', storyPoints: 3, reporter: 'Lê Thu Hà', title: 'Quản lý thẻ độc giả & giới hạn số sách đang mượn', courseName: 'ADV2104 · Lập trình nâng cao', projectName: 'Hệ thống Quản lý Sách', projectId: 'PRJ-03', dueDate: '2026-11-12', priority: 'medium', status: 'todo', assignedTo: 'Lê Hoàng Nam', repo: 'book-management-oop', branch: 'feature/BK-304-reader-limit', description: 'Mỗi độc giả được mượn tối đa 5 cuốn sách cùng lúc.', checklist: [] },
+    { id: 'TSK-305', issueKey: 'BK-305', issueType: 'TASK', epicKey: 'BK-300', sprintId: 'SPR-09', storyPoints: 5, reporter: 'Lê Thu Hà', title: 'Thống kê Top sách mượn nhiều & xuất báo cáo CSV', courseName: 'ADV2104 · Lập trình nâng cao', projectName: 'Hệ thống Quản lý Sách', projectId: 'PRJ-03', dueDate: '2026-12-06', priority: 'low', status: 'todo', assignedTo: 'Thái Hoàng Nguyễn', repo: 'book-management-oop', branch: 'feature/BK-305-export-csv', description: 'Xuất file UTF-8 BOM CSV mở chuẩn tiếng Việt trên Excel.', checklist: [] }
 ];
 
 const DEFAULT_CALENDAR_EVENTS = [
-    { id: "EVT-01", title: "Họp nhóm dự án Kết nối Trường", type: "meeting", date: "2026-10-09", time: "09:00", location: "Google Meet" },
-    { id: "EVT-02", title: "Lịch học trên lớp CS301", type: "class", date: "2026-10-10", time: "10:00–11:30", location: "Phòng B2-405" },
-    { id: "EVT-03", title: "Hạn nộp khảo sát người dùng", type: "deadline", date: "2026-10-12", time: "23:59", location: "TeamFlow Portal" },
-    { id: "EVT-04", title: "Review giao diện nhóm DES210", type: "meeting", date: "2026-10-14", time: "10:00", location: "Thư viện tầng 2" }
+    { id: 'EVT-01', title: 'Demo Docker & Kubernetes BGO giữa kỳ', type: 'deadline', date: '2026-11-05', time: '09:00', location: 'Phòng Lab Cloud B2-405' },
+    { id: 'EVT-02', title: 'Họp nhóm BGO Review Sprint 2', type: 'meeting', date: '2026-11-08', time: '20:00', location: 'Google Meet' },
+    { id: 'EVT-03', title: 'Báo cáo tiến độ AI Minimax Alpha-Beta', type: 'class', date: '2026-11-10', time: '13:30', location: 'Giảng đường A1-302' },
+    { id: 'EVT-04', title: 'Kiểm tra giữa kỳ kiến trúc OOP Quản lý Sách', type: 'deadline', date: '2026-11-12', time: '09:00', location: 'Phòng máy B1-204' }
 ];
 
 const DEFAULT_MESSAGES = {
-    "PRJ-01": [
-        { author: "Trần Minh Huy", time: "09:14", text: "Mình đã cập nhật bản khảo sát người dùng lên tài liệu chung rồi nhé.", outgoing: false },
-        { author: "Nguyễn Minh Anh", time: "09:18", text: "Cảm ơn Huy! Mình sẽ kiểm tra và tổng hợp phản hồi trước buổi họp ngày mai.", outgoing: true },
-        { author: "Lê Thu Hà", time: "09:21", text: "Nhớ hoàn thiện slide trước thứ Hai nhé cả nhóm!", outgoing: false }
+    'PRJ-01': [
+        { author: 'Thái Hoàng Nguyễn', time: '09:10', text: 'Cả nhóm kiểm tra lại manifest k8s/bgo-k8s.yaml và test /health trước buổi demo Cloud nhé!', outgoing: true },
+        { author: 'Trần Minh Huy', time: '09:15', text: 'Mình đang hoàn tất BGO-102 Cờ Tỷ Phú Socket.IO, xong sẽ nộp duyệt Camunda ngay.', outgoing: false },
+        { author: 'Lê Thu Hà', time: '09:20', text: 'Mình đã gửi BGO-103 Gem Kingdom sang cột Chờ duyệt rồi đó nhóm trưởng.', outgoing: false }
     ],
-    "PRJ-02": [
-        { author: "Trần Minh Huy", time: "14:10", text: "API đã được bổ sung generic DAO cho bảng document.", outgoing: false }
+    'PRJ-02': [
+        { author: 'Trần Minh Huy', time: '14:05', text: 'Nhóm Trí tuệ nhân tạo chú ý benchmark tốc độ Alpha-Beta depth 5 dưới 1.2s nhé.', outgoing: false },
+        { author: 'Thái Hoàng Nguyễn', time: '14:12', text: 'Ok Huy, mình đang thêm Zobrist Hash để giảm số node duyệt.', outgoing: true }
     ],
-    "PRJ-03": [
-        { author: "Vũ Thảo", time: "10:30", text: "Gửi mọi người kết quả phỏng vấn 10 sinh viên sáng nay.", outgoing: false }
+    'PRJ-03': [
+        { author: 'Lê Thu Hà', time: '10:30', text: 'Mọi người bám đúng phân tầng Entity - DAL - BUS khi làm CRUD Sách & Mượn trả nhé.', outgoing: false },
+        { author: 'Thái Hoàng Nguyễn', time: '10:35', text: 'Mình đang hoàn thiện kiểm tra ISBN-13 cho module Quản lý Sách.', outgoing: true }
     ]
 };
 
@@ -804,97 +454,50 @@ class AppStateManager {
 
     loadUserData(email) {
         const key = email ? email.toLowerCase() : 'default';
-        const isDefaultDemoUser = (key === 'minhanh@sv.edu.vn' || key === 'default' || key === 'huy@sv.edu.vn' || key === 'owner@jiraiya.local' || key === 'member@jiraiya.local');
+        const seedVersionKey = `tf_seed_version_${key}`;
+        const CURRENT_SEED_VERSION = 'v4_bgo_clean';
 
-        const savedCourses = localStorage.getItem(`tf_courses_${key}`) || (isDefaultDemoUser ? localStorage.getItem('tf_courses') : null);
-        const savedProjects = localStorage.getItem(`tf_projects_${key}`) || (isDefaultDemoUser ? localStorage.getItem('tf_projects') : null);
-        const savedTasks = localStorage.getItem(`tf_tasks_${key}`) || (isDefaultDemoUser ? localStorage.getItem('tf_tasks') : null);
-        const savedEvents = localStorage.getItem(`tf_events_${key}`) || (isDefaultDemoUser ? localStorage.getItem('tf_events') : null);
-        const savedMessages = localStorage.getItem(`tf_messages_${key}`) || (isDefaultDemoUser ? localStorage.getItem('tf_messages') : null);
-        const savedSprints = localStorage.getItem(`tf_sprints_${key}`) || (isDefaultDemoUser ? localStorage.getItem('tf_sprints') : null);
-        const savedRepos = localStorage.getItem(`tf_repos_${key}`) || (isDefaultDemoUser ? localStorage.getItem('tf_repos') : null);
-        const savedEpics = localStorage.getItem(`tf_epics_${key}`) || (isDefaultDemoUser ? localStorage.getItem('tf_epics') : null);
-
-        if (savedCourses !== null) {
-            try { this.courses = JSON.parse(savedCourses); } catch (_) { this.courses = []; }
-        } else {
-            this.courses = isDefaultDemoUser ? JSON.parse(JSON.stringify(DEFAULT_COURSES)) : [];
-        }
-
-        if (savedProjects !== null) {
-            try { this.projects = JSON.parse(savedProjects); } catch (_) { this.projects = []; }
-        } else {
-            this.projects = isDefaultDemoUser ? JSON.parse(JSON.stringify(DEFAULT_PROJECTS)) : [];
-        }
-
-        
-        // Clean sprint names and ensure active sprint has tasks across all phases (syncing with Workflow)
-        if (this.sprints && this.sprints.length > 0) {
-            this.sprints.forEach(sp => {
-                sp.name = cleanSprintName(sp.name);
+        if (localStorage.getItem(seedVersionKey) !== CURRENT_SEED_VERSION) {
+            // Migrate stale legacy cache (VNPAY / TMĐT / Thư viện Số) to the 3 new academic projects
+            ['tf_courses_', 'tf_projects_', 'tf_tasks_', 'tf_events_', 'tf_messages_', 'tf_sprints_', 'tf_repos_', 'tf_epics_', 'tf_members_', 'tf_initiatives_'].forEach(prefix => {
+                localStorage.removeItem(`${prefix}${key}`);
             });
+            ['tf_courses', 'tf_projects', 'tf_tasks', 'tf_events', 'tf_messages', 'tf_sprints', 'tf_repos', 'tf_epics', 'tf_members', 'tf_initiatives'].forEach(k => {
+                localStorage.removeItem(k);
+            });
+            localStorage.setItem(seedVersionKey, CURRENT_SEED_VERSION);
         }
-        if (this.tasks && this.tasks.length > 0) {
-            const hasReviewInActive = this.tasks.some(t => t.sprintId === 'SPR-02' && (t.status === 'review' || t.status === 'IN_REVIEW'));
-            if (!hasReviewInActive) {
-                const t102 = this.tasks.find(t => t.issueKey === 'TF-102' || t.id === 'TASK-02');
-                if (t102) {
-                    t102.sprintId = 'SPR-02';
-                    t102.status = 'review';
-                }
+
+        const safeParse = (raw, fallback) => {
+            if (raw === null || raw === undefined) return JSON.parse(JSON.stringify(fallback));
+            try {
+                const parsed = JSON.parse(raw);
+                return parsed !== null ? parsed : JSON.parse(JSON.stringify(fallback));
+            } catch (_) {
+                return JSON.parse(JSON.stringify(fallback));
             }
-        }
+        };
 
-        if (savedTasks !== null) {
-            try { this.tasks = JSON.parse(savedTasks); } catch (_) { this.tasks = []; }
-        } else {
-            this.tasks = isDefaultDemoUser ? JSON.parse(JSON.stringify(DEFAULT_TASKS)) : [];
-        }
-
-        if (savedEvents !== null) {
-            try { this.events = JSON.parse(savedEvents); } catch (_) { this.events = []; }
-        } else {
-            this.events = isDefaultDemoUser ? JSON.parse(JSON.stringify(DEFAULT_CALENDAR_EVENTS)) : [];
-        }
-
-        if (savedMessages !== null) {
-            try { this.messages = JSON.parse(savedMessages); } catch (_) { this.messages = {}; }
-        } else {
-            this.messages = isDefaultDemoUser ? JSON.parse(JSON.stringify(DEFAULT_MESSAGES)) : {};
-        }
-
-        if (savedSprints !== null) {
-            try { this.sprints = JSON.parse(savedSprints); } catch (_) { this.sprints = []; }
-        } else {
-            this.sprints = isDefaultDemoUser ? JSON.parse(JSON.stringify(DEFAULT_SPRINTS)) : [];
-        }
-
-        if (savedRepos !== null) {
-            try { this.repositories = JSON.parse(savedRepos); } catch (_) { this.repositories = []; }
-        } else {
-            this.repositories = isDefaultDemoUser ? JSON.parse(JSON.stringify(DEFAULT_REPOSITORIES)) : [];
-        }
-
-        if (savedEpics !== null) {
-            try { this.epics = JSON.parse(savedEpics); } catch (_) { this.epics = []; }
-        } else {
-            this.epics = isDefaultDemoUser ? JSON.parse(JSON.stringify(DEFAULT_EPICS)) : [];
-        }
-
-        const savedMembers = localStorage.getItem(`tf_members_${key}`) || (isDefaultDemoUser ? localStorage.getItem('tf_members') : null);
-        if (savedMembers !== null) {
-            try { this.members = JSON.parse(savedMembers); } catch (_) { this.members = []; }
-        } else {
-            this.members = isDefaultDemoUser ? JSON.parse(JSON.stringify(DEFAULT_MEMBERS)) : [];
-        }
-
+        this.courses = safeParse(localStorage.getItem(`tf_courses_${key}`), DEFAULT_COURSES);
+        this.projects = safeParse(localStorage.getItem(`tf_projects_${key}`), DEFAULT_PROJECTS);
+        this.tasks = safeParse(localStorage.getItem(`tf_tasks_${key}`), DEFAULT_TASKS);
+        this.events = safeParse(localStorage.getItem(`tf_events_${key}`), DEFAULT_CALENDAR_EVENTS);
+        this.messages = safeParse(localStorage.getItem(`tf_messages_${key}`), DEFAULT_MESSAGES);
+        this.sprints = safeParse(localStorage.getItem(`tf_sprints_${key}`), DEFAULT_SPRINTS);
+        this.repositories = safeParse(localStorage.getItem(`tf_repos_${key}`), DEFAULT_REPOSITORIES);
+        this.epics = safeParse(localStorage.getItem(`tf_epics_${key}`), DEFAULT_EPICS);
+        this.members = safeParse(localStorage.getItem(`tf_members_${key}`), DEFAULT_MEMBERS);
         this.commits = JSON.parse(JSON.stringify(DEFAULT_COMMITS));
         this.pullRequests = JSON.parse(JSON.stringify(DEFAULT_PULL_REQUESTS));
 
-        // Ensure sprints list contains all 6 default sprints for PRJ-01 and PRJ-02
-        if (!this.sprints || this.sprints.length === 0) {
+        // Clean sprint names & ensure default projects/sprints exist
+        if (!Array.isArray(this.projects) || this.projects.length === 0) {
+            this.projects = JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
+        }
+        if (!Array.isArray(this.sprints) || this.sprints.length === 0) {
             this.sprints = JSON.parse(JSON.stringify(DEFAULT_SPRINTS));
         } else {
+            this.sprints.forEach(sp => { sp.name = cleanSprintName(sp.name); });
             DEFAULT_SPRINTS.forEach(dsp => {
                 if (!this.sprints.some(sp => sp.id === dsp.id)) {
                     this.sprints.push(JSON.parse(JSON.stringify(dsp)));
@@ -902,57 +505,21 @@ class AppStateManager {
             });
         }
 
-        // Ensure complete multi-sprint sample tasks for PRJ-01 and PRJ-02 across all user sessions
-        const masterSprintTasks = [
-            // PRJ-01: Sprint 1 (Completed - 100% DONE)
-            { id: "TASK-PRJ01-S1-01", issueKey: "TF-100", issueType: "STORY", epicKey: "TF-100", sprintId: "SPR-01", storyPoints: 5, reporter: "Nguyễn Minh Anh", title: "Khởi tạo kiến trúc hệ thống & Thiết lập CSDL MySQL", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "Ứng dụng Kết nối Trường", projectId: "PRJ-01", dueDate: "2026-10-10", priority: "high", status: "DONE", assignedTo: "Nguyễn Minh Anh", description: "Thiết lập cấu trúc thư mục, khởi tạo Hibernate DAO và cấu hình JPA." },
-            { id: "TASK-PRJ01-S1-02", issueKey: "TF-106", issueType: "TASK", epicKey: "TF-100", sprintId: "SPR-01", storyPoints: 3, reporter: "Lê Thu Hà", title: "Đặc tả Use Case & Thiết kế Mockup Figma màn hình chính", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "Ứng dụng Kết nối Trường", projectId: "PRJ-01", dueDate: "2026-10-12", priority: "medium", status: "DONE", assignedTo: "Lê Thu Hà", description: "Vẽ wireframe và thiết kế layout responsive trên Figma." },
-            { id: "TASK-PRJ01-S1-03", issueKey: "TF-110", issueType: "TASK", epicKey: "TF-100", sprintId: "SPR-01", storyPoints: 5, reporter: "Trần Minh Huy", title: "Cấu hình Spring Boot 3 & Tích hợp Camunda BPMN Engine", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "Ứng dụng Kết nối Trường", projectId: "PRJ-01", dueDate: "2026-10-14", priority: "urgent", status: "DONE", assignedTo: "Thái Hoàng Nguyễn", description: "Cài đặt Camunda starter, nạp sơ đồ BPMN task_approval_process.bpmn." },
-
-            // PRJ-01: Sprint 2 (Active - TODO, DOING, REVIEW)
-            { id: "TASK-01", issueKey: "TF-101", issueType: "TASK", epicKey: "TF-100", sprintId: "SPR-02", storyPoints: 5, reporter: "Nguyễn Minh Anh", title: "Nộp bản phân tích đặc tả yêu cầu phần mềm (SRS)", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "Ứng dụng Kết nối Trường", projectId: "PRJ-01", dueDate: "2026-10-09", priority: "urgent", status: "overdue", assignedTo: "Nguyễn Minh Anh", description: "Hoàn thiện và gửi bản phân tích đặc tả yêu cầu người dùng (SRS) lên cổng học tập." },
-            { id: "TASK-02", issueKey: "TF-102", issueType: "STORY", epicKey: "TF-100", sprintId: "SPR-02", storyPoints: 3, reporter: "Lê Thu Hà", title: "Hoàn thiện bộ câu hỏi khảo sát người dùng", courseName: "DES210 · Thiết kế tương tác", projectName: "Ứng dụng Kết nối Trường", projectId: "PRJ-01", dueDate: "2026-10-12", priority: "medium", status: "review", assignedTo: "Lê Thu Hà", description: "Phỏng vấn 15 sinh viên và 3 giảng viên để thu thập insight giao diện." },
-            { id: "TASK-03", issueKey: "TF-103", issueType: "TASK", epicKey: "TF-100", sprintId: "SPR-02", storyPoints: 3, reporter: "Trần Minh Huy", title: "Viết báo cáo tiến độ giai đoạn 1 (Midterm Report)", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "Ứng dụng Kết nối Trường", projectId: "PRJ-01", dueDate: "2026-10-14", priority: "high", status: "todo", assignedTo: "Trần Minh Huy", description: "Tổng hợp kết quả Sprint 1 và kế hoạch giải phóng mã nguồn." },
-            { id: "TASK-04", issueKey: "TF-104", issueType: "STORY", epicKey: "TF-100", sprintId: "SPR-02", storyPoints: 5, reporter: "Thái Hoàng Nguyễn", title: "Kiểm thử giao diện đăng nhập và phân quyền JWT", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "Ứng dụng Kết nối Trường", projectId: "PRJ-01", dueDate: "2026-10-15", priority: "high", status: "in_progress", assignedTo: "Thái Hoàng Nguyễn", description: "Viết Unit Test cho AuthController và kiểm tra hạn ngạch Token." },
-
-            // PRJ-01: Sprint 3 (Future - All TODO)
-            { id: "TASK-PRJ01-S3-01", issueKey: "TF-105", issueType: "STORY", epicKey: "TF-100", sprintId: "SPR-03", storyPoints: 3, reporter: "Phạm Quang", title: "Hệ thống thông báo đẩy & Email xác nhận đăng ký", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "Ứng dụng Kết nối Trường", projectId: "PRJ-01", dueDate: "2026-11-15", priority: "medium", status: "todo", assignedTo: "Phạm Quang", description: "Cấu hình JavaMailSender gửi email tự động khi có thông báo." },
-            { id: "TASK-PRJ01-S3-02", issueKey: "TF-111", issueType: "TASK", epicKey: "TF-100", sprintId: "SPR-03", storyPoints: 5, reporter: "Nguyễn Minh Anh", title: "Tối ưu hóa Lighthouse Core Web Vitals trên Mobile", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "Ứng dụng Kết nối Trường", projectId: "PRJ-01", dueDate: "2026-11-18", priority: "high", status: "todo", assignedTo: "Thái Hoàng Nguyễn", description: "Nén tài nguyên tĩnh và cải thiện điểm hiệu năng trên di động." },
-            { id: "TASK-PRJ01-S3-03", issueKey: "TF-112", issueType: "TASK", epicKey: "TF-100", sprintId: "SPR-03", storyPoints: 5, reporter: "Lê Thu Hà", title: "Tích hợp cổng thanh toán VNPay Sandbox thực tế", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "Ứng dụng Kết nối Trường", projectId: "PRJ-01", dueDate: "2026-11-20", priority: "medium", status: "todo", assignedTo: "Lê Thu Hà", description: "Xử lý IPN webhook và kiểm tra bảo mật checksum SHA-512." },
-
-            // PRJ-02: Sprint 1 (Completed - 100% DONE)
-            { id: "TASK-PRJ02-S1-01", issueKey: "CS-201", issueType: "STORY", sprintId: "SPR-04", storyPoints: 5, reporter: "Trần Minh Huy", title: "Khảo sát đặc tả yêu cầu phân hệ thời khóa biểu", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "API quản lý lịch học", projectId: "PRJ-02", dueDate: "2026-10-10", priority: "high", status: "DONE", assignedTo: "Trần Minh Huy", description: "Phỏng vấn phòng đào tạo và xây dựng biểu mẫu đăng ký lịch học." },
-            { id: "TASK-PRJ02-S1-02", issueKey: "CS-202", issueType: "TASK", sprintId: "SPR-04", storyPoints: 5, reporter: "Nguyễn Minh Anh", title: "Thiết kế CSDL lịch giảng dạy & phòng máy thực hành", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "API quản lý lịch học", projectId: "PRJ-02", dueDate: "2026-10-14", priority: "medium", status: "DONE", assignedTo: "Thái Hoàng Nguyễn", description: "Tạo bảng cơ sở dữ liệu và các ràng buộc toàn vẹn khóa ngoại." },
-
-            // PRJ-02: Sprint 2 (Active - IN_PROGRESS, REVIEW, TODO)
-            { id: "TASK-PRJ02-S2-01", issueKey: "CS-203", issueType: "STORY", sprintId: "SPR-05", storyPoints: 5, reporter: "Trần Minh Huy", title: "Xây dựng REST API đăng ký lịch học tín chỉ", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "API quản lý lịch học", projectId: "PRJ-02", dueDate: "2026-10-25", priority: "urgent", status: "in_progress", assignedTo: "Trần Minh Huy", description: "Xây dựng các endpoint GET, POST xử lý đăng ký môn học trực tuyến." },
-            { id: "TASK-PRJ02-S2-02", issueKey: "CS-204", issueType: "TASK", sprintId: "SPR-05", storyPoints: 8, reporter: "Lê Thu Hà", title: "Xử lý thuật toán giải quyết xung đột phòng học qua Camunda", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "API quản lý lịch học", projectId: "PRJ-02", dueDate: "2026-10-28", priority: "high", status: "review", assignedTo: "Thái Hoàng Nguyễn", description: "Kiểm tra trùng phòng và gửi duyệt quy trình xếp lịch tự động." },
-            { id: "TASK-PRJ02-S2-03", issueKey: "CS-206", issueType: "BUG", sprintId: "SPR-05", storyPoints: 3, reporter: "Phạm Quang", title: "Sửa lỗi tràn bộ nhớ khi tải danh sách 500 sinh viên", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "API quản lý lịch học", projectId: "PRJ-02", dueDate: "2026-10-30", priority: "medium", status: "todo", assignedTo: "Phạm Quang", description: "Phân trang dữ liệu Pageable để giảm tải bộ nhớ heap JVM." },
-
-            // PRJ-02: Sprint 3 (Future)
-            { id: "TASK-PRJ02-S3-01", issueKey: "CS-205", issueType: "STORY", sprintId: "SPR-06", storyPoints: 5, reporter: "Nguyễn Minh Anh", title: "Giao diện Web Client sinh viên tra cứu lịch thi", courseName: "CS301 · Kỹ thuật phần mềm", projectName: "API quản lý lịch học", projectId: "PRJ-02", dueDate: "2026-11-20", priority: "medium", status: "todo", assignedTo: "Lê Thu Hà", description: "Xây dựng trang xem lịch thi cá nhân và xuất file iCal/Google Calendar." }
-        ];
-
-        masterSprintTasks.forEach(mst => {
-            const idx = this.tasks.findIndex(t => t.id === mst.id || t.issueKey === mst.issueKey);
-            if (idx === -1) {
-                this.tasks.push(mst);
-            } else {
-                this.tasks[idx].sprintId = mst.sprintId;
-                this.tasks[idx].projectId = mst.projectId;
-                if (!this.tasks[idx].storyPoints) this.tasks[idx].storyPoints = mst.storyPoints;
-                if (!this.tasks[idx].status) this.tasks[idx].status = mst.status;
-                if (!this.tasks[idx].courseName) this.tasks[idx].courseName = mst.courseName;
-            }
-        });
-
         // Ensure all tasks have issueKey and Jira fields
         this.tasks.forEach((t, idx) => {
-            if (!t.issueKey) t.issueKey = `TF-${101 + idx}`;
+            if (!t.issueKey) {
+                const pfx = t.projectId === 'PRJ-02' ? 'AI' : (t.projectId === 'PRJ-03' ? 'BK' : 'BGO');
+                t.issueKey = `${pfx}-${101 + idx}`;
+            }
             if (!t.issueType) t.issueType = 'STORY';
             if (t.storyPoints === undefined) t.storyPoints = 3;
             if (!t.links) t.links = [];
         });
+
+        // Ensure selectedProjectId matches an existing project
+        if (!this.selectedProjectId || !this.projects.some(p => p.id === this.selectedProjectId)) {
+            this.selectedProjectId = this.projects[0] ? this.projects[0].id : 'PRJ-01';
+        }
     }
 
     save() {
@@ -1002,8 +569,8 @@ class AppStateManager {
                         id: p.id,
                         name: p.name || p.title || 'Đồ án nhóm',
                         code: p.code || p.id,
-                        courseId: p.courseId || p.code || 'INT3306',
-                        courseName: p.courseName || 'Phát triển ứng dụng Web',
+                        courseId: p.courseId || p.code || 'CLD301',
+                        courseName: p.courseName || 'Điện toán đám mây',
                         role: isLeader ? 'Trưởng nhóm' : 'Thành viên',
                         progress: p.progress !== undefined ? p.progress : (existing ? existing.progress : 0),
                         status: p.status || (existing ? existing.status : 'IN_PROGRESS'),
@@ -1011,17 +578,15 @@ class AppStateManager {
                         tasksLeft: 0,
                         appId: p.id,
                         description: p.description || (existing ? existing.description : ''),
-                        dueDate: p.dueDate || p.endDate || (existing ? existing.dueDate : '2026-11-20'),
+                        dueDate: p.dueDate || p.endDate || (existing ? existing.dueDate : '2026-12-20'),
                         leaderUsername: p.leaderUsername || 'student',
-                        leaderName: p.leaderName || 'Nguyễn Minh Anh',
+                        leaderName: p.leaderName || 'Thái Hoàng Nguyễn',
                         members: existing && existing.members ? existing.members : [
-                            { name: p.leaderName || 'Nguyễn Minh Anh', email: p.leaderUsername || 'student', role: 'Trưởng nhóm', avatar: 'MA', status: 'active' },
-                            { name: 'Lê Hoàng Nam', email: 'hoangnam', role: 'Thành viên', avatar: 'HN', status: 'active' },
-                            { name: 'Phạm Thùy Dương', email: 'thuyduong', role: 'Thành viên', avatar: 'TD', status: 'active' }
+                            { name: p.leaderName || 'Thái Hoàng Nguyễn', email: p.leaderUsername || 'student', role: 'Trưởng nhóm', avatar: 'TH', status: 'active' }
                         ],
                         milestones: existing ? existing.milestones : [
-                            { title: 'Khởi động & phân tích', progress: 100, status: 'Hoàn thành' },
-                            { title: 'Phát triển & kiểm thử', progress: 50, status: 'Đang thực hiện' }
+                            { title: 'Khởi động & thiết kế kiến trúc', progress: 100, status: 'Hoàn thành' },
+                            { title: 'Phát triển & kiểm thử', progress: 60, status: 'Đang thực hiện' }
                         ]
                     };
                     if (existing) {
@@ -1067,9 +632,10 @@ class AppStateManager {
                     let normStatus = 'todo';
                     if (t.status === 'DONE') normStatus = 'done';
                     else if (t.status === 'DOING' || t.status === 'IN_PROGRESS') normStatus = 'in_progress';
+                    else if (t.status === 'TESTING') normStatus = 'testing';
                     else if (t.status === 'BLOCKED') normStatus = 'blocked';
                     else if (t.status === 'OVERDUE') normStatus = 'overdue';
-                    else if (t.status === 'IN_REVIEW') normStatus = 'in_review';
+                    else if (t.status === 'IN_REVIEW' || t.status === 'REVIEW') normStatus = 'in_review';
                     else if (t.status === 'REWORK') normStatus = 'rework';
 
                     let checklist = [];
@@ -1184,7 +750,7 @@ function setTheme(themeName, options = {}) {
         window.appState.theme = themeName;
     }
 
-    // Update active state on all theme option cards
+    // Update active state on all theme option cards & buttons
     document.querySelectorAll('.theme-option-card').forEach(card => {
         const val = card.getAttribute('data-theme-value');
         if (val === themeName) {
@@ -1195,6 +761,11 @@ function setTheme(themeName, options = {}) {
             card.setAttribute('aria-checked', 'false');
         }
     });
+    document.querySelectorAll('.theme-option-btn, #settings-theme-selector-grid [data-theme]').forEach(btn => {
+        const val = btn.getAttribute('data-theme');
+        const isMatch = val === themeName || (themeName === 'jiraiya' && val === 'blue');
+        btn.classList.toggle('active', isMatch);
+    });
 
     // Update preview color dot on trigger buttons
     document.querySelectorAll('.theme-trigger-preview').forEach(preview => {
@@ -1203,6 +774,11 @@ function setTheme(themeName, options = {}) {
 
     // Close popover after selection
     closeAllThemePopovers();
+
+    // Update ambient particle atmosphere (disabled on blue/jiraiya)
+    if (typeof updateThemeAtmosphere === 'function') {
+        updateThemeAtmosphere(themeName);
+    }
 
     // Show toast if not silent
     if (!options.silent) {
@@ -1213,6 +789,305 @@ function setTheme(themeName, options = {}) {
             : `Giao diện: ${themeLabel}`;
         showToast(msg, 'info');
     }
+}
+
+// ==========================================================================
+// 3.1 THEME AMBIENT PARTICLE ENGINE (Sakura, Leaves, Wind, Aurora, Gold, Tea)
+// ==========================================================================
+const ThemeAtmosphereEngine = (() => {
+    let rafId = null;
+    let resizeBound = false;
+    let currentTheme = 'blue';
+    let particles = [];
+    let windStreaks = [];
+
+    const THEME_CONFIGS = {
+        pink: {
+            kind: 'petal', count: 24, wind: 0.75, speedY: [0.8, 1.8], speedX: [0.25, 0.9],
+            size: [6, 12], colors: ['#F472B6', '#FBCFE8', '#FB7185', '#F9A8D4'], hasWindStreaks: true, windColor: 'rgba(244,114,182,0.14)'
+        },
+        cherry: {
+            kind: 'petal', count: 20, wind: 0.5, speedY: [0.7, 1.5], speedX: [-0.2, 0.65],
+            size: [6, 11], colors: ['#E11D48', '#BE123C', '#FDA4AF', '#9F1239'], hasWindStreaks: false
+        },
+        botanical: {
+            kind: 'leaf', count: 18, wind: 1.0, speedY: [0.65, 1.4], speedX: [0.45, 1.3],
+            size: [7, 13], colors: ['#40916C', '#52B788', '#74C69D', '#2D6A4F'], hasWindStreaks: true, windColor: 'rgba(64,145,108,0.16)'
+        },
+        green: {
+            kind: 'leaf', count: 22, wind: 1.8, speedY: [0.75, 1.6], speedX: [1.1, 2.4],
+            size: [7, 13], colors: ['#22C55E', '#16A34A', '#4ADE80', '#15803D'], hasWindStreaks: true, windColor: 'rgba(34,197,94,0.22)'
+        },
+        lavender: {
+            kind: 'sparkle', count: 26, wind: 0.25, speedY: [-0.9, -0.35], speedX: [-0.25, 0.25],
+            size: [3, 7], colors: ['#C084FC', '#A78BFA', '#DDD6FE', '#8B5CF6'], hasWindStreaks: false
+        },
+        polo: {
+            kind: 'mote', count: 24, wind: 0.2, speedY: [-0.6, 0.4], speedX: [-0.25, 0.3],
+            size: [2, 5], colors: ['#C9B99A', '#D4AF37', '#E5D3B3', '#B45309'], hasWindStreaks: false
+        },
+        matcha: {
+            kind: 'leaf', count: 18, wind: 0.65, speedY: [0.55, 1.25], speedX: [0.3, 0.95],
+            size: [6, 11], colors: ['#7A9255', '#A3B18A', '#C99A62', '#8FA869'], hasWindStreaks: true, windColor: 'rgba(122,146,85,0.15)'
+        }
+    };
+
+    function rand(min, max) {
+        return min + Math.random() * (max - min);
+    }
+
+    function createParticle(cfg, w, h, randomY) {
+        const goUp = cfg.speedY[0] < 0 && cfg.speedY[1] < 0;
+        return {
+            x: rand(-40, w + 40),
+            y: randomY ? rand(0, h) : (goUp ? h + 20 : -20),
+            vx: rand(cfg.speedX[0], cfg.speedX[1]),
+            vy: rand(cfg.speedY[0], cfg.speedY[1]),
+            size: rand(cfg.size[0], cfg.size[1]),
+            color: cfg.colors[Math.floor(Math.random() * cfg.colors.length)],
+            alpha: rand(0.45, 0.85),
+            angle: rand(0, Math.PI * 2),
+            spin: rand(-0.03, 0.03),
+            swayPhase: rand(0, Math.PI * 2),
+            swayAmp: rand(0.3, 1.1)
+        };
+    }
+
+    function createWindStreak(cfg, w, h, randomX) {
+        return {
+            x: randomX ? rand(0, w) : -rand(80, 220),
+            y: rand(40, h - 40),
+            len: rand(70, 170),
+            speed: rand(3.2, 6.2) * (cfg.wind || 1),
+            alpha: rand(0.25, 0.65),
+            curve: rand(-10, 10)
+        };
+    }
+
+    function drawPetal(ctx, p) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        // Sakura notched petal silhouette
+        const s = p.size;
+        ctx.moveTo(0, -s * 0.55);
+        ctx.bezierCurveTo(s * 0.65, -s * 0.75, s * 0.7, s * 0.35, 0, s * 0.65);
+        ctx.bezierCurveTo(-s * 0.7, s * 0.35, -s * 0.65, -s * 0.75, 0, -s * 0.55);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawLeaf(ctx, p) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        const s = p.size;
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.7, 0);
+        ctx.quadraticCurveTo(0, -s * 0.55, s * 0.7, 0);
+        ctx.quadraticCurveTo(0, s * 0.55, -s * 0.7, 0);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.55, 0);
+        ctx.lineTo(s * 0.55, 0);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function drawSparkle(ctx, p, t) {
+        const pulse = 0.6 + 0.4 * Math.sin(t * 0.003 + p.swayPhase);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+        ctx.globalAlpha = p.alpha * pulse;
+        ctx.fillStyle = p.color;
+        const r = p.size;
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 1.4);
+        ctx.quadraticCurveTo(0, 0, r * 1.4, 0);
+        ctx.quadraticCurveTo(0, 0, 0, r * 1.4);
+        ctx.quadraticCurveTo(0, 0, -r * 1.4, 0);
+        ctx.quadraticCurveTo(0, 0, 0, -r * 1.4);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawMote(ctx, p, t) {
+        const pulse = 0.55 + 0.45 * Math.sin(t * 0.0025 + p.swayPhase);
+        ctx.save();
+        ctx.globalAlpha = p.alpha * pulse;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function step(timestamp) {
+        const canvas = document.getElementById('tf-theme-ambient-canvas');
+        const cfg = THEME_CONFIGS[currentTheme];
+        if (!canvas || !cfg) {
+            rafId = null;
+            return;
+        }
+        if (document.hidden) {
+            rafId = requestAnimationFrame(step);
+            return;
+        }
+
+        const w = canvas.width;
+        const h = canvas.height;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+
+        // Draw subtle breeze/wind lines when enabled
+        if (cfg.hasWindStreaks) {
+            ctx.save();
+            ctx.lineCap = 'round';
+            for (let i = 0; i < windStreaks.length; i++) {
+                const ws = windStreaks[i];
+                ws.x += ws.speed;
+                ws.y += Math.sin(timestamp * 0.002 + i) * 0.35 + (cfg.kind === 'leaf' ? 0.25 : 0.15);
+                if (ws.x > w + 60) {
+                    windStreaks[i] = createWindStreak(cfg, w, h, false);
+                    continue;
+                }
+                ctx.globalAlpha = ws.alpha;
+                ctx.strokeStyle = cfg.windColor || 'rgba(100,116,139,0.18)';
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                ctx.moveTo(ws.x, ws.y);
+                ctx.quadraticCurveTo(ws.x + ws.len * 0.5, ws.y + ws.curve, ws.x + ws.len, ws.y + 3);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        // Draw particles
+        for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            p.swayPhase += 0.025;
+            p.x += p.vx + Math.sin(p.swayPhase) * p.swayAmp * 0.45;
+            p.y += p.vy;
+            p.angle += p.spin;
+
+            const goUp = cfg.speedY[0] < 0 && cfg.speedY[1] < 0;
+            if ((!goUp && (p.y > h + 25 || p.x > w + 50 || p.x < -50)) ||
+                (goUp && p.y < -25)) {
+                particles[i] = createParticle(cfg, w, h, false);
+                continue;
+            }
+
+            if (cfg.kind === 'petal') drawPetal(ctx, p);
+            else if (cfg.kind === 'leaf') drawLeaf(ctx, p);
+            else if (cfg.kind === 'sparkle') drawSparkle(ctx, p, timestamp);
+            else drawMote(ctx, p, timestamp);
+        }
+
+        rafId = requestAnimationFrame(step);
+    }
+
+    function syncSize() {
+        const canvas = document.getElementById('tf-theme-ambient-canvas');
+        if (!canvas) return;
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+
+    function start(themeName) {
+        currentTheme = themeName;
+        const canvas = document.getElementById('tf-theme-ambient-canvas');
+        if (!canvas) return;
+
+        if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+        }
+
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const cfg = THEME_CONFIGS[themeName];
+        const enabled = isAmbientEffectsEnabled();
+        if (!cfg || themeName === 'blue' || themeName === 'jiraiya' || reducedMotion || !enabled) {
+            const ctx = canvas.getContext('2d');
+            if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+            canvas.style.display = 'none';
+            particles = [];
+            windStreaks = [];
+            return;
+        }
+
+        syncSize();
+        if (!resizeBound) {
+            window.addEventListener('resize', syncSize);
+            resizeBound = true;
+        }
+
+        canvas.style.display = 'block';
+        particles = Array.from({ length: cfg.count }, () => createParticle(cfg, canvas.width, canvas.height, true));
+        windStreaks = cfg.hasWindStreaks
+            ? Array.from({ length: 6 }, () => createWindStreak(cfg, canvas.width, canvas.height, true))
+            : [];
+        rafId = requestAnimationFrame(step);
+    }
+
+    return { start };
+})();
+
+function isAmbientEffectsEnabled() {
+    return localStorage.getItem('jiraiya_ambient_effects') !== 'off';
+}
+
+function syncAmbientEffectsUI() {
+    const enabled = isAmbientEffectsEnabled();
+    document.documentElement.setAttribute('data-ambient-effects', enabled ? 'on' : 'off');
+    const stateLabel = enabled
+        ? (window.t ? window.t('ambient_state_on') : 'Đang bật')
+        : (window.t ? window.t('ambient_state_off') : 'Đã tắt');
+    ['auth-ambient-toggle-btn', 'topbar-ambient-toggle-btn', 'settings-ambient-toggle-btn'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.setAttribute('data-active', enabled ? 'true' : 'false');
+        const span = btn.querySelector('.ambient-toggle-state');
+        if (span) span.textContent = stateLabel;
+    });
+}
+
+function setAmbientEffects(enabled, options = {}) {
+    localStorage.setItem('jiraiya_ambient_effects', enabled ? 'on' : 'off');
+    syncAmbientEffectsUI();
+    const curTheme = document.documentElement.getAttribute('data-theme') || localStorage.getItem('teamflow_theme') || 'blue';
+    ThemeAtmosphereEngine.start(curTheme);
+    if (!options.silent) {
+        const isEn = window.i18n && window.i18n.currentLang === 'en';
+        showToast(
+            enabled
+                ? (isEn ? 'Ambient petals/leaves effects turned ON 🌸' : 'Đã BẬT hiệu ứng hoa rơi / lá bay 🌸')
+                : (isEn ? 'Ambient petals/leaves effects turned OFF' : 'Đã TẮT hiệu ứng hoa rơi / lá bay'),
+            'info'
+        );
+    }
+}
+
+function toggleAmbientEffects(e) {
+    if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+    setAmbientEffects(!isAmbientEffectsEnabled());
+}
+window.toggleAmbientEffects = toggleAmbientEffects;
+window.setAmbientEffects = setAmbientEffects;
+
+function updateThemeAtmosphere(themeName) {
+    syncAmbientEffectsUI();
+    ThemeAtmosphereEngine.start(themeName);
 }
 
 let themePopoverLeaveTimer = null;
@@ -1440,7 +1315,7 @@ function navigateTo(tabName, param = null, options = null) {
         case 'issue_detail':
             const secIssueDetail = document.getElementById('view-issue-detail') || document.getElementById('view-tasks');
             if (secIssueDetail) secIssueDetail.style.display = 'block';
-            if (breadcrumbCurrent) breadcrumbCurrent.textContent = '05 – Chi tiết công việc';
+            if (breadcrumbCurrent) breadcrumbCurrent.textContent = window.t('breadcrumb_issue_detail');
             if (typeof renderIssueDetail === 'function') {
                 renderIssueDetail(param, options);
             }
@@ -1448,7 +1323,7 @@ function navigateTo(tabName, param = null, options = null) {
         case 'create_task':
             const secCreateTask = document.getElementById('view-create-task') || document.getElementById('view-tasks');
             if (secCreateTask) secCreateTask.style.display = 'block';
-            if (breadcrumbCurrent) breadcrumbCurrent.textContent = '12 – Tạo công việc';
+            if (breadcrumbCurrent) breadcrumbCurrent.textContent = window.t('breadcrumb_create_issue');
             if (typeof renderCreateTaskView === 'function') {
                 renderCreateTaskView();
             }
@@ -1456,9 +1331,9 @@ function navigateTo(tabName, param = null, options = null) {
         case 'sprint_planning':
             const secPlanning = document.getElementById('view-backlog') || document.getElementById('view-sprints');
             if (secPlanning) secPlanning.style.display = 'block';
-            if (breadcrumbCurrent) breadcrumbCurrent.textContent = '11 – Kế hoạch Sprint';
+            if (breadcrumbCurrent) breadcrumbCurrent.textContent = window.t('breadcrumb_sprints');
             renderBacklog();
-            showToast('Chế độ Kế hoạch Sprint (Sprint Planning)', 'info');
+            showToast(window.t('breadcrumb_sprints'), 'info');
             break;
         case 'login':
             handleLogout(true);
@@ -1466,7 +1341,7 @@ function navigateTo(tabName, param = null, options = null) {
         case 'initiatives':
             const secInit = document.getElementById('view-initiatives');
             if (secInit) secInit.style.display = 'block';
-            if (breadcrumbCurrent) breadcrumbCurrent.textContent = 'Mục tiêu chiến lược (Initiatives)';
+            if (breadcrumbCurrent) breadcrumbCurrent.textContent = window.t('breadcrumb_initiatives');
             if (typeof renderInitiatives === 'function') renderInitiatives();
             break;
         case 'dashboard':
@@ -1600,47 +1475,47 @@ function navigateTo(tabName, param = null, options = null) {
         case 'members':
             const memSec = document.getElementById('view-members') || document.getElementById('view-dashboard');
             if (memSec) memSec.style.display = 'block';
-            if (breadcrumbCurrent) breadcrumbCurrent.textContent = '13 – Thành viên và vai trò';
+            if (breadcrumbCurrent) breadcrumbCurrent.textContent = window.t('breadcrumb_members');
             renderMembersView();
             break;
         case 'notifications':
             const notifSec = document.getElementById('view-notifications') || document.getElementById('view-dashboard');
             if (notifSec) notifSec.style.display = 'block';
-            if (breadcrumbCurrent) breadcrumbCurrent.textContent = '14 – Trung tâm thông báo';
+            if (breadcrumbCurrent) breadcrumbCurrent.textContent = window.t('breadcrumb_notifications');
             renderNotificationsView();
             break;
         case 'repository_detail':
             const repoSec = document.getElementById('view-repository-detail') || document.getElementById('view-source-repositories');
             if (repoSec) repoSec.style.display = 'block';
-            if (breadcrumbCurrent) breadcrumbCurrent.textContent = '17 – Chi tiết kho mã nguồn';
+            if (breadcrumbCurrent) breadcrumbCurrent.textContent = window.t('breadcrumb_repo_detail');
             renderRepositoryDetail(param);
             break;
         case 'sprint_report':
             const repSec = document.getElementById('view-sprint-report') || document.getElementById('view-reports');
             if (repSec) repSec.style.display = 'block';
-            if (breadcrumbCurrent) breadcrumbCurrent.textContent = '18 – Báo cáo Sprint';
+            if (breadcrumbCurrent) breadcrumbCurrent.textContent = window.t('breadcrumb_reports');
             renderSprintReportView(param);
             break;
         case 'project_settings':
             const pSetSec = document.getElementById('view-project-settings') || document.getElementById('view-settings');
             if (pSetSec) pSetSec.style.display = 'block';
-            if (breadcrumbCurrent) breadcrumbCurrent.textContent = 'Jiraiya  /  Cài đặt dự án';
+            if (breadcrumbCurrent) breadcrumbCurrent.textContent = window.t('nav_project_settings');
             renderProjectSettingsView('settings');
             break;
         case 'create_project':
             const pCreateSec = document.getElementById('view-project-settings') || document.getElementById('view-settings');
             if (pCreateSec) pCreateSec.style.display = 'block';
-            if (breadcrumbCurrent) breadcrumbCurrent.textContent = 'Jiraiya  /  Tạo dự án mới';
+            if (breadcrumbCurrent) breadcrumbCurrent.textContent = window.t('btn_create_project');
             renderProjectSettingsView('create');
             break;
         case 'my_work':
             document.getElementById('view-tasks').style.display = 'block';
-            if (breadcrumbCurrent) breadcrumbCurrent.textContent = 'Công việc của tôi';
+            if (breadcrumbCurrent) breadcrumbCurrent.textContent = window.t('nav_my_work');
             renderTasks();
             break;
         case 'activity_log':
             document.getElementById('view-dashboard').style.display = 'block';
-            if (breadcrumbCurrent) breadcrumbCurrent.textContent = 'Activity Log';
+            if (breadcrumbCurrent) breadcrumbCurrent.textContent = window.t('nav_activity_log');
             renderDashboard();
             break;
         default:
@@ -1653,6 +1528,50 @@ function navigateTo(tabName, param = null, options = null) {
     // Scroll to top of content
     const content = document.querySelector('.app-content');
     if (content) content.scrollTop = 0;
+}
+
+function syncBreadcrumbForTab(tabName) {
+    const breadcrumbCurrent = document.getElementById('breadcrumb-current');
+    if (!breadcrumbCurrent) return;
+    const map = {
+        dashboard: 'nav_dashboard',
+        backlog: 'nav_backlog',
+        sprint_board: 'nav_sprint_board',
+        scrum_board: 'nav_sprint_board',
+        sprints: 'nav_sprints',
+        initiatives: 'breadcrumb_initiatives',
+        issues: 'nav_issues',
+        issue_detail: 'breadcrumb_issue_detail',
+        create_task: 'breadcrumb_create_issue',
+        sprint_planning: 'breadcrumb_sprints',
+        workflow_inbox: 'nav_workflow_inbox',
+        workflow: 'nav_workflow',
+        repositories: 'nav_repositories',
+        source_repositories: 'nav_repositories',
+        source_branches: 'nav_branches',
+        source_commits: 'nav_commits',
+        source_code_reviews: 'nav_code_reviews',
+        source_pull_requests: 'nav_pull_requests',
+        documents: 'course_resources',
+        reports: 'nav_reports',
+        settings: 'nav_settings',
+        courses: 'nav_courses',
+        projects: 'nav_courses',
+        tasks: 'nav_tasks',
+        calendar: 'nav_calendar',
+        chat: 'nav_chat',
+        profile: 'nav_profile',
+        members: 'breadcrumb_members',
+        notifications: 'breadcrumb_notifications',
+        repository_detail: 'breadcrumb_repo_detail',
+        sprint_report: 'breadcrumb_reports',
+        project_settings: 'nav_project_settings',
+        create_project: 'btn_create_project',
+        my_work: 'nav_my_work',
+        activity_log: 'nav_activity_log'
+    };
+    const key = map[tabName] || 'nav_dashboard';
+    breadcrumbCurrent.textContent = window.t(key);
 }
 
 // ==========================================================================
@@ -1679,7 +1598,7 @@ function populateProjectContextSelect() {
     if (!select) return;
     const currentVal = window.appState.selectedProjectId;
     
-    let html = `<option value="">Tất cả dự án</option>`;
+    let html = `<option value="">${escapeHtml(window.t('all_projects_opt'))}</option>`;
     (window.appState.projects || []).forEach(p => {
         const selected = (p.id === currentVal) ? 'selected' : '';
         html += `<option value="${p.id}" ${selected}>${p.id} · ${escapeHtml(p.name)}</option>`;
@@ -1707,6 +1626,8 @@ function renderDashboard() {
     const sprintDoneSP = sprintTasks.filter(t => t.status === 'done' || t.status === 'DONE').reduce((sum, t) => sum + (parseInt(t.storyPoints) || 0), 0);
     const sprintPercent = sprintTotalSP > 0 ? Math.round((sprintDoneSP / sprintTotalSP) * 100) : 0;
 
+    const isEn = window.i18n && window.i18n.currentLang === 'en';
+
     // Active Projects Stats
     const activeProjs = s.projects.filter(p => p.status !== 'COMPLETED');
     const elActiveProjs = document.getElementById('dash-stat-active-projects');
@@ -1716,7 +1637,9 @@ function renderDashboard() {
     }
     const elTotalProjsHint = document.getElementById('dash-stat-total-projects-hint');
     if (elTotalProjsHint) {
-        elTotalProjsHint.textContent = `${s.projects.length} dự án trong nhóm`;
+        elTotalProjsHint.textContent = isEn
+            ? `${s.projects.length} projects in workspace`
+            : `${s.projects.length} dự án trong nhóm`;
         elTotalProjsHint.style.color = '#64748B';
     }
 
@@ -1724,10 +1647,14 @@ function renderDashboard() {
     const elDate = document.getElementById('dash-date-indicator');
     if (elDate) {
         const d = new Date();
-        const days = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+        const days = isEn
+            ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+            : ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
         const dayName = days[d.getDay()];
         const formattedDate = `${dayName}, ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
-        elDate.innerHTML = `${formattedDate} · <span>${activeProjs.length} dự án đang hoạt động</span>`;
+        elDate.innerHTML = isEn
+            ? `${formattedDate} · <span>${activeProjs.length} active projects</span>`
+            : `${formattedDate} · <span>${activeProjs.length} dự án đang hoạt động</span>`;
     }
 
     const elActiveSprintSP = document.getElementById('dash-active-sprint-sp');
@@ -1753,7 +1680,9 @@ function renderDashboard() {
 
     const elSprintGoal = document.getElementById('dash-sprint-goal');
     if (elSprintGoal && activeSprint) {
-        elSprintGoal.innerHTML = `<strong>Mục tiêu:</strong> ${escapeHtml(activeSprint.goal || 'Hoàn thiện các user stories trong sprint')}`;
+        const goalLabel = isEn ? 'Goal:' : 'Mục tiêu:';
+        const fallbackGoal = isEn ? 'Complete planned user stories in this sprint' : 'Hoàn thiện các user stories trong sprint';
+        elSprintGoal.innerHTML = `<strong>${goalLabel}</strong> ${escapeHtml(activeSprint.goal || fallbackGoal)}`;
     }
 
     const elSprintSpText = document.getElementById('dash-sprint-sp-text');
@@ -1774,7 +1703,9 @@ function renderDashboard() {
     if (elTasksCount) elTasksCount.textContent = `${myTasks.length}`;
 
     const elUrgentCount = document.getElementById('dash-stat-urgent');
-    if (elUrgentCount) elUrgentCount.textContent = `${myUrgent.length} cần xử lý ngay`;
+    if (elUrgentCount) elUrgentCount.textContent = isEn
+        ? `${myUrgent.length} urgent priority`
+        : `${myUrgent.length} cần xử lý ngay`;
 
     // 3. Awaiting Review (Camunda + PR Review)
     const reviewTasks = filteredTasks.filter(t => t.status === 'in_review' || t.status === 'IN_REVIEW' || t.status === 'review');
@@ -1809,7 +1740,9 @@ function renderDashboard() {
 
     const elTasksHint = document.getElementById('dash-stat-tasks-hint');
     if (elTasksHint) {
-        elTasksHint.textContent = `${overdueTasks.length} quá hạn · ${urgentTasks.length + highTasks.length} ưu tiên cao`;
+        elTasksHint.textContent = isEn
+            ? `${overdueTasks.length} overdue · ${urgentTasks.length + highTasks.length} high priority`
+            : `${overdueTasks.length} quá hạn · ${urgentTasks.length + highTasks.length} ưu tiên cao`;
         elTasksHint.style.color = '#64748B';
     }
 
@@ -1817,7 +1750,7 @@ function renderDashboard() {
     const joinedList = document.getElementById('dash-joined-projects-list');
     if (joinedList) {
         if (s.projects.length === 0) {
-            joinedList.innerHTML = `<div style="text-align: center; padding: 20px; color: var(--text-muted); font-size: 13px;">Bạn chưa tham gia dự án nào. Bấm "Tạo dự án mới" để bắt đầu!</div>`;
+            joinedList.innerHTML = `<div style="text-align: center; padding: 20px; color: var(--text-muted); font-size: 13px;">${escapeHtml(window.t('no_projects_desc'))}</div>`;
         } else {
             let html = '';
             s.projects.forEach(p => {
@@ -1826,7 +1759,12 @@ function renderDashboard() {
                 const pct = pTasks.length > 0 ? Math.round((done / pTasks.length) * 100) : (p.progress || 0);
                 const isSelected = p.id === s.selectedProjectId;
                 const statusBadge = p.status === 'COMPLETED' ? 'badge-status-done' : (p.status === 'PLANNING' ? 'badge-yellow' : 'badge-status-inprogress');
-                const statusLabel = p.status === 'COMPLETED' ? 'Hoàn thành' : (p.status === 'PLANNING' ? 'Lập kế hoạch' : 'Đang thực hiện');
+                const statusLabel = p.status === 'COMPLETED'
+                    ? (isEn ? 'Completed' : 'Hoàn thành')
+                    : (p.status === 'PLANNING' ? (isEn ? 'Planning' : 'Lập kế hoạch') : (isEn ? 'In Progress' : 'Đang thực hiện'));
+                const roleDisplay = (p.role && p.role.toLowerCase().includes('trưởng'))
+                    ? window.t('project_leader')
+                    : (p.role && p.role.toLowerCase().includes('thành viên') ? window.t('project_member') : (p.role || window.t('project_member')));
 
                 html += `
                     <div style="padding: 12px 14px; background: var(--bg-page); border: 1px solid ${isSelected ? 'var(--color-royal)' : 'var(--border-color)'}; border-radius: 8px; cursor: pointer; transition: all 0.15s ease;" onclick="navigateToProject('${p.id}')">
@@ -1838,11 +1776,11 @@ function renderDashboard() {
                             <span class="badge ${statusBadge}" style="font-size: 11px;">${statusLabel}</span>
                         </div>
                         <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">
-                            ${escapeHtml(p.courseName || '')} · Vai trò: <strong>${escapeHtml(p.role || 'Thành viên')}</strong> · Hạn nộp: ${escapeHtml(p.dueDate || '')}
+                            ${escapeHtml(p.courseName || '')} · ${isEn ? 'Role' : 'Vai trò'}: <strong>${escapeHtml(roleDisplay)}</strong> · ${isEn ? 'Due' : 'Hạn nộp'}: ${escapeHtml(p.dueDate || '')}
                         </div>
                         <div style="display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; margin-bottom: 4px;">
-                            <span style="color: var(--color-royal);">Tiến độ: ${pct}%</span>
-                            <span style="color: var(--text-muted);">${done}/${pTasks.length} hoàn thành</span>
+                            <span style="color: var(--color-royal);">${isEn ? 'Progress' : 'Tiến độ'}: ${pct}%</span>
+                            <span style="color: var(--text-muted);">${done}/${pTasks.length} ${isEn ? 'done' : 'hoàn thành'}</span>
                         </div>
                         <div class="progress-bar-track" style="height: 5px;">
                             <div class="progress-bar-fill" style="width: ${pct}%;"></div>
@@ -2016,43 +1954,24 @@ function renderDashboard() {
         });
     }
 
-    // 11. Render Recent Activities Widget (Figma Màn hình 01)
+    // 11. Render Recent Activities Widget (Dynamic by Project)
     const actList = document.getElementById('dash-recent-activities-list');
     if (actList) {
-        const activities = [
-            {
-                user: "Trần Minh Huy",
-                avatar: "TH",
-                action: "đã đẩy commit",
-                detail: "fix(auth): update jwt filter token validation vào nhánh feature/TF-100-jwt-auth",
-                time: "15 phút trước",
-                type: "commit"
-            },
-            {
-                user: "Lê Thu Hà",
-                avatar: "LH",
-                action: "đã nộp nghiệm thu",
-                detail: "Issue TF-102 · Thiết kế Schema MySQL Cổng sinh viên (Camunda BPMN)",
-                time: "1 giờ trước",
-                type: "workflow"
-            },
-            {
-                user: "Nguyễn Minh Anh",
-                avatar: "MA",
-                action: "đã hoàn thành",
-                detail: "Sprint 1 – Khởi tạo & Kiến trúc lõi với 21/21 SP",
-                time: "Hôm qua",
-                type: "sprint"
-            },
-            {
-                user: "Phạm Quang",
-                avatar: "PQ",
-                action: "đã tạo nhánh mới",
-                detail: "feature/TF-103-vnpay-sandbox trên kho Jiraiya-Core",
-                time: "2 ngày trước",
-                type: "branch"
-            }
+        const projCommits = currentProjId === 'PRJ-02' ? [
+            { user: "Trần Minh Huy", action: "đã cập nhật", detail: "AI-201 · Tối ưu hóa Minimax Alpha-Beta cắt tỉa độ sâu 5", time: "20 phút trước", type: "commit" },
+            { user: "Nguyễn Khánh Linh", action: "đã nộp duyệt", detail: "AI-202 · Hàm Heuristic đánh giá thế cờ (Camunda BPMN)", time: "1 giờ trước", type: "workflow" },
+            { user: "Phạm Quang Minh", action: "đã đẩy lên kiểm thử", detail: "AI-203 · API gợi ý Top-3 nước đi kèm điểm đánh giá", time: "3 giờ trước", type: "branch" }
+        ] : currentProjId === 'PRJ-03' ? [
+            { user: "Lê Thu Hà", action: "đã tạo nhánh", detail: "feature/BK-302-borrow-return trên book-management-oop", time: "15 phút trước", type: "branch" },
+            { user: "Vũ Bảo Anh", action: "đã nộp duyệt", detail: "BK-302 · Nghiệp vụ Mượn - Trả sách & phí phạt (Camunda)", time: "2 giờ trước", type: "workflow" },
+            { user: "Đặng Tuấn Kiệt", action: "đã sửa lỗi", detail: "BK-303 · Tìm kiếm tiếng Việt chuẩn Unicode NFD", time: "Hôm qua", type: "commit" }
+        ] : [
+            { user: "Thái Hoàng Nguyễn", action: "đã hoàn thành", detail: "BGO-101 · Kubernetes Deployment & /health check (k8s/bgo-k8s.yaml)", time: "15 phút trước", type: "sprint" },
+            { user: "Lê Thu Hà", action: "đã nộp duyệt", detail: "BGO-103 · Logic Gem Kingdom (Splendor) qua Camunda BPMN", time: "1 giờ trước", type: "workflow" },
+            { user: "Trần Minh Huy", action: "đã đẩy commit", detail: "feat(tycoon): BGO-102 đồng bộ xúc xắc & mua ô đất Socket.IO", time: "3 giờ trước", type: "commit" },
+            { user: "Lê Hoàng Nam", action: "đã gửi kiểm thử", detail: "BGO-104 · Sửa lỗi reconnect phòng Cờ Caro trên cụm Pod", time: "Hôm qua", type: "branch" }
         ];
+        const activities = projCommits;
         let actHtml = '';
         activities.forEach(a => {
             let dotColor = '#2563EB';
@@ -3349,19 +3268,25 @@ function renderTaskListTable(taskList, container) {
         const tr = document.createElement('tr');
         
         let statusBadge = '';
-        const cycleHint = 'Nhấp 1 chạm để đổi trạng thái';
-        if (t.status === 'done' || t.status === 'DONE') {
-            statusBadge = `<button type="button" class="status-pill status-done status-clickable" onclick="cycleTaskStatus('${t.id}', event)" title="${cycleHint}">✓ ${window.t('status_done')} ↻</button>`;
-        } else if (t.status === 'overdue' || (t.dueDate < today && t.status !== 'done' && t.status !== 'DONE')) {
-            statusBadge = `<button type="button" class="status-pill status-overdue status-clickable" onclick="cycleTaskStatus('${t.id}', event)" title="${cycleHint}">🚨 ${window.t('status_overdue_badge')} ↻</button>`;
-        } else if (t.status === 'in_progress' || t.status === 'DOING') {
-            statusBadge = `<button type="button" class="status-pill status-in-progress status-clickable" onclick="cycleTaskStatus('${t.id}', event)" title="${cycleHint}">⏳ ${window.t('status_doing')} ↻</button>`;
-        } else if (t.status === 'in_review' || t.status === 'IN_REVIEW') {
-            statusBadge = `<span class="workflow-badge-in-review">⚙️ ${window.t('workflow_status_in_review')}</span>`;
-        } else if (t.status === 'rework' || t.status === 'REWORK') {
-            statusBadge = `<span class="workflow-badge-rework">⚠️ ${window.t('workflow_status_rework')}</span>`;
+        const normSt = normalizeWorkflowStage(t.status);
+        const nextSt = getNextWorkflowStage(normSt);
+        const cycleHint = nextSt
+            ? `Nhấp để chuyển sang bước tiếp theo: ${getWorkflowStageLabel(nextSt)}`
+            : 'Công việc đã hoàn thành';
+        if (normSt === 'DONE') {
+            statusBadge = `<span class="status-pill status-done">✓ ${window.t('status_done')}</span>`;
+        } else if (t.status === 'overdue' || (t.dueDate < today && normSt !== 'DONE')) {
+            statusBadge = `<button type="button" class="status-pill status-overdue status-clickable" onclick="cycleTaskStatus('${t.id}', event)" title="${cycleHint}">🚨 ${window.t('status_overdue_badge')} ➔</button>`;
+        } else if (normSt === 'DOING') {
+            statusBadge = `<button type="button" class="status-pill status-in-progress status-clickable" onclick="cycleTaskStatus('${t.id}', event)" title="${cycleHint}">⏳ ${window.t('status_doing')} ➔</button>`;
+        } else if (normSt === 'IN_REVIEW') {
+            statusBadge = `<button type="button" class="workflow-badge-in-review status-clickable" onclick="cycleTaskStatus('${t.id}', event)" title="${cycleHint}">⚙️ ${window.t('workflow_status_in_review')} ➔</button>`;
+        } else if (normSt === 'TESTING') {
+            statusBadge = `<button type="button" class="status-pill status-in-progress status-clickable" style="background:#EDE9FE;color:#6D28D9;" onclick="cycleTaskStatus('${t.id}', event)" title="${cycleHint}">🧪 Kiểm thử QA ➔</button>`;
+        } else if (normSt === 'REWORK') {
+            statusBadge = `<button type="button" class="workflow-badge-rework status-clickable" onclick="cycleTaskStatus('${t.id}', event)" title="${cycleHint}">⚠️ ${window.t('workflow_status_rework')} ➔</button>`;
         } else {
-            statusBadge = `<button type="button" class="status-pill status-todo status-clickable" onclick="cycleTaskStatus('${t.id}', event)" title="${cycleHint}">⏱️ ${window.t('status_todo')} ↻</button>`;
+            statusBadge = `<button type="button" class="status-pill status-todo status-clickable" onclick="cycleTaskStatus('${t.id}', event)" title="${cycleHint}">⏱️ ${window.t('status_todo')} ➔</button>`;
         }
 
         let priorityBadge = '';
@@ -3369,6 +3294,16 @@ function renderTaskListTable(taskList, container) {
         else if (t.priority === 'high') priorityBadge = `<span class="priority-high"><span class="priority-dot" style="background:#ea580c;"></span>${window.t('priority_high')}</span>`;
         else if (t.priority === 'medium') priorityBadge = `<span class="priority-medium"><span class="priority-dot" style="background:#2563eb;"></span>${window.t('priority_medium')}</span>`;
         else priorityBadge = `<span class="priority-low"><span class="priority-dot" style="background:#94a3b8;"></span>${window.t('priority_low')}</span>`;
+
+        const actionBtnHtml = normSt === 'TODO'
+            ? `<button class="btn btn-sm btn-secondary" onclick="cycleTaskStatus('${t.id}', event)">▶ Bắt đầu</button>`
+            : (normSt === 'DOING' || normSt === 'REWORK')
+                ? `<button class="btn btn-sm btn-primary" onclick="cycleTaskStatus('${t.id}', event)">🚀 Gửi duyệt</button>`
+                : (normSt === 'IN_REVIEW')
+                    ? `<button class="btn btn-sm btn-primary" style="background:#7C3AED;border-color:#7C3AED;" onclick="cycleTaskStatus('${t.id}', event)">✅ Duyệt ➔ Test</button>`
+                    : (normSt === 'TESTING')
+                        ? `<button class="btn btn-sm btn-primary" style="background:#16A34A;border-color:#16A34A;" onclick="markTaskComplete('${t.id}')">✓ ${window.t('btn_complete')}</button>`
+                        : `<button class="btn btn-sm btn-secondary" onclick="markTaskTodo('${t.id}')">↩ Mở lại</button>`;
 
         tr.innerHTML = `
             <td>
@@ -3388,10 +3323,7 @@ function renderTaskListTable(taskList, container) {
             <td>${statusBadge}</td>
             <td style="text-align: right; white-space: nowrap;">
                 <button class="btn btn-sm btn-subtle" onclick="openIssueQuickDrawer('${t.id}')">${window.t('btn_view_details')}</button>
-                ${(t.status !== 'done' && t.status !== 'DONE') 
-                    ? `<button class="btn btn-sm btn-primary" onclick="markTaskComplete('${t.id}')">✓ ${window.t('btn_complete')}</button>`
-                    : `<button class="btn btn-sm btn-secondary" onclick="markTaskTodo('${t.id}')">↩ Mở lại</button>`
-                }
+                ${actionBtnHtml}
             </td>
         `;
         container.appendChild(tr);
@@ -3538,6 +3470,170 @@ function handleKanbanDragLeave(e) {
     e.currentTarget.classList.remove('drag-over');
 }
 
+function normalizeWorkflowStage(rawStatus) {
+    const s = (rawStatus || 'TODO').toString().trim().toUpperCase().replace(/-/g, '_');
+    if (s === 'IN_PROGRESS' || s === 'PROGRESS' || s === 'DOING') return 'DOING';
+    if (s === 'REVIEW' || s === 'IN_REVIEW') return 'IN_REVIEW';
+    if (s === 'QA' || s === 'TESTING') return 'TESTING';
+    if (s === 'COMPLETED' || s === 'DONE') return 'DONE';
+    if (s === 'REWORK') return 'REWORK';
+    if (s === 'BLOCKED') return 'BLOCKED';
+    return 'TODO';
+}
+
+function getNextWorkflowStage(rawStatus) {
+    const cur = normalizeWorkflowStage(rawStatus);
+    if (cur === 'TODO') return 'DOING';
+    if (cur === 'DOING' || cur === 'REWORK') return 'IN_REVIEW';
+    if (cur === 'IN_REVIEW') return 'TESTING';
+    if (cur === 'TESTING') return 'DONE';
+    return null;
+}
+
+function getWorkflowStageLabel(stage, isEn = false) {
+    const mapVi = {
+        TODO: 'Cần làm (To Do)',
+        DOING: 'Đang thực hiện (Doing)',
+        IN_REVIEW: 'Chờ duyệt Camunda (In Review)',
+        TESTING: 'Kiểm thử QA (Testing)',
+        DONE: 'Hoàn thành (Done)',
+        REWORK: 'Cần sửa lại (Rework)',
+        BLOCKED: 'Bị chặn (Blocked)'
+    };
+    const mapEn = {
+        TODO: 'To Do',
+        DOING: 'In Progress',
+        IN_REVIEW: 'In Review (Camunda)',
+        TESTING: 'QA Testing',
+        DONE: 'Done',
+        REWORK: 'Needs Rework',
+        BLOCKED: 'Blocked'
+    };
+    return (isEn ? mapEn[stage] : mapVi[stage]) || stage;
+}
+
+function validateTaskStepTransition(taskOrStatus, targetRawStatus) {
+    const current = normalizeWorkflowStage(typeof taskOrStatus === 'object' ? taskOrStatus?.status : taskOrStatus);
+    const target = normalizeWorkflowStage(targetRawStatus);
+    const isEn = window.i18n && window.i18n.currentLang === 'en';
+
+    if (current === target) {
+        return { allowed: true, current, target, same: true };
+    }
+
+    const allowedMap = {
+        TODO: ['DOING', 'BLOCKED'],
+        DOING: ['TODO', 'IN_REVIEW', 'BLOCKED'],
+        BLOCKED: ['TODO', 'DOING'],
+        IN_REVIEW: ['TESTING', 'REWORK', 'DOING'],
+        REWORK: ['DOING', 'IN_REVIEW'],
+        TESTING: ['DONE', 'DOING', 'REWORK'],
+        DONE: ['TESTING', 'DOING']
+    };
+
+    const allowedTargets = allowedMap[current] || ['DOING'];
+    if (allowedTargets.includes(target)) {
+        return { allowed: true, current, target, same: false };
+    }
+
+    const nextExpected = getNextWorkflowStage(current);
+    const curLabel = getWorkflowStageLabel(current, isEn);
+    const targetLabel = getWorkflowStageLabel(target, isEn);
+    const nextLabel = nextExpected ? getWorkflowStageLabel(nextExpected, isEn) : curLabel;
+
+    const reasonVi = nextExpected
+        ? `Không thể nhảy cóc từ [${curLabel}] sang [${targetLabel}]! Việc phải đi từng bước: bước tiếp theo là [${nextLabel}].`
+        : `Không thể chuyển trực tiếp từ [${curLabel}] sang [${targetLabel}].`;
+    const reasonEn = nextExpected
+        ? `Cannot skip steps from [${curLabel}] to [${targetLabel}]! Sequential workflow required: next step is [${nextLabel}].`
+        : `Invalid transition from [${curLabel}] to [${targetLabel}].`;
+
+    return {
+        allowed: false,
+        current,
+        target,
+        nextExpected,
+        reason: isEn ? reasonEn : reasonVi
+    };
+}
+
+async function syncSequentialStatusTransition(task, targetRawStatus, feedbackNote = '') {
+    if (!task) return false;
+    const check = validateTaskStepTransition(task, targetRawStatus);
+    if (!check.allowed) {
+        showToast(check.reason, 'error');
+        return false;
+    }
+    if (check.same) return true;
+
+    const oldStatus = task.status;
+    const oldBlocked = !!task.blocked;
+    const target = check.target;
+
+    task.status = target;
+    task.blocked = (target === 'BLOCKED');
+    if (typeof recalculateProjectProgress === 'function') recalculateProjectProgress(task.projectId);
+    window.appState.save();
+
+    if (window.api && window.api.getToken()) {
+        try {
+            if (target === 'IN_REVIEW' && (check.current === 'DOING' || check.current === 'REWORK')) {
+                try {
+                    const pendingRework = await window.api.getPendingReworkTasks();
+                    const rwMatch = Array.isArray(pendingRework) ? pendingRework.find(w => w.taskId === task.id) : null;
+                    if (rwMatch) {
+                        await window.api.resubmitReworkTask(rwMatch.camundaTaskId, feedbackNote || 'Resubmitted via board');
+                    } else {
+                        await window.api.submitTaskForApproval(task.id, task.branch ? `git://${task.branch}` : '', feedbackNote || 'Submitted via Scrum Board');
+                    }
+                } catch (_) {
+                    await window.api.updateTaskStatus(task.id, target);
+                }
+            } else if (check.current === 'IN_REVIEW' && (target === 'TESTING' || target === 'REWORK' || target === 'DOING')) {
+                const pendingRev = await window.api.getPendingReviewTasks().catch(() => []);
+                const revMatch = Array.isArray(pendingRev) ? pendingRev.find(w => w.taskId === task.id) : null;
+                if (revMatch) {
+                    const approved = (target === 'TESTING');
+                    await window.api.reviewTask(revMatch.camundaTaskId, approved, feedbackNote || (approved ? 'Approved to Testing' : 'Needs rework'));
+                    if (target === 'DOING') {
+                        await window.api.updateTaskStatus(task.id, 'DOING');
+                    }
+                } else {
+                    await window.api.updateTaskStatus(task.id, target);
+                }
+            } else if (check.current === 'TESTING' && (target === 'DONE' || target === 'DOING' || target === 'REWORK')) {
+                const pendingQa = await window.api.getPendingTestingTasks().catch(() => []);
+                const qaMatch = Array.isArray(pendingQa) ? pendingQa.find(w => w.taskId === task.id) : null;
+                if (qaMatch) {
+                    const passed = (target === 'DONE');
+                    await window.api.qaTestTask(qaMatch.camundaTaskId, passed, feedbackNote || (passed ? 'QA Passed' : 'QA Failed'));
+                    if (target === 'DOING') {
+                        await window.api.updateTaskStatus(task.id, 'DOING');
+                    }
+                } else {
+                    await window.api.updateTaskStatus(task.id, target);
+                }
+            } else {
+                await window.api.updateTaskStatus(task.id, target);
+            }
+        } catch (err) {
+            // Rollback if backend rejects
+            task.status = oldStatus;
+            task.blocked = oldBlocked;
+            if (typeof recalculateProjectProgress === 'function') recalculateProjectProgress(task.projectId);
+            window.appState.save();
+            renderActiveViewSilently();
+            showToast(err.message || check.reason, 'error');
+            return false;
+        }
+    }
+
+    const isEn = window.i18n && window.i18n.currentLang === 'en';
+    const label = getWorkflowStageLabel(target, isEn);
+    showToast(isEn ? `Moved to [${label}]` : `Đã chuyển sang [${label}]!`, target === 'DONE' ? 'success' : 'info');
+    return true;
+}
+
 async function handleKanbanDrop(e, targetStatus) {
     e.preventDefault();
     e.currentTarget.classList.remove('drag-over');
@@ -3548,56 +3644,14 @@ async function handleKanbanDrop(e, targetStatus) {
     const task = window.appState.tasks.find(t => t.id === taskId);
     if (!task) return;
 
-    let newStatus = 'todo';
-    let backendStatus = 'TODO';
-    if (targetStatus === 'DONE') {
-        newStatus = 'done';
-        backendStatus = 'DONE';
-        task.blocked = false;
-    } else if (targetStatus === 'DOING') {
-        newStatus = 'in_progress';
-        backendStatus = 'DOING';
-        task.blocked = false;
-    } else if (targetStatus === 'BLOCKED') {
-        newStatus = 'blocked';
-        backendStatus = 'BLOCKED';
-        task.blocked = true;
-    } else {
-        newStatus = 'todo';
-        backendStatus = 'TODO';
-        task.blocked = false;
-    }
+    const ok = await syncSequentialStatusTransition(task, targetStatus);
+    if (!ok) return;
 
-    const oldStatus = task.status;
-    const oldBlocked = task.blocked;
-    if (oldStatus === newStatus) return;
-
-    // Optimistic UI Update
-    task.status = newStatus;
-    recalculateProjectProgress(task.projectId);
-    window.appState.save();
     renderTasks();
     if (window.appState.activeTab === 'project_detail') {
         renderProjectDetail();
     }
     renderDashboard();
-
-    // Call Real Backend API
-    try {
-        if (window.api) {
-            await window.api.updateTaskStatus(taskId, backendStatus);
-        }
-        showToast(`Đã chuyển nhiệm vụ sang [${targetStatus}]!`, 'success');
-    } catch (err) {
-        console.warn('API error updating task status, rolling back:', err.message);
-        // Rollback
-        task.status = oldStatus;
-        task.blocked = oldBlocked;
-        recalculateProjectProgress(task.projectId);
-        window.appState.save();
-        renderTasks();
-        showToast(`Không thể lưu trạng thái lên máy chủ: ${err.message}`, 'error');
-    }
 }
 
 async function cycleTaskStatus(taskId, event) {
@@ -3605,35 +3659,14 @@ async function cycleTaskStatus(taskId, event) {
     const task = window.appState.tasks.find(t => t.id === taskId);
     if (!task) return;
 
-    let nextStatus = 'in_progress';
-    let backendStatus = 'DOING';
-    let msg = 'Đã chuyển sang: Đang thực hiện 🚀';
-    let type = 'info';
-
-    if (task.status === 'todo' || task.status === 'TODO') {
-        nextStatus = 'in_progress';
-        backendStatus = 'DOING';
-        msg = 'Đã chuyển sang: Đang thực hiện 🚀';
-    } else if (task.status === 'in_progress' || task.status === 'DOING') {
-        nextStatus = 'done';
-        backendStatus = 'DONE';
-        msg = 'Đã hoàn thành nhiệm vụ! 🎉';
-        type = 'success';
-    } else if (task.status === 'done' || task.status === 'DONE') {
-        nextStatus = 'todo';
-        backendStatus = 'TODO';
-        msg = 'Đã chuyển về: Chưa bắt đầu ↩';
-    } else {
-        nextStatus = 'done';
-        backendStatus = 'DONE';
-        msg = 'Đã hoàn thành nhiệm vụ! 🎉';
-        type = 'success';
+    const nextStage = getNextWorkflowStage(task.status);
+    if (!nextStage) {
+        showToast('Công việc đã ở bước cuối cùng [Hoàn thành]!', 'info');
+        return;
     }
 
-    const oldStatus = task.status;
-    task.status = nextStatus;
-    recalculateProjectProgress(task.projectId);
-    window.appState.save();
+    const ok = await syncSequentialStatusTransition(task, nextStage);
+    if (!ok) return;
 
     renderTasks();
     if (window.appState.activeTab === 'project_detail') {
@@ -3641,15 +3674,6 @@ async function cycleTaskStatus(taskId, event) {
     }
     renderDashboard();
     updateSidebarCounts();
-    showToast(msg, type);
-
-    try {
-        if (window.api) {
-            await window.api.updateTaskStatus(taskId, backendStatus);
-        }
-    } catch (err) {
-        console.warn('API cycle status error:', err.message);
-    }
 }
 
 function recalculateProjectProgress(projectId) {
@@ -3690,51 +3714,28 @@ function handleTaskFilterChange() {
 
 async function markTaskComplete(taskId) {
     const task = window.appState.tasks.find(t => t.id === taskId);
-    if (task) {
-        task.status = 'done';
-        task.blocked = false;
-        recalculateProjectProgress(task.projectId);
-        window.appState.save();
-        renderTasks();
-        if (window.appState.activeTab === 'project_detail') {
-            renderProjectDetail();
-        }
-        renderDashboard();
-        updateSidebarCounts();
-        showToast('Đã đánh dấu hoàn thành nhiệm vụ! 🎉', 'success');
-
-        try {
-            if (window.api) {
-                await window.api.updateTaskStatus(taskId, 'DONE');
-            }
-        } catch (err) {
-            console.warn('API mark done warning:', err.message);
-        }
+    if (!task) return;
+    const ok = await syncSequentialStatusTransition(task, 'DONE');
+    if (!ok) return;
+    renderTasks();
+    if (window.appState.activeTab === 'project_detail') {
+        renderProjectDetail();
     }
+    renderDashboard();
+    updateSidebarCounts();
 }
 
 async function markTaskTodo(taskId) {
     const task = window.appState.tasks.find(t => t.id === taskId);
-    if (task) {
-        task.status = 'in_progress';
-        recalculateProjectProgress(task.projectId);
-        window.appState.save();
-        renderTasks();
-        if (window.appState.activeTab === 'project_detail') {
-            renderProjectDetail();
-        }
-        renderDashboard();
-        updateSidebarCounts();
-        showToast('Đã chuyển nhiệm vụ sang đang thực hiện!', 'info');
-
-        try {
-            if (window.api) {
-                await window.api.updateTaskStatus(taskId, 'DOING');
-            }
-        } catch (err) {
-            console.warn('API mark todo warning:', err.message);
-        }
+    if (!task) return;
+    const ok = await syncSequentialStatusTransition(task, 'DOING');
+    if (!ok) return;
+    renderTasks();
+    if (window.appState.activeTab === 'project_detail') {
+        renderProjectDetail();
     }
+    renderDashboard();
+    updateSidebarCounts();
 }
 
 // ==========================================================================
@@ -4144,34 +4145,18 @@ async function handleModalStatusChange(newStatus) {
     const task = window.appState.tasks.find(t => t.id === currentModalTaskId);
     if (!task) return;
 
-    // Enforce Camunda lock rule: cannot arbitrarily mark DONE if controlled by Camunda BPMN
-    const isCamundaControlled = (task.status === 'in_review' || task.status === 'IN_REVIEW' || task.status === 'review' || task.status === 'rework' || task.status === 'REWORK');
-    if (isCamundaControlled && newStatus === 'done') {
-        showToast('Nhiệm vụ này đang trong quy trình Camunda BPMN. Không thể tự ý chuyển sang [DONE] mà không có phê duyệt từ Trưởng nhóm!', 'warning');
+    const ok = await syncSequentialStatusTransition(task, newStatus);
+    if (!ok) {
         const elStatusSelect = document.getElementById('task-modal-status-select');
-        if (elStatusSelect) elStatusSelect.value = 'review';
+        if (elStatusSelect) {
+            const norm = normalizeWorkflowStage(task.status);
+            elStatusSelect.value = norm === 'DOING' ? 'in_progress' : (norm === 'IN_REVIEW' ? 'review' : norm.toLowerCase());
+        }
         return;
     }
 
-    let backendStatus = 'TODO';
-    if (newStatus === 'done') backendStatus = 'DONE';
-    else if (newStatus === 'in_progress') backendStatus = 'DOING';
-    else if (newStatus === 'review') backendStatus = 'IN_REVIEW';
-    else if (newStatus === 'testing') backendStatus = 'TESTING';
-    else if (newStatus === 'blocked') backendStatus = 'BLOCKED';
-
-    task.status = newStatus;
-    task.blocked = (newStatus === 'blocked');
-    recalculateProjectProgress(task.projectId);
-    window.appState.save();
-
     openTaskDetailModal(task.id);
     renderActiveViewSilently();
-
-    try {
-        if (window.api) await window.api.updateTaskStatus(task.id, backendStatus);
-    } catch (_) {}
-    showToast(`Đã chuyển trạng thái sang [${newStatus.toUpperCase()}]!`, 'success');
 }
 
 function addNewSubtaskToCurrentTask() {
@@ -4232,11 +4217,24 @@ function removeLinkedIssue(idx) {
 function renderActiveViewSilently() {
     const tab = window.appState.activeTab;
     if (tab === 'dashboard') renderDashboard();
+    else if (tab === 'courses' || tab === 'projects') renderCourses();
+    else if (tab === 'initiatives' && typeof renderInitiatives === 'function') renderInitiatives();
     else if (tab === 'backlog') renderBacklog();
-    else if (tab === 'scrum_board') renderScrumBoard();
+    else if (tab === 'scrum_board' || tab === 'sprint_board') renderScrumBoard();
     else if (tab === 'issues') renderIssuesTable();
-    else if (tab === 'tasks') renderTasks();
+    else if (tab === 'tasks' || tab === 'my_work') renderTasks();
     else if (tab === 'sprints') renderSprints();
+    else if (tab === 'workflow_inbox' && typeof renderWorkflowInbox === 'function') renderWorkflowInbox();
+    else if (tab === 'workflow' && typeof renderWorkflowView === 'function') renderWorkflowView();
+    else if (tab === 'repositories' || tab === 'source_repositories') renderSourceRepositories();
+    else if (tab === 'reports' && typeof renderReportsView === 'function') renderReportsView();
+    else if (tab === 'settings') {
+        if (typeof renderSettingsProfile === 'function') renderSettingsProfile();
+        if (typeof renderSettingsView === 'function') renderSettingsView();
+    }
+    else if (tab === 'members' && typeof renderMembersView === 'function') renderMembersView();
+    else if (tab === 'notifications' && typeof renderNotificationsView === 'function') renderNotificationsView();
+    else if (tab === 'project_detail') renderProjectDetail();
 }
 
 function toggleTaskHistory() {
@@ -4299,11 +4297,11 @@ async function submitLeaderReview(approved) {
         }
         if (task) {
             if (approved) {
-                task.status = 'done';
+                task.status = 'TESTING';
                 task.blocked = false;
-                showToast('Nhiệm vụ đã được duyệt Đạt! Hệ thống tự động chuyển sang DONE 🎉', 'success');
+                showToast('Nhiệm vụ đã được Nhóm trưởng duyệt Đạt! Đã chuyển tiếp sang bước Kiểm thử QA (TESTING).', 'success');
             } else {
-                task.status = 'rework';
+                task.status = 'REWORK';
                 showToast('Đã từ chối nhiệm vụ và yêu cầu thành viên chỉnh sửa lại theo góp ý.', 'info');
             }
             if (comment) {
@@ -4311,7 +4309,7 @@ async function submitLeaderReview(approved) {
                 task.comments.push({
                     author: window.appState.session.userName + ' (Nhóm trưởng)',
                     time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                    text: `[Đánh giá nghiệm thu: ${approved ? 'ĐẠT' : 'YÊU CẦU SỬA'}] ${comment}`
+                    text: `[Đánh giá nghiệm thu: ${approved ? 'ĐẠT -> QA TESTING' : 'YÊU CẦU SỬA'}] ${comment}`
                 });
             }
             recalculateProjectProgress(task.projectId);
@@ -4320,10 +4318,10 @@ async function submitLeaderReview(approved) {
     } catch (err) {
         console.warn('Leader review error:', err.message);
         if (task) {
-            task.status = approved ? 'done' : 'rework';
+            task.status = approved ? 'TESTING' : 'REWORK';
             window.appState.save();
         }
-        showToast(approved ? 'Đã duyệt Đạt nhiệm vụ!' : 'Đã yêu cầu thành viên chỉnh sửa lại!', 'info');
+        showToast(approved ? 'Đã duyệt Đạt -> Chuyển sang Kiểm thử QA!' : 'Đã yêu cầu thành viên chỉnh sửa lại!', 'info');
     }
 
     closeModal('modal-task-detail');
@@ -5030,28 +5028,36 @@ function renderScrumBoard() {
         const card = document.createElement('div');
         card.className = 'kanban-card';
         card.draggable = true;
-        card.ondragstart = (e) => e.dataTransfer.setData('text/plain', t.id);
+        card.ondragstart = (e) => {
+            window.draggedTaskId = t.id;
+            if (e.dataTransfer) {
+                e.dataTransfer.setData('text/plain', t.id);
+                e.dataTransfer.effectAllowed = 'move';
+            }
+        };
 
         const type = (t.issueType || 'STORY').toUpperCase();
         const typeClass = `issue-type-${type.toLowerCase()}`;
         const epic = s.epics.find(e => e.key === t.epicKey);
         const linearCircleIcon = getLinearCircleIcon(t.status);
+        const isRework = (t.status || '').toUpperCase() === 'REWORK';
 
         card.innerHTML = `
             <div class="kanban-card-header">
                 <div class="kanban-card-tags">
                     ${linearCircleIcon} <span class="issue-type-badge ${typeClass}">${type}</span>
                     <span class="issue-key">${escapeHtml(t.issueKey || t.id)}</span>
+                    ${isRework ? '<span class="badge" style="background: #FEE2E2; color: #B91C1C; font-size: 10px; font-weight: 700; padding: 1px 6px;">↩ Cần sửa</span>' : ''}
                 </div>
                 <span class="card-sp-pill">${t.storyPoints !== undefined ? t.storyPoints : 3} SP</span>
             </div>
             <div class="kanban-card-title" onclick="openIssueQuickDrawer('${t.id}')">
                 ${escapeHtml(t.title)}
             </div>
-            ${epic ? `<div style="margin: 4px 0;"><span class="badge" style="background: ${epic.color}15; color: ${epic.color}; font-size: 10.5px;">${escapeHtml(epic.name)}</span></div>` : ''}
+            ${epic ? `<div style="margin: 4px 0;"><span class="badge" style="background: ${epic.color}15; color: ${epic.color}; font-size: 10.5px; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(epic.name)}</span></div>` : ''}
             <div class="kanban-card-footer" style="margin-top: 10px;">
                 <span style="font-size: 11px; color: var(--text-muted);">📅 ${t.dueDate || ''}</span>
-                <span class="user-avatar-circle" style="width: 24px; height: 24px; font-size: 10px;" title="${escapeHtml(t.assignedTo || 'Chưa giao')}">${(t.assignedTo || 'TF').substring(0, 2).toUpperCase()}</span>
+                <span class="user-avatar-circle" style="width: 24px; height: 24px; font-size: 10px;" title="${escapeHtml(t.assignedTo || 'Chưa giao')}">${(t.assignedTo || 'TH').trim().split(/\s+/).map(n => n[0]).slice(-2).join('').toUpperCase()}</span>
             </div>
         `;
         return card;
@@ -5078,35 +5084,20 @@ function handleScrumDragOver(e) {
     e.preventDefault();
 }
 
-function handleScrumDrop(e, targetStatus) {
+async function handleScrumDrop(e, targetStatus) {
     e.preventDefault();
-    const taskId = e.dataTransfer.getData('text/plain');
+    const taskId = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || window.draggedTaskId;
+    window.draggedTaskId = null;
     if (!taskId) return;
 
     const task = window.appState.tasks.find(t => t.id === taskId);
     if (!task) return;
 
-    // Camunda Lock rule: Không cho phép kéo sang DONE nếu đang trong quy trình đánh giá Camunda
-    const currentStatus = (task.status || '').toUpperCase();
-    if (targetStatus === 'DONE' && (currentStatus === 'IN_REVIEW' || currentStatus === 'REVIEW' || currentStatus === 'REWORK')) {
-        showToast('Nhiệm vụ này đang trong quy trình Camunda BPMN. Không thể tự ý chuyển sang DONE!', 'error');
-        return;
-    }
+    const ok = await syncSequentialStatusTransition(task, targetStatus);
+    if (!ok) return;
 
-    if (targetStatus === 'DONE') task.status = 'DONE';
-    else if (targetStatus === 'TESTING') task.status = 'TESTING';
-    else if (targetStatus === 'IN_REVIEW') task.status = 'IN_REVIEW';
-    else if (targetStatus === 'DOING' || targetStatus === 'IN_PROGRESS') task.status = 'DOING';
-    else task.status = 'TODO';
-
-    window.appState.save();
     renderScrumBoard();
     renderDashboard();
-
-    if (window.api) {
-        window.api.updateTaskStatus(task.id, targetStatus).catch(() => {});
-    }
-    showToast(`Đã chuyển thẻ sang [${targetStatus}]!`, 'success');
 }
 
 // ==========================================================================
@@ -5150,16 +5141,16 @@ function setSprintViewMode(mode) {
     const btnCards = document.getElementById('btn-sprint-view-cards');
     if (btnTable && btnCards) {
         if (mode === 'table') {
-            btnTable.style.background = '#0F172A';
+            btnTable.style.background = 'var(--color-royal)';
             btnTable.style.color = '#FFFFFF';
-            btnTable.style.borderColor = '#0F172A';
+            btnTable.style.borderColor = 'var(--color-royal)';
             btnCards.style.background = '#FFFFFF';
             btnCards.style.color = '#475569';
             btnCards.style.borderColor = 'var(--border-color)';
         } else {
-            btnCards.style.background = '#0F172A';
+            btnCards.style.background = 'var(--color-royal)';
             btnCards.style.color = '#FFFFFF';
-            btnCards.style.borderColor = '#0F172A';
+            btnCards.style.borderColor = 'var(--color-royal)';
             btnTable.style.background = '#FFFFFF';
             btnTable.style.color = '#475569';
             btnTable.style.borderColor = 'var(--border-color)';
@@ -5177,9 +5168,9 @@ function setSprintCycleFilter(filter, btnEl) {
         b.style.borderBottom = 'none';
     });
     if (btnEl) {
-        btnEl.style.color = '#0F172A';
+        btnEl.style.color = 'var(--color-royal)';
         btnEl.style.fontWeight = '600';
-        btnEl.style.borderBottom = '2px solid #0F172A';
+        btnEl.style.borderBottom = '2px solid var(--color-royal)';
     }
     renderSprints();
 }
@@ -5193,9 +5184,9 @@ function selectSprintLength(weeks, btnEl) {
         b.classList.remove('active');
     });
     if (btnEl) {
-        btnEl.style.background = '#0F172A';
+        btnEl.style.background = 'var(--color-royal)';
         btnEl.style.color = '#FFFFFF';
-        btnEl.style.borderColor = '#0F172A';
+        btnEl.style.borderColor = 'var(--color-royal)';
         btnEl.classList.add('active');
     }
     const startInput = document.getElementById('new-sprint-start');
@@ -5284,8 +5275,9 @@ function renderSprints() {
     const activePct = activeCommittedSP > 0 ? Math.round((activeDoneSP / activeCommittedSP) * 100) : 0;
     const backlogTasks = projTasks.filter(t => !t.sprintId);
 
+    const isEn = window.i18n && window.i18n.currentLang === 'en';
     const mActiveName = document.getElementById('sprint-metric-active-name');
-    if (mActiveName) mActiveName.textContent = activeSp ? cleanSprintName(activeSp.name) : 'Chưa có';
+    if (mActiveName) mActiveName.textContent = activeSp ? cleanSprintName(activeSp.name) : (isEn ? 'None' : 'Chưa có');
 
     const mCommitted = document.getElementById('sprint-metric-committed-sp');
     if (mCommitted) mCommitted.textContent = `${activeCommittedSP} SP`;
@@ -5294,7 +5286,7 @@ function renderSprints() {
     if (mCompletion) mCompletion.textContent = `${activePct}% (${activeDoneTasks.length}/${activeSpTasks.length})`;
 
     const mBacklog = document.getElementById('sprint-metric-backlog-count');
-    if (mBacklog) mBacklog.textContent = `${backlogTasks.length} Issues`;
+    if (mBacklog) mBacklog.textContent = `${backlogTasks.length} ${isEn ? 'Issues' : 'việc'}`;
 
     // 2. Update tab counts
     const countAll = allSprints.length;
@@ -5325,25 +5317,25 @@ function renderSprints() {
         container.innerHTML = `
             <div style="text-align: center; padding: 60px 20px; background: #FFFFFF; border: 1px dashed var(--border-color); border-radius: 12px; margin-top: 10px;">
                 <div style="font-size: 36px; margin-bottom: 12px;">🏃</div>
-                <h3 style="font-size: 16px; font-weight: 700; color: #0F172A; margin: 0 0 6px 0;">No cycles yet (Chưa có chu kỳ Sprint nào)</h3>
+                <h3 style="font-size: 16px; font-weight: 700; color: #0F172A; margin: 0 0 6px 0;">Chưa có chu kỳ Sprint nào</h3>
                 <p style="font-size: 13px; color: var(--text-muted); max-width: 420px; margin: 0 auto 18px;">
-                    A cycle (Sprint) helps your team focus on a time-boxed iteration of work to deliver high-quality features.
+                    Chu kỳ Sprint giúp nhóm tập trung hoàn thành các hạng mục công việc theo từng mốc thời gian rõ ràng.
                 </p>
-                <button class="btn btn-primary" onclick="openCreateSprintModal()" style="background: #0F172A; border-color: #0F172A; color: #FFFFFF; font-weight: 600; padding: 8px 20px;">
-                    + New cycle (Tạo Sprint)
+                <button class="btn btn-primary" onclick="openCreateSprintModal()" style="font-weight: 600; padding: 8px 20px;">
+                    + Tạo Sprint mới
                 </button>
             </div>
         `;
         return;
     }
 
-    // TABLE VIEW (itsaplan style)
+    // TABLE VIEW
     if (currentCycleViewMode === 'table') {
         // Grouping
         const groups = [
-            { key: 'ACTIVE', label: 'Active (Đang diễn ra)', color: '#D97706', items: displaySprints.filter(sp => sp.status === 'ACTIVE') },
-            { key: 'FUTURE', label: 'Upcoming (Sắp tới)', color: '#3B82F6', items: displaySprints.filter(sp => sp.status === 'FUTURE' || !sp.status) },
-            { key: 'COMPLETED', label: 'Completed (Đã hoàn thành)', color: '#10B981', items: displaySprints.filter(sp => sp.status === 'COMPLETED') }
+            { key: 'ACTIVE', label: isEn ? 'Active' : 'Đang diễn ra', color: '#D97706', items: displaySprints.filter(sp => sp.status === 'ACTIVE') },
+            { key: 'FUTURE', label: isEn ? 'Upcoming' : 'Sắp tới', color: '#3B82F6', items: displaySprints.filter(sp => sp.status === 'FUTURE' || !sp.status) },
+            { key: 'COMPLETED', label: isEn ? 'Completed' : 'Đã hoàn thành', color: '#10B981', items: displaySprints.filter(sp => sp.status === 'COMPLETED') }
         ];
 
         let html = `
@@ -5455,8 +5447,8 @@ function renderSprints() {
                                                 </div>
                                                 <div style="display: flex; align-items: center; gap: 8px;">
                                                     <span class="badge badge-gray" style="font-size: 11px;">${t.storyPoints || 0} SP</span>
-                                                    <span class="badge ${isDone ? 'badge-green' : 'badge-blue'}" style="font-size: 10.5px;">${t.status.toUpperCase()}</span>
-                                                    <span style="font-size: 12px; color: var(--text-muted);">👤 ${escapeHtml(t.assignee || 'Unassigned')}</span>
+                                                    <span class="badge ${isDone ? 'badge-green' : 'badge-blue'}" style="font-size: 10.5px;">${(t.status || 'TODO').toUpperCase()}</span>
+                                                    <span style="font-size: 12px; color: var(--text-muted);">👤 ${escapeHtml(t.assignedTo || t.assignee || 'Chưa gán')}</span>
                                                 </div>
                                             </div>
                                         `;
@@ -5544,10 +5536,14 @@ function renderIssuesTable() {
         if (typeFilter && (t.issueType || 'STORY') !== typeFilter) return false;
         if (priorityFilter && (t.priority || '').toLowerCase() !== priorityFilter.toLowerCase()) return false;
         if (statusFilter) {
-            if (statusFilter === 'DONE' && (t.status !== 'done' && t.status !== 'DONE')) return false;
-            if (statusFilter === 'DOING' && (t.status !== 'in_progress' && t.status !== 'DOING')) return false;
-            if (statusFilter === 'TODO' && (t.status !== 'todo' && t.status !== 'TODO')) return false;
-            if (statusFilter === 'BLOCKED' && !t.blocked && t.status !== 'blocked') return false;
+            const st = (t.status || '').toUpperCase();
+            if (statusFilter === 'DONE' && st !== 'DONE') return false;
+            if (statusFilter === 'DOING' && st !== 'IN_PROGRESS' && st !== 'DOING') return false;
+            if (statusFilter === 'IN_REVIEW' && st !== 'IN_REVIEW' && st !== 'REVIEW') return false;
+            if (statusFilter === 'TESTING' && st !== 'TESTING') return false;
+            if (statusFilter === 'REWORK' && st !== 'REWORK') return false;
+            if (statusFilter === 'TODO' && st !== 'TODO') return false;
+            if (statusFilter === 'BLOCKED' && !t.blocked && st !== 'BLOCKED') return false;
         }
         return true;
     });
@@ -6391,42 +6387,18 @@ function selectRole(role) {
 // PHASE 9: PROJECT-BASED RBAC & AUTHENTICATION UTILITIES
 // ==========================================================================
 
-function fillDemoLogin(role) {
-    const emailInput = document.getElementById('auth-email');
-    const passwordInput = document.getElementById('auth-password');
-    const alertBox = document.getElementById('auth-error-alert');
-    if (alertBox) alertBox.style.display = 'none';
-
-    if (role === 'owner') {
-        if (emailInput) emailInput.value = 'owner@jiraiya.local';
-        if (passwordInput) passwordInput.value = 'student123';
-        showToast('Đã điền tài khoản mẫu: Chủ dự án (Nguyễn Minh Anh)', 'info');
-    } else if (role === 'member') {
-        if (emailInput) emailInput.value = 'member@jiraiya.local';
-        if (passwordInput) passwordInput.value = 'member123';
-        showToast('Đã điền tài khoản mẫu: Thành viên (Trần Minh Huy)', 'info');
-    }
+function fillDemoLogin() {
+    window.location.href = '/oauth2/authorization/google';
 }
 
 function togglePasswordVisibility(inputId, btn) {
     const input = document.getElementById(inputId);
     if (!input) return;
-    if (input.type === 'password') {
-        input.type = 'text';
-        btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`;
-    } else {
-        input.type = 'password';
-        btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
-    }
+    input.type = input.type === 'password' ? 'text' : 'password';
 }
 
 function handleForgotPassword() {
-    const email = document.getElementById('auth-email')?.value.trim();
-    if (!email) {
-        showToast('Vui lòng nhập địa chỉ email của bạn trước để nhận liên kết khôi phục mật khẩu.', 'warning');
-    } else {
-        showToast(`Đã gửi hướng dẫn khôi phục mật khẩu đến ${email}. Vui lòng kiểm tra hộp thư!`, 'success');
-    }
+    showToast('Hệ thống chỉ sử dụng đăng nhập bảo mật bằng Google.', 'info');
 }
 
 /**
@@ -6445,7 +6417,7 @@ function getCurrentProjectRole() {
     const projectId = s.selectedProjectId || 'PRJ-01';
     const projs = (Array.isArray(s.projects) && s.projects.length > 0) ? s.projects : (typeof DEFAULT_PROJECTS !== 'undefined' ? DEFAULT_PROJECTS : []);
     const project = projs.find(p => p.id === projectId);
-    if (!project) return 'MEMBER';
+    if (!project) return projectId === 'PRJ-01' ? 'OWNER' : 'MEMBER';
 
     // 1. Check Project Leader fields
     const leaderUser = (project.leaderUsername || '').toLowerCase();
@@ -6472,12 +6444,8 @@ function getCurrentProjectRole() {
         }
     }
 
-    // 3. Fallback check: if user is minhanh/owner and project is PRJ-01
-    if ((currentEmail.includes('owner') || currentEmail.includes('minhanh') || currentEmail.includes('thaihoang')) && projectId === 'PRJ-01') {
-        return 'OWNER';
-    }
-    // If user is huy/member and project is PRJ-02
-    if ((currentEmail.includes('member') || currentEmail.includes('huy')) && projectId === 'PRJ-02') {
+    // Google logged-in user defaults to Nhóm trưởng on PRJ-01 (BGO)
+    if (projectId === 'PRJ-01') {
         return 'OWNER';
     }
 
@@ -6859,6 +6827,7 @@ async function handleLoginSubmit(e) {
 function navigateToHashPath(clean) {
     if (clean === 'dashboard') navigateTo('dashboard');
     else if (clean === 'initiatives' || clean.startsWith('initiatives')) navigateTo('initiatives');
+    else if (clean === 'sprints' || clean.startsWith('sprints')) navigateTo('sprints');
     else if (clean === 'projects/new') navigateTo('create_project');
     else if (clean === 'projects') navigateTo('projects');
     else if (clean.startsWith('projects/')) navigateTo('project_detail', clean.split('/')[1]);
@@ -7961,6 +7930,22 @@ function renderSettingsView() {
         });
         projSelect.innerHTML = html;
     }
+    syncLanguageButtonsUI();
+}
+
+function syncLanguageButtonsUI() {
+    const curLang = (window.i18n && window.i18n.currentLang) || 'vi';
+    const viBtn = document.getElementById('btn-lang-vi');
+    const enBtn = document.getElementById('btn-lang-en');
+    [
+        { el: viBtn, code: 'vi' },
+        { el: enBtn, code: 'en' }
+    ].forEach(({ el, code }) => {
+        if (!el) return;
+        const active = curLang === code;
+        el.classList.toggle('btn-primary', active);
+        el.classList.toggle('btn-secondary', !active);
+    });
 }
 
 function saveWorkspaceSettings() {
@@ -8189,11 +8174,11 @@ function confirmDeleteMember(memberId) {
 let currentNotificationFilter = 'ALL';
 
 const defaultNotifications = [
-    { id: 'NTF-01', category: 'CAMUNDA', unread: true, time: '5 phút trước', title: 'Quy trình Camunda cần phê duyệt', desc: 'Nhiệm vụ "Thiết kế API Gateway" đã hoàn thành bước Dev và được chuyển sang bước Phê duyệt Nhóm trưởng (User Task).', actionText: 'Mở Inbox BPMN', actionTab: 'workflow_inbox' },
-    { id: 'NTF-02', category: 'TASK', unread: true, time: '25 phút trước', title: 'Bạn được phân công Issue mới', desc: 'Nguyễn Minh Anh đã giao công việc TF-104 "Tích hợp thư viện Camunda 7.22" cho bạn trong Sprint 2.', actionText: 'Xem Issue', actionTab: 'scrum_board' },
-    { id: 'NTF-03', category: 'GIT', unread: false, time: '2 giờ trước', title: 'Pull Request mới đã mở', desc: 'Trần Bảo Long đã mở PR #12: "feat: add JWT auth middleware" yêu cầu Code Review từ bạn.', actionText: 'Xem Kho Git', actionTab: 'source_repositories' },
-    { id: 'NTF-04', category: 'TASK', unread: false, time: '4 giờ trước', title: 'Sprint 2 đã bắt đầu', desc: 'Dự án "Ứng dụng Kết nối Trường" đã chính thức kích hoạt chu kỳ phát triển Sprint 2 (33 SP).', actionText: 'Lập kế hoạch Sprint', actionTab: 'sprints' },
-    { id: 'NTF-05', category: 'CAMUNDA', unread: false, time: 'Hôm qua', title: 'Nghiệm thu quy trình BPMN thành công', desc: 'Nhiệm vụ "Cấu hình Docker Compose MySQL" đã được duyệt và tự động đóng sang DONE bởi Camunda Engine.', actionText: 'Xem Quy trình BPMN', actionTab: 'workflow' }
+    { id: 'NTF-01', category: 'CAMUNDA', unread: true, time: '5 phút trước', title: 'Quy trình Camunda cần trưởng nhóm phê duyệt', desc: 'BGO-103 "Xây dựng logic Gem Kingdom (Splendor)" đã được Lê Thu Hà nộp nghiệm thu trong Sprint 2.', actionText: 'Mở Inbox BPMN', actionTab: 'workflow_inbox' },
+    { id: 'NTF-02', category: 'TASK', unread: true, time: '25 phút trước', title: 'Task AI-201 đang chờ cập nhật tiến độ', desc: 'Trần Minh Huy nhắc hạn nộp "Thuật toán Minimax Alpha-Beta độ sâu 5" môn Trí tuệ nhân tạo.', actionText: 'Xem Bảng Sprint', actionTab: 'scrum_board' },
+    { id: 'NTF-03', category: 'GIT', unread: false, time: '2 giờ trước', title: 'Pull Request mới trên bgo-cloud-platform', desc: 'Lê Hoàng Nam vừa mở PR #14: "fix(caro): khôi phục state Socket.IO khi Pod restart".', actionText: 'Xem Kho Git', actionTab: 'source_repositories' },
+    { id: 'NTF-04', category: 'TASK', unread: false, time: '4 giờ trước', title: 'Sprint 2 đã bắt đầu trên cả 3 dự án', desc: 'Dự án BGO (Điện toán đám mây), Cờ AI và Quản lý Sách đã kích hoạt Sprint 2.', actionText: 'Lập kế hoạch Sprint', actionTab: 'sprints' },
+    { id: 'NTF-05', category: 'CAMUNDA', unread: false, time: 'Hôm qua', title: 'Nghiệm thu quy trình BPMN thành công', desc: 'Nhiệm vụ BGO-101 "Thiết kế Kubernetes Deployment & /health check" đã tự động chuyển DONE.', actionText: 'Xem Quy trình BPMN', actionTab: 'workflow' }
 ];
 
 function renderNotificationsView() {
@@ -8349,19 +8334,19 @@ function renderRepositoryDetail(repoId) {
     // Render Commits
     const commitsTbody = document.getElementById('repo-commits-table-body');
     if (commitsTbody) {
-        const commits = [
-            { hash: 'a1b2c3d', msg: 'feat(scrum): implement 5 columns Agile sprint board', author: 'Nguyễn Minh Anh', issue: 'TF-101', time: '10 phút trước' },
-            { hash: 'e4f5g6h', msg: 'fix(camunda): enforce strict task status lock in review step', author: 'Trần Bảo Long', issue: 'TF-104', time: '1 giờ trước' },
-            { hash: '9876abc', msg: 'docs(api): update swagger spec for sprint endpoints', author: 'Lê Hoàng Nam', issue: 'TF-103', time: '3 giờ trước' },
-            { hash: '3456def', msg: 'test(bpmn): add CamundaWorkflowTest coverage', author: 'Phạm Thu Thảo', issue: 'TF-102', time: 'Hôm qua' }
+        const commits = window.appState?.commits || [
+            { hash: 'b81c4d2', msg: 'feat(k8s): BGO-101 manifest deployment & health probe', author: 'Thái Hoàng Nguyễn', issue: 'BGO-101', time: '15 phút trước' },
+            { hash: 'e4f5g6h', msg: 'feat(tycoon): BGO-102 đồng bộ WebSocket mua đất & xúc xắc', author: 'Trần Minh Huy', issue: 'BGO-102', time: '1 giờ trước' },
+            { hash: '9876abc', msg: 'feat(ai): AI-201 tối ưu Alpha-Beta move ordering depth 5', author: 'Thái Hoàng Nguyễn', issue: 'AI-201', time: '3 giờ trước' },
+            { hash: '3456def', msg: 'fix(book): BK-303 chuẩn hóa tìm kiếm tác giả tiếng Việt', author: 'Đặng Tuấn Kiệt', issue: 'BK-303', time: 'Hôm qua' }
         ];
         commitsTbody.innerHTML = commits.map(c => `
             <tr>
-                <td><code>${c.hash}</code></td>
-                <td><strong style="font-size: 13px; color: var(--text-heading);">${escapeHtml(c.msg)}</strong></td>
-                <td>👤 ${escapeHtml(c.author)}</td>
-                <td><span class="badge badge-blue">${c.issue}</span></td>
-                <td style="color: var(--text-muted); font-size: 12px;">🕒 ${c.time}</td>
+                <td><code>${escapeHtml(c.hash)}</code></td>
+                <td><strong style="font-size: 13px; color: var(--text-heading);">${escapeHtml(c.msg || c.message || '')}</strong></td>
+                <td>👤 ${escapeHtml(c.author || '')}</td>
+                <td><span class="badge badge-blue">${escapeHtml(c.issue || c.branch || 'MAIN')}</span></td>
+                <td style="color: var(--text-muted); font-size: 12px;">🕒 ${escapeHtml(c.time || '')}</td>
             </tr>
         `).join('');
     }
@@ -8369,10 +8354,10 @@ function renderRepositoryDetail(repoId) {
     // Render PRs
     const prsTbody = document.getElementById('repo-prs-table-body');
     if (prsTbody) {
-        const prs = [
-            { id: 14, title: 'feat: add 5-column Scrum board drag-drop', author: 'Nguyễn Minh Anh', branch: 'feat/scrum-board ➔ main', status: 'OPEN', issue: 'TF-101' },
-            { id: 13, title: 'fix: Camunda review approval state gate', author: 'Trần Bảo Long', branch: 'feat/camunda-7-22 ➔ develop', status: 'MERGED', issue: 'TF-104' },
-            { id: 12, title: 'refactor: Sprint planning SP calculator', author: 'Lê Hoàng Nam', branch: 'feat/sprint-planning ➔ develop', status: 'OPEN', issue: 'TF-102' }
+        const prs = window.appState?.pullRequests || [
+            { id: 14, title: 'feat: BGO-103 hoàn thiện Gem Kingdom & phòng chơi Socket.IO', author: 'Lê Thu Hà', branch: 'feat/BGO-103-gem-kingdom ➔ main', status: 'OPEN', issue: 'BGO-103' },
+            { id: 13, title: 'fix: AI-202 hàm Heuristic kiểm soát trung tâm Cờ Vua', author: 'Nguyễn Khánh Linh', branch: 'feat/AI-202-heuristic ➔ main', status: 'MERGED', issue: 'AI-202' },
+            { id: 12, title: 'feat: BK-302 luồng mượn trả sách & tính phí quá hạn', author: 'Vũ Bảo Anh', branch: 'feat/BK-302-borrow-return ➔ main', status: 'OPEN', issue: 'BK-302' }
         ];
         prsTbody.innerHTML = prs.map(p => `
             <tr>
@@ -8383,7 +8368,7 @@ function renderRepositoryDetail(repoId) {
                 <td>👤 ${escapeHtml(p.author)}</td>
                 <td><code style="font-size: 11px;">${escapeHtml(p.branch)}</code></td>
                 <td><span class="badge ${p.status === 'OPEN' ? 'badge-green' : 'badge-purple'}">${p.status}</span></td>
-                <td><span class="badge badge-blue">${p.issue}</span></td>
+                <td><span class="badge badge-blue">${escapeHtml(p.issue || p.target || 'MAIN')}</span></td>
                 <td style="text-align: right;">
                     <button class="btn btn-sm btn-subtle" onclick="showToast('Xem PR #${p.id}', 'info')">Chi tiết</button>
                 </td>
@@ -8548,41 +8533,40 @@ function renderSprintReportView(sprintId) {
     // Completed issues
     const compContainer = document.getElementById('sprint-report-completed-issues');
     if (compContainer) {
-        const cTasks = completedTasks.length > 0 ? completedTasks : [
-            { id: 'TASK-01', issueKey: 'TF-101', title: 'Thiết kế giao diện Scrum Board 5 cột', storyPoints: 5, assignee: 'Nguyễn Minh Anh' },
-            { id: 'TASK-02', issueKey: 'TF-102', title: 'Tích hợp Spring Security & Camunda Engine', storyPoints: 8, assignee: 'Trần Bảo Long' },
-            { id: 'TASK-03', issueKey: 'TF-103', title: 'Cấu hình kết nối MySQL và flyway migration', storyPoints: 5, assignee: 'Lê Hoàng Nam' }
-        ];
-        compContainer.innerHTML = cTasks.map(t => `
-            <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: var(--bg-page); border-radius: 6px; margin-bottom: 6px; font-size: 13px;">
-                <div>
-                    <span class="badge badge-green" style="font-size: 10px;">DONE</span>
-                    <strong style="margin-left: 6px; color: var(--color-royal);">${escapeHtml(t.issueKey || t.id)}</strong>
-                    <span style="margin-left: 6px;">${escapeHtml(t.title)}</span>
+        if (completedTasks.length === 0) {
+            compContainer.innerHTML = `<p style="font-size: 13px; color: var(--text-muted); margin: 6px 0;">Chưa có công việc nào hoàn thành trong Sprint này.</p>`;
+        } else {
+            compContainer.innerHTML = completedTasks.map(t => `
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: var(--bg-page); border-radius: 6px; margin-bottom: 6px; font-size: 13px;">
+                    <div>
+                        <span class="badge badge-green" style="font-size: 10px;">DONE</span>
+                        <strong style="margin-left: 6px; color: var(--color-royal);">${escapeHtml(t.issueKey || t.id)}</strong>
+                        <span style="margin-left: 6px;">${escapeHtml(t.title)}</span>
+                    </div>
+                    <div><span class="badge badge-gray">${t.storyPoints || 3} SP</span></div>
                 </div>
-                <div><span class="badge badge-gray">${t.storyPoints || 3} SP</span></div>
-            </div>
-        `).join('');
+            `).join('');
+        }
     }
 
     // Incomplete issues
     const incompContainer = document.getElementById('sprint-report-incomplete-issues');
     if (incompContainer) {
         const incompTasks = spTasks.filter(t => t.status !== 'done' && t.status !== 'DONE');
-        const iTasks = incompTasks.length > 0 ? incompTasks : [
-            { id: 'TASK-04', issueKey: 'TF-104', title: 'Tối ưu hóa thời gian tải MinIO attachments', storyPoints: 3, assignee: 'Phạm Thu Thảo', status: 'IN_REVIEW' },
-            { id: 'TASK-05', issueKey: 'TF-105', title: 'Thêm bộ lọc theo Epic trên Sprint Board', storyPoints: 2, assignee: 'Lê Hoàng Nam', status: 'DOING' }
-        ];
-        incompContainer.innerHTML = iTasks.map(t => `
-            <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: var(--bg-page); border-radius: 6px; margin-bottom: 6px; font-size: 13px;">
-                <div>
-                    <span class="badge badge-blue" style="font-size: 10px;">${escapeHtml(t.status || 'DOING')}</span>
-                    <strong style="margin-left: 6px; color: var(--color-royal);">${escapeHtml(t.issueKey || t.id)}</strong>
-                    <span style="margin-left: 6px;">${escapeHtml(t.title)}</span>
+        if (incompTasks.length === 0) {
+            incompContainer.innerHTML = `<p style="font-size: 13px; color: var(--text-muted); margin: 6px 0;">Tất cả công việc trong Sprint này đã hoàn thành.</p>`;
+        } else {
+            incompContainer.innerHTML = incompTasks.map(t => `
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: var(--bg-page); border-radius: 6px; margin-bottom: 6px; font-size: 13px;">
+                    <div>
+                        <span class="badge badge-blue" style="font-size: 10px;">${escapeHtml((t.status || 'DOING').toUpperCase())}</span>
+                        <strong style="margin-left: 6px; color: var(--color-royal);">${escapeHtml(t.issueKey || t.id)}</strong>
+                        <span style="margin-left: 6px;">${escapeHtml(t.title)}</span>
+                    </div>
+                    <div><span class="badge badge-gray">${t.storyPoints || 2} SP</span></div>
                 </div>
-                <div><span class="badge badge-gray">${t.storyPoints || 2} SP</span></div>
-            </div>
-        `).join('');
+            `).join('');
+        }
     }
 }
 
@@ -8628,35 +8612,35 @@ function renderProjectSettingsView(mode = null) {
     const issuePatternEl = document.getElementById('proj-settings-issue-pattern');
 
     if (isCreate) {
-        if (screenBadge) screenBadge.textContent = '19 – TẠO DỰ ÁN MỚI';
+        if (screenBadge) screenBadge.textContent = 'TẠO DỰ ÁN MỚI';
         if (heading) heading.textContent = 'Tạo dự án mới';
         if (subtitle) subtitle.textContent = 'Cấu hình thông tin dự án, quy trình công việc và thiết lập bàn giao mặc định';
-        if (keyBadge) keyBadge.textContent = 'TF';
+        if (keyBadge) keyBadge.textContent = 'PRJ';
         if (submitBtn) submitBtn.textContent = 'Tạo dự án';
         if (cancelBtn) cancelBtn.textContent = 'Hủy thao tác';
 
-        if (nameInput) nameInput.value = 'Jiraiya Core';
-        if (keyInput) keyInput.value = 'TF';
-        if (leadSelect) leadSelect.value = 'Thái Hoàng';
-        if (descInput) descInput.value = 'Nền tảng quản lý dự án Agile cốt lõi, tích hợp Git và Camunda.';
-        if (issuePatternEl) issuePatternEl.textContent = 'TF-{sequence}';
+        if (nameInput) nameInput.value = '';
+        if (keyInput) keyInput.value = '';
+        if (leadSelect) leadSelect.value = (s.session && s.session.userName) || 'Thái Hoàng Nguyễn';
+        if (descInput) descInput.value = '';
+        if (issuePatternEl) issuePatternEl.textContent = 'KEY-{sequence}';
     } else {
         const project = s.projects.find(p => p.id === s.selectedProjectId) || s.projects[0] || {
-            id: 'TF',
-            name: 'Jiraiya Core',
-            description: 'Nền tảng quản lý dự án Agile cốt lõi, tích hợp Git và Camunda.',
-            lead: 'Thái Hoàng'
+            id: 'PRJ-01',
+            name: 'BGO – Board Games Online',
+            description: 'Nền tảng Board Games Online đa người chơi trên Docker & Kubernetes.',
+            lead: 'Thái Hoàng Nguyễn'
         };
 
-        if (screenBadge) screenBadge.textContent = '19 – CÀI ĐẶT DỰ ÁN';
+        if (screenBadge) screenBadge.textContent = 'CÀI ĐẶT DỰ ÁN';
         if (heading) heading.textContent = `Cài đặt: ${project.name}`;
         if (subtitle) subtitle.textContent = 'Cấu hình thông tin dự án, quy trình công việc và thiết lập bàn giao mặc định';
         if (keyBadge) keyBadge.textContent = project.id;
         if (submitBtn) submitBtn.textContent = 'Lưu thay đổi';
         if (cancelBtn) cancelBtn.textContent = 'Hủy thay đổi';
 
-        if (nameInput) nameInput.value = project.name || 'Jiraiya Core';
-        if (keyInput) keyInput.value = project.id || 'TF';
+        if (nameInput) nameInput.value = project.name || 'BGO – Board Games Online';
+        if (keyInput) keyInput.value = project.id || 'PRJ-01';
         if (leadSelect) leadSelect.value = project.lead || 'Thái Hoàng';
         if (descInput) descInput.value = project.description || 'Nền tảng quản lý dự án Agile cốt lõi, tích hợp Git và Camunda.';
         if (issuePatternEl) issuePatternEl.textContent = `${project.id || 'TF'}-{sequence}`;
@@ -8754,7 +8738,8 @@ function deleteCurrentProjectFromSettings() {
 // ==========================================================================
 window.addEventListener('DOMContentLoaded', () => {
     if (typeof handleOAuthCallback === 'function') { handleOAuthCallback(); }
-    // 1. Set Initial Theme (Blue default, silent on load)
+    // 1. Set Initial Theme (Blue default, silent on load) + ambient toggle state
+    if (typeof syncAmbientEffectsUI === 'function') syncAmbientEffectsUI();
     const savedTheme = localStorage.getItem('teamflow_theme') || 'jiraiya';
     setTheme(savedTheme, { silent: true });
 
@@ -8824,6 +8809,13 @@ window.addEventListener('DOMContentLoaded', () => {
 
     // Listen for language changes to re-render dynamic tables & status pills
     window.addEventListener('languageChanged', () => {
+        if (typeof populateProjectContextSelect === 'function') populateProjectContextSelect();
+        if (typeof updateProjectRoleUI === 'function') updateProjectRoleUI();
+        if (typeof syncBreadcrumbForTab === 'function' && window.appState) {
+            syncBreadcrumbForTab(window.appState.activeTab);
+        }
+        if (typeof syncLanguageButtonsUI === 'function') syncLanguageButtonsUI();
+        if (typeof syncAmbientEffectsUI === 'function') syncAmbientEffectsUI();
         renderActiveViewSilently();
         checkCamundaEngineStatus();
     });
@@ -8835,217 +8827,14 @@ window.addEventListener('DOMContentLoaded', () => {
 // ==========================================================================
 
 // Catalog of Figma V3 Reference Issues for Dynamic Detail View (Screen 05)
-const FIGMA_V3_ISSUES_CATALOG = {
-    'TF-142': {
-        id: 'TASK-142',
-        issueKey: 'TF-142',
-        issueType: 'STORY',
-        projectId: 'PRJ-01',
-        projectName: 'Website TMĐT B2C (TF)',
-        title: 'Tích hợp cổng thanh toán VNPAY Sandbox',
-        description: 'Tích hợp cổng thanh toán trực tuyến VNPAY Sandbox cho luồng đặt hàng và nộp học phí. Xử lý webhook xác thực chữ ký số HMAC-SHA512 và chuyển tiếp trạng thái đơn hàng sang Camunda workflow.',
-        reporter: 'Thái Hoàng',
-        createdDate: '28/10/2026',
-        dueDate: '15/11/2026',
-        status: 'IN_REVIEW',
-        priority: 'high',
-        storyPoints: 5,
-        assignedTo: 'Lê Văn Long',
-        sprintId: 'SPR-02',
-        sprintName: 'Sprint 08 (Active)',
-        repo: 'teamflow-core-backend',
-        branch: 'feature/TF-142-vnpay-sandbox',
-        commitsCount: 3,
-        checklist: [
-            { text: 'Tạo tài khoản merchant Sandbox VNPAY', done: true },
-            { text: 'Xây dựng service tạo URL thanh toán an toàn', done: true },
-            { text: 'Xử lý IPN webhook xác thực checksum SHA-512', done: false },
-            { text: 'Viết unit test & mock giao dịch thành công', done: false }
-        ]
-    },
-    'TF-138': {
-        id: 'TASK-138',
-        issueKey: 'TF-138',
-        issueType: 'BUG',
-        projectId: 'PRJ-01',
-        projectName: 'Website TMĐT B2C (TF)',
-        title: 'Sửa lỗi phân quyền theo role dự án (RBAC)',
-        description: 'Lỗi cho phép thành viên vai trò Developer chỉnh sửa cấu hình Sprint Planning. Cần áp dụng bộ lọc Spring Security PreAuthorize theo đúng role trong dự án.',
-        reporter: 'Thái Hoàng',
-        createdDate: '26/10/2026',
-        dueDate: '10/11/2026',
-        status: 'TESTING',
-        priority: 'urgent',
-        storyPoints: 3,
-        assignedTo: 'Trần Thị Mai',
-        sprintId: 'SPR-02',
-        sprintName: 'Sprint 08 (Active)',
-        repo: 'teamflow-core-backend',
-        branch: 'bugfix/TF-138-rbac-roles',
-        commitsCount: 2,
-        checklist: [
-            { text: 'Tái hiện lỗi với tài khoản role Developer', done: true },
-            { text: 'Cập nhật PermissionEvaluator trong Spring Security', done: true },
-            { text: 'QA kiểm thử lại các endpoint quản trị', done: false }
-        ]
-    },
-    'TF-135': {
-        id: 'TASK-135',
-        issueKey: 'TF-135',
-        issueType: 'STORY',
-        projectId: 'PRJ-01',
-        projectName: 'Website TMĐT B2C (TF)',
-        title: 'Thiết kế giao diện quản trị thành viên dự án',
-        description: 'Xây dựng bảng danh sách thành viên, phân quyền RBAC và modal thêm thành viên mới theo đúng chuẩn bản vẽ Figma 1440x960.',
-        reporter: 'Thái Hoàng',
-        createdDate: '25/10/2026',
-        dueDate: '12/11/2026',
-        status: 'DOING',
-        priority: 'medium',
-        storyPoints: 5,
-        assignedTo: 'Nguyễn Minh Anh',
-        sprintId: 'SPR-02',
-        sprintName: 'Sprint 08 (Active)',
-        repo: 'teamflow-web-client',
-        branch: 'feature/TF-135-member-mgmt',
-        commitsCount: 4,
-        checklist: [
-            { text: 'Dựng khung bảng theo Figma Screen 13', done: true },
-            { text: 'Tích hợp modal chỉnh sửa vai trò', done: false },
-            { text: 'Xử lý tìm kiếm và bộ lọc vai trò', done: false }
-        ]
-    },
-    'TF-132': {
-        id: 'TASK-132',
-        issueKey: 'TF-132',
-        issueType: 'BUG',
-        projectId: 'PRJ-01',
-        projectName: 'Website TMĐT B2C (TF)',
-        title: 'Lỗi hồi quy đăng nhập khi hết hạn phiên JWT',
-        description: 'Khi JWT token hết hạn, ứng dụng không chuyển hướng người dùng về màn hình đăng nhập (Screen 15) mà bị kẹt ở trạng thái trắng.',
-        reporter: 'Nguyễn Minh Anh',
-        createdDate: '29/10/2026',
-        dueDate: '08/11/2026',
-        status: 'TODO',
-        priority: 'high',
-        storyPoints: 2,
-        assignedTo: 'Thái Hoàng',
-        sprintId: 'SPR-02',
-        sprintName: 'Sprint 08 (Active)',
-        repo: 'teamflow-core-backend',
-        branch: 'bugfix/TF-132-session-expire',
-        commitsCount: 1,
-        checklist: [
-            { text: 'Bắt mã lỗi HTTP 401 trong interceptor', done: false },
-            { text: 'Tự động xóa token và chuyển hướng về /login', done: false }
-        ]
-    },
-    'TF-130': {
-        id: 'TASK-130',
-        issueKey: 'TF-130',
-        issueType: 'TASK',
-        projectId: 'PRJ-01',
-        projectName: 'Website TMĐT B2C (TF)',
-        title: 'Kiểm thử luồng mời thành viên qua email',
-        description: 'Thực hiện kiểm thử hộp đen tính năng gửi email mời tham gia dự án kèm mã token xác thực 24h.',
-        reporter: 'Thái Hoàng',
-        createdDate: '24/10/2026',
-        dueDate: '05/11/2026',
-        status: 'DONE',
-        priority: 'medium',
-        storyPoints: 3,
-        assignedTo: 'Phạm Thu Thảo',
-        sprintId: 'SPR-02',
-        sprintName: 'Sprint 08 (Active)',
-        repo: 'teamflow-web-client',
-        branch: 'feature/TF-130-invite-email',
-        commitsCount: 3,
-        checklist: [
-            { text: 'Kiểm thử email gửi từ SMTP Gmail/Mailgun', done: true },
-            { text: 'Kiểm tra token hết hạn sau 24 giờ', done: true }
-        ]
-    },
-    'TF-128': {
-        id: 'TASK-128',
-        issueKey: 'TF-128',
-        issueType: 'TASK',
-        projectId: 'PRJ-01',
-        projectName: 'Website TMĐT B2C (TF)',
-        title: 'Tạo bảng lưu vết Audit log nghiệp vụ',
-        description: 'Thiết kế migration Flyway tạo bảng audit_logs ghi nhận mọi thao tác thêm, sửa, xóa dữ liệu quan trọng.',
-        reporter: 'Thái Hoàng',
-        createdDate: '20/10/2026',
-        dueDate: '30/10/2026',
-        status: 'DONE',
-        priority: 'low',
-        storyPoints: 3,
-        assignedTo: 'Đặng Tuấn Kiệt',
-        sprintId: 'SPR-01',
-        sprintName: 'Sprint 07 (Closed)',
-        repo: 'teamflow-core-backend',
-        branch: 'feature/TF-128-audit-log',
-        commitsCount: 2,
-        checklist: [
-            { text: 'Viết migration V3__create_audit_logs.sql', done: true },
-            { text: 'Thêm JPA entity AuditLog và Repository', done: true }
-        ]
-    },
-    'TF-151': {
-        id: 'TASK-151',
-        issueKey: 'TF-151',
-        issueType: 'STORY',
-        projectId: 'PRJ-01',
-        projectName: 'Website TMĐT B2C (TF)',
-        title: 'Tích hợp đăng nhập SSO SAML 2.0 trường học',
-        description: 'Hỗ trợ đăng nhập tập trung với máy chủ danh bạ LDAP/SAML của Đại học Quốc gia.',
-        reporter: 'Thái Hoàng',
-        createdDate: '01/11/2026',
-        dueDate: '25/11/2026',
-        status: 'TODO',
-        priority: 'medium',
-        storyPoints: 8,
-        assignedTo: 'Thái Hoàng',
-        sprintId: '',
-        sprintName: 'Product Backlog',
-        repo: 'teamflow-core-backend',
-        branch: 'feature/TF-151-sso-saml',
-        commitsCount: 0,
-        checklist: [
-            { text: 'Đặc tả metadata SAML Service Provider', done: false }
-        ]
-    },
-    'TF-155': {
-        id: 'TASK-155',
-        issueKey: 'TF-155',
-        issueType: 'EPIC',
-        projectId: 'PRJ-01',
-        projectName: 'Website TMĐT B2C (TF)',
-        title: 'Xác định mục tiêu & phạm vi Sprint 09',
-        description: 'Tổng hợp danh sách các User Stories trọng tâm cho chu kỳ phát triển 2 tuần tiếp theo.',
-        reporter: 'Thái Hoàng',
-        createdDate: '02/11/2026',
-        dueDate: '20/11/2026',
-        status: 'TODO',
-        priority: 'high',
-        storyPoints: 13,
-        assignedTo: 'Thái Hoàng',
-        sprintId: '',
-        sprintName: 'Product Backlog',
-        repo: 'teamflow-core-backend',
-        branch: 'feature/TF-155-sprint-scope',
-        commitsCount: 0,
-        checklist: [
-            { text: 'Tổ chức phiên họp Sprint Planning với nhóm', done: false }
-        ]
-    }
-};
+const FIGMA_V3_ISSUES_CATALOG = {};
 
 // Global state tracking current detail issue ID
-window.appState.currentDetailIssueId = 'TF-142';
+window.appState.currentDetailIssueId = 'BGO-101';
 
-// 19.1 RENDER ISSUE DETAIL (SCREEN 05)
+// 19.1 RENDER ISSUE DETAIL
 function renderIssueDetail(issueId, options = null) {
-    const key = (issueId || window.appState.currentDetailIssueId || 'TF-142').toString().trim();
+    const key = (issueId || window.appState.currentDetailIssueId || 'BGO-101').toString().trim();
     window.appState.currentDetailIssueId = key;
 
     // Find in appState.tasks or catalog
@@ -9055,34 +8844,35 @@ function renderIssueDetail(issueId, options = null) {
     );
 
     if (!task) {
-        const catItem = FIGMA_V3_ISSUES_CATALOG[key.toUpperCase()];
+        const catItem = typeof FIGMA_V3_ISSUES_CATALOG !== 'undefined' ? FIGMA_V3_ISSUES_CATALOG[key.toUpperCase()] : null;
         if (catItem) {
             task = JSON.parse(JSON.stringify(catItem));
             window.appState.tasks.push(task);
             window.appState.save();
         } else {
-            // Dynamic generate fallback
+            const pId = window.appState.selectedProjectId || 'PRJ-01';
+            const projObj = (window.appState.projects || []).find(p => p.id === pId);
             task = {
                 id: 'TASK-' + key,
                 issueKey: key,
                 issueType: 'STORY',
-                projectId: window.appState.selectedProjectId || 'PRJ-01',
-                projectName: 'Website TMĐT B2C (TF)',
+                projectId: pId,
+                projectName: projObj ? projObj.name : 'BGO – Board Games Online',
                 title: `Công việc ${key}`,
                 description: `Mô tả chi tiết cho công việc ${key}.`,
-                reporter: 'Thái Hoàng',
+                reporter: (window.appState.session && window.appState.session.userName) || 'Thái Hoàng Nguyễn',
                 createdDate: '01/11/2026',
                 dueDate: '20/11/2026',
                 status: 'DOING',
                 priority: 'medium',
                 storyPoints: 3,
-                assignedTo: 'Lê Văn Long',
+                assignedTo: (window.appState.session && window.appState.session.userName) || 'Thái Hoàng Nguyễn',
                 sprintId: 'SPR-02',
-                sprintName: 'Sprint 08 (Active)',
-                repo: 'teamflow-core-backend',
+                sprintName: 'Sprint 2',
+                repo: 'bgo-cloud-platform',
                 branch: `feature/${key.toLowerCase()}`,
                 commitsCount: 1,
-                checklist: [{ text: 'Tiêu chí hoàn thành 1', done: true }]
+                checklist: [{ text: 'Tiêu chí hoàn thành 1', done: false }]
             };
             window.appState.tasks.push(task);
             window.appState.save();
@@ -9141,7 +8931,7 @@ function renderIssueDetail(issueId, options = null) {
     if (elTitle) elTitle.textContent = task.title;
     if (elReporter) elReporter.textContent = task.reporter || 'Thái Hoàng';
     if (elCreated) elCreated.textContent = task.createdDate || '28/10/2026';
-    if (elProjName) elProjName.textContent = task.projectName || (task.projectId ? `Dự án ${task.projectId}` : 'Website TMĐT B2C (TF)');
+    if (elProjName) elProjName.textContent = task.projectName || (task.projectId ? `Dự án ${task.projectId}` : 'BGO – Board Games Online');
 
     // Description
     const elDesc = document.getElementById('issue-view-desc');
@@ -9163,7 +8953,14 @@ function renderIssueDetail(issueId, options = null) {
 
     // Attributes Panel (Right)
     const elStatusSelect = document.getElementById('issue-view-status-select');
-    if (elStatusSelect) elStatusSelect.value = normStatus;
+    if (elStatusSelect) {
+        const canonical = normalizeWorkflowStage(normStatus);
+        elStatusSelect.value = canonical === 'REWORK' ? 'DOING' : canonical;
+        Array.from(elStatusSelect.options).forEach(opt => {
+            const check = validateTaskStepTransition(canonical, opt.value);
+            opt.disabled = !check.allowed;
+        });
+    }
 
     const elAssigneeName = document.getElementById('issue-view-assignee-name');
     const elAssigneeAvatar = document.getElementById('issue-view-assignee-avatar');
@@ -9265,77 +9062,85 @@ function addSubtaskToDetailIssue() {
     }
 }
 
-// 19.2 ISSUE WORKFLOW TRANSITIONS (SCREEN 05 BUTTONS)
-function submitCurrentIssueForReview() {
+// 19.2 ISSUE WORKFLOW TRANSITIONS (SCREEN 05 BUTTONS - SEQUENTIAL ENFORCED)
+async function submitCurrentIssueForReview() {
     const key = window.appState.currentDetailIssueId;
     const task = window.appState.tasks.find(t => (t.issueKey === key || t.id === key));
-    if (task) {
-        task.status = 'IN_REVIEW';
-        window.appState.save();
-        showToast(`Đã gửi duyệt công việc ${task.issueKey || task.id} sang Camunda Engine!`, 'success');
-        navigateTo('workflow_inbox');
-    }
+    if (!task) return;
+    const ok = await syncSequentialStatusTransition(task, 'IN_REVIEW');
+    if (ok) renderIssueDetail(key);
 }
 
-function approveCurrentIssueReview() {
+async function approveCurrentIssueReview() {
     const key = window.appState.currentDetailIssueId;
     const task = window.appState.tasks.find(t => (t.issueKey === key || t.id === key));
-    if (task) {
-        task.status = 'TESTING';
-        window.appState.save();
-        showToast(`Đã phê duyệt công việc ${task.issueKey || task.id} và chuyển sang QA Testing!`, 'success');
-        renderIssueDetail(key);
+    if (!task) return;
+    const cur = normalizeWorkflowStage(task.status);
+    if (cur !== 'IN_REVIEW') {
+        showToast('Chỉ có thể duyệt ở bước [Chờ duyệt - IN_REVIEW]!', 'error');
+        return;
     }
+    const ok = await syncSequentialStatusTransition(task, 'TESTING', 'Reviewer approved via Issue Detail');
+    if (ok) renderIssueDetail(key);
 }
 
-function rejectCurrentIssueReview() {
+async function rejectCurrentIssueReview() {
+    const key = window.appState.currentDetailIssueId;
+    const task = window.appState.tasks.find(t => (t.issueKey === key || t.id === key));
+    if (!task) return;
+    const cur = normalizeWorkflowStage(task.status);
+    if (cur !== 'IN_REVIEW') {
+        showToast('Chỉ có thể yêu cầu sửa lại khi công việc đang ở bước [Chờ duyệt - IN_REVIEW]!', 'error');
+        return;
+    }
     const reason = prompt('Nhập lý do yêu cầu chỉnh sửa lại (Rework):', 'Cần bổ sung test case xử lý exception');
     if (reason === null) return;
-    const key = window.appState.currentDetailIssueId;
-    const task = window.appState.tasks.find(t => (t.issueKey === key || t.id === key));
-    if (task) {
-        task.status = 'DOING';
-        if (!task.comments) task.comments = [];
-        task.comments.push({ author: 'Thái Hoàng (Reviewer)', time: 'Vừa xong', text: `Yêu cầu sửa lại: ${reason}` });
-        window.appState.save();
-        showToast(`Đã yêu cầu thành viên chỉnh sửa lại (Rework).`, 'warning');
-        renderIssueDetail(key);
-    }
+    if (!task.comments) task.comments = [];
+    task.comments.push({ author: 'Thái Hoàng (Reviewer)', time: 'Vừa xong', text: `Yêu cầu sửa lại: ${reason}` });
+    const ok = await syncSequentialStatusTransition(task, 'DOING', reason);
+    if (ok) renderIssueDetail(key);
 }
 
-function passCurrentIssueTesting() {
+async function passCurrentIssueTesting() {
     const key = window.appState.currentDetailIssueId;
     const task = window.appState.tasks.find(t => (t.issueKey === key || t.id === key));
-    if (task) {
-        task.status = 'DONE';
-        window.appState.save();
-        showToast(`Công việc ${task.issueKey || task.id} đã hoàn thành kiểm thử và chuyển sang DONE!`, 'success');
-        renderIssueDetail(key);
+    if (!task) return;
+    const cur = normalizeWorkflowStage(task.status);
+    if (cur !== 'TESTING') {
+        showToast('Công việc chưa ở bước [Kiểm thử - TESTING]! Phải qua Làm việc -> Chờ duyệt -> Kiểm thử trước khi Hoàn thành.', 'error');
+        return;
     }
+    const ok = await syncSequentialStatusTransition(task, 'DONE', 'QA Passed via Issue Detail');
+    if (ok) renderIssueDetail(key);
 }
 
-function failCurrentIssueTesting() {
+async function failCurrentIssueTesting() {
+    const key = window.appState.currentDetailIssueId;
+    const task = window.appState.tasks.find(t => (t.issueKey === key || t.id === key));
+    if (!task) return;
+    const cur = normalizeWorkflowStage(task.status);
+    if (cur !== 'TESTING') {
+        showToast('Chỉ báo lỗi kiểm thử QA khi công việc đang ở bước [Kiểm thử - TESTING]!', 'error');
+        return;
+    }
     const defect = prompt('Nhập mô tả lỗi phát hiện trong quá trình kiểm thử:', 'Lỗi giao diện bị tràn khi hiển thị số tiền lớn');
     if (defect === null) return;
-    const key = window.appState.currentDetailIssueId;
-    const task = window.appState.tasks.find(t => (t.issueKey === key || t.id === key));
-    if (task) {
-        task.status = 'DOING';
-        if (!task.comments) task.comments = [];
-        task.comments.push({ author: 'QA Tester', time: 'Vừa xong', text: `Phát hiện lỗi kiểm thử: ${defect}` });
-        window.appState.save();
-        showToast(`Đã ghi nhận lỗi và chuyển công việc về In Progress.`, 'error');
-        renderIssueDetail(key);
-    }
+    if (!task.comments) task.comments = [];
+    task.comments.push({ author: 'QA Tester', time: 'Vừa xong', text: `Phát hiện lỗi kiểm thử: ${defect}` });
+    const ok = await syncSequentialStatusTransition(task, 'DOING', defect);
+    if (ok) renderIssueDetail(key);
 }
 
-function updateIssueStatusManual(newStatus) {
+async function updateIssueStatusManual(newStatus) {
     const key = window.appState.currentDetailIssueId;
     const task = window.appState.tasks.find(t => (t.issueKey === key || t.id === key));
     if (task && newStatus) {
-        task.status = newStatus;
-        window.appState.save();
-        showToast(`Đã cập nhật trạng thái sang ${newStatus}`, 'info');
+        const ok = await syncSequentialStatusTransition(task, newStatus);
+        if (!ok) {
+            const elStatusSelect = document.getElementById('issue-view-status-select');
+            if (elStatusSelect) elStatusSelect.value = normalizeWorkflowStage(task.status);
+            return;
+        }
         renderIssueDetail(key);
     }
 }
@@ -9357,30 +9162,66 @@ function openEditCurrentIssueModal() {
     openTaskDetailModal(key);
 }
 
-// 19.3 CREATE TASK VIEW (SCREEN 12)
+// 19.3 CREATE TASK VIEW
+function getProjectKeyPrefix(projectId) {
+    if (projectId === 'PRJ-02') return 'AI';
+    if (projectId === 'PRJ-03') return 'BK';
+    return 'BGO';
+}
+
+function getMembersForProject(projectId) {
+    const s = window.appState || {};
+    const proj = (s.projects || []).find(p => p.id === projectId);
+    const list = (proj && Array.isArray(proj.members) && proj.members.length > 0) ? proj.members : (s.members || []);
+    return list;
+}
+
+function populateCreateViewDropdowns(projectId) {
+    const s = window.appState || {};
+    const pid = projectId || s.selectedProjectId || 'PRJ-01';
+    const projSel = document.getElementById('create-view-project');
+    if (projSel && Array.isArray(s.projects) && s.projects.length > 0) {
+        projSel.innerHTML = s.projects.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === pid ? 'selected' : ''}>${escapeHtml(p.id)} · ${escapeHtml(p.name)}</option>`).join('');
+    }
+    const assSel = document.getElementById('create-view-assignee');
+    if (assSel) {
+        const members = getMembersForProject(pid);
+        if (members.length > 0) {
+            assSel.innerHTML = members.map(m => `<option value="${escapeHtml(m.name)}">${escapeHtml(m.name)} (${escapeHtml(m.role || 'Thành viên')})</option>`).join('');
+        }
+    }
+    const spSel = document.getElementById('create-view-sprint');
+    if (spSel) {
+        const sprints = (s.sprints || []).filter(sp => sp.projectId === pid);
+        spSel.innerHTML = sprints.map(sp => `<option value="${escapeHtml(sp.id)}" ${sp.status === 'ACTIVE' ? 'selected' : ''}>${escapeHtml(cleanSprintName(sp.name))} (${sp.status === 'ACTIVE' ? 'Đang chạy' : (sp.status === 'COMPLETED' ? 'Hoàn thành' : 'Sắp tới')})</option>`).join('')
+            + `<option value="">Product Backlog (Chưa gán)</option>`;
+    }
+    updateCreateTaskKeyPreview();
+}
+
+function onCreateViewProjectChange() {
+    const projSel = document.getElementById('create-view-project');
+    populateCreateViewDropdowns(projSel ? projSel.value : 'PRJ-01');
+}
+
 function renderCreateTaskView() {
-    // Generate next sequence key e.g. TF-156
-    const maxSeq = (window.appState.tasks || []).reduce((max, t) => {
-        const m = (t.issueKey || '').match(/TF-(\d+)/);
-        return m ? Math.max(max, parseInt(m[1], 10)) : max;
-    }, 155);
-    const nextKey = `TF-${maxSeq + 1}`;
-
-    const previewEl = document.getElementById('create-task-preview-key');
-    if (previewEl) previewEl.textContent = nextKey;
-
-    // Reset form fields
     const form = document.getElementById('form-create-task-view');
     if (form) form.reset();
+    const pid = window.appState.selectedProjectId || 'PRJ-01';
+    populateCreateViewDropdowns(pid);
 }
 
 function updateCreateTaskKeyPreview() {
     const projSelect = document.getElementById('create-view-project');
-    const pCode = projSelect ? (projSelect.value === 'PRJ-02' ? 'LIB' : 'TF') : 'TF';
+    const pid = projSelect ? projSelect.value : (window.appState.selectedProjectId || 'PRJ-01');
+    const pCode = getProjectKeyPrefix(pid);
+    const maxSeq = (window.appState.tasks || []).reduce((max, t) => {
+        const m = (t.issueKey || '').match(new RegExp(`^${pCode}-(\\d+)`));
+        return m ? Math.max(max, parseInt(m[1], 10)) : max;
+    }, pid === 'PRJ-02' ? 204 : (pid === 'PRJ-03' ? 303 : 107));
     const previewEl = document.getElementById('create-task-preview-key');
     if (previewEl) {
-        const num = (previewEl.textContent.match(/\d+/) || ['156'])[0];
-        previewEl.textContent = `${pCode}-${num}`;
+        previewEl.textContent = `${pCode}-${maxSeq + 1}`;
     }
 }
 
@@ -9391,9 +9232,9 @@ function handleCreateTaskViewSubmit(e) {
     const title = document.getElementById('create-view-title')?.value.trim();
     const desc = document.getElementById('create-view-desc')?.value.trim();
     const criteria = document.getElementById('create-view-criteria')?.value.trim();
-    const assignee = document.getElementById('create-view-assignee')?.value || 'Thái Hoàng';
+    const assignee = document.getElementById('create-view-assignee')?.value || 'Thái Hoàng Nguyễn';
     const priority = document.getElementById('create-view-priority')?.value || 'medium';
-    const sprint = document.getElementById('create-view-sprint')?.value || 'SPR-02';
+    const sprint = document.getElementById('create-view-sprint')?.value || '';
     const points = parseInt(document.getElementById('create-view-points')?.value || '3', 10);
     const labels = document.getElementById('create-view-labels')?.value.trim() || '';
 
@@ -9403,32 +9244,38 @@ function handleCreateTaskViewSubmit(e) {
     }
 
     const previewEl = document.getElementById('create-task-preview-key');
-    const key = previewEl ? previewEl.textContent.trim() : `TF-${Date.now() % 1000}`;
+    const prefix = getProjectKeyPrefix(projId);
+    const key = previewEl ? previewEl.textContent.trim() : `${prefix}-${Date.now() % 1000}`;
 
     const checklist = criteria ? criteria.split('\n').filter(l => l.trim()).map(l => ({ text: l.trim(), done: false })) : [
         { text: 'Kiểm thử đơn vị và nghiệm thu theo DoD', done: false }
     ];
+
+    const projObj = (window.appState.projects || []).find(p => p.id === projId);
+    const spObj = (window.appState.sprints || []).find(sp => sp.id === sprint);
+    const repoObj = (window.appState.repositories || []).find(r => r.projectId === projId);
 
     const newTask = {
         id: 'TASK-' + Date.now(),
         issueKey: key,
         issueType: type,
         projectId: projId,
-        projectName: projId === 'PRJ-02' ? 'Quản lý Thư viện Số (LIB)' : 'Website TMĐT B2C (TF)',
+        projectName: projObj ? projObj.name : 'BGO – Board Games Online',
+        courseName: projObj ? projObj.courseName : 'Điện toán đám mây',
         title: title,
         description: desc || 'Mô tả công việc.',
-        reporter: 'Thái Hoàng',
+        reporter: (window.appState.session && window.appState.session.userName) || 'Thái Hoàng Nguyễn',
         createdDate: new Date().toLocaleDateString('vi-VN'),
-        dueDate: new Date(Date.now() + 14*86400000).toLocaleDateString('vi-VN'),
+        dueDate: new Date(Date.now() + 14*86400000).toISOString().split('T')[0],
         status: 'TODO',
         priority: priority,
         storyPoints: points,
         assignedTo: assignee,
         sprintId: sprint,
-        sprintName: sprint === 'SPR-02' ? 'Sprint 08 (Active)' : (sprint ? 'Sprint 09' : 'Product Backlog'),
+        sprintName: spObj ? cleanSprintName(spObj.name) : 'Product Backlog',
         labels: labels,
         branch: `feature/${key.toLowerCase()}`,
-        repo: 'teamflow-core-backend',
+        repo: repoObj ? repoObj.name : 'bgo-cloud-platform',
         commitsCount: 0,
         checklist: checklist
     };
@@ -9469,7 +9316,7 @@ function updateHashForRoute(tabName, param) {
         case 'projects': case 'courses': hash = '#/projects'; break;
         case 'backlog': hash = '#/backlog'; break;
         case 'sprint_board': case 'scrum_board': hash = '#/sprint-board'; break;
-        case 'issue_detail': hash = param ? `#/issues/${param}` : `#/issues/${window.appState.currentDetailIssueId || 'TF-142'}`; break;
+        case 'issue_detail': hash = param ? `#/issues/${param}` : `#/issues/${window.appState.currentDetailIssueId || 'BGO-101'}`; break;
         case 'workflow': hash = '#/workflow'; break;
         case 'source_repositories': hash = '#/repositories'; break;
         case 'reports': hash = '#/reports'; break;
@@ -9482,8 +9329,8 @@ function updateHashForRoute(tabName, param) {
         case 'notifications': hash = '#/notifications'; break;
         case 'login': hash = '#/login'; break;
         case 'workflow_inbox': hash = '#/workflow/inbox'; break;
-        case 'repository_detail': hash = param ? `#/repositories/${param}` : '#/repositories/teamflow-core-backend'; break;
-        case 'sprint_report': hash = param ? `#/reports/sprints/${param}` : '#/reports/sprints/SPR-02'; break;
+        case 'repository_detail': hash = param ? `#/repositories/${param}` : '#/repositories/bgo-cloud-platform'; break;
+        case 'sprint_report': hash = param ? `#/reports/sprints/${param}` : `#/reports/sprints/SPR-02`; break;
         case 'create_project': hash = '#/projects/new'; break;
         default: hash = '#/dashboard'; break;
     }
@@ -9498,7 +9345,23 @@ function updateHashForRoute(tabName, param) {
 
 function handleHashChange() {
     const raw = window.location.hash || '#/login';
-    const clean = raw.replace(/^#\/?/, '');
+    if (raw.includes('token=')) {
+        try {
+            if (handleOAuthCallback()) {
+                document.getElementById('auth-screen').style.display = 'none';
+                document.getElementById('auth-screen').classList.add('hidden');
+                document.getElementById('app-screen').style.display = 'flex';
+                document.getElementById('app-screen').classList.remove('hidden');
+                populateCourseSelectOptions();
+                populateProjectSelectOptions();
+                if (typeof updateSidebarCounts === 'function') updateSidebarCounts();
+                if (typeof updateProjectRoleUI === 'function') updateProjectRoleUI();
+                navigateTo('dashboard');
+                return;
+            }
+        } catch (_) {}
+    }
+    const clean = raw.replace(/^#\/?/, '').split('?')[0];
 
     // Strict Authentication Guard
     const isLoggedIn = window.appState && window.appState.session && window.appState.session.isLoggedIn;
@@ -9548,56 +9411,97 @@ function navigateBack() {
     navigateTo('dashboard');
 }
 
-// 19.6 WORKFLOW INBOX INTERACTION OVERRIDE (FIGMA SCREEN 16)
-const originalRenderWorkflowInbox = typeof renderWorkflowInbox === 'function' ? renderWorkflowInbox : null;
+// 19.6 WORKFLOW INBOX DYNAMIC RENDERER (Camunda BPMN + Project Review/Testing/Rework Tasks)
 window.renderWorkflowInbox = async function() {
     const container = document.getElementById('workflow-inbox-items-container');
     if (!container) return;
 
-    // Standard Figma Screen 16 Sample Tasks
-    const sampleInboxTasks = [
-        {
-            id: 'WF-104',
-            issueKey: 'TF-142',
-            issueTitle: 'Tích hợp cổng thanh toán VNPAY Sandbox',
-            submitter: 'Lê Văn Long',
-            step: 'Leader Review',
-            actionType: 'review',
-            actionBadge: 'Xem & duyệt',
-            badgeBg: '#D97706',
-            time: '15 phút trước'
-        },
-        {
-            id: 'WF-105',
-            issueKey: 'TF-138',
-            issueTitle: 'Sửa lỗi phân quyền theo role dự án',
-            submitter: 'Trần Thị Mai',
-            step: 'Tester Validation',
-            actionType: 'test',
-            actionBadge: 'Xem & kiểm thử',
-            badgeBg: '#7C3AED',
-            time: '1 giờ trước'
-        },
-        {
-            id: 'WF-102',
-            issueKey: 'TF-135',
-            issueTitle: 'Thiết kế giao diện quản trị thành viên',
-            submitter: 'Nguyễn Minh Anh',
-            step: 'Member Rework',
-            actionType: 'detail',
-            actionBadge: 'Xem chi tiết',
-            badgeBg: '#536DA8',
-            time: '3 giờ trước'
-        }
-    ];
+    const s = window.appState || {};
+    const pid = s.selectedProjectId;
+    const items = [];
 
-    // Update stats
+    // 1. Live Camunda Pending Tasks (nếu đã kết nối API)
+    if (window.api && window.api.getToken()) {
+        try {
+            const reviewTasks = await window.api.getPendingReviews().catch(() => []);
+            if (Array.isArray(reviewTasks)) {
+                reviewTasks.forEach(wt => {
+                    if (!pid || wt.projectId === pid) {
+                        const matched = (s.tasks || []).find(t => t.id === wt.taskId);
+                        items.push({
+                            id: 'CM-' + (wt.camundaTaskId || wt.taskId || '').slice(0, 6),
+                            taskId: wt.taskId,
+                            issueKey: matched ? matched.issueKey : wt.taskId,
+                            issueTitle: matched ? matched.title : wt.taskName,
+                            submitter: wt.assignee || (matched ? matched.assignedTo : 'Thành viên'),
+                            step: 'Camunda: Nhóm trưởng duyệt',
+                            actionType: 'review',
+                            actionBadge: 'Xem & duyệt',
+                            badgeBg: '#D97706'
+                        });
+                    }
+                });
+            }
+        } catch (_) {}
+    }
+
+    // 2. Fallback / bổ sung các task trong dự án đang ở trạng thái chờ duyệt / kiểm thử / làm lại
+    const projTasks = pid ? (s.tasks || []).filter(t => t.projectId === pid) : (s.tasks || []);
+    projTasks.forEach(t => {
+        const st = (t.status || '').toUpperCase();
+        if (items.some(i => i.taskId === t.id || i.issueKey === t.issueKey)) return;
+        if (st === 'IN_REVIEW' || st === 'REVIEW') {
+            items.push({
+                id: 'WF-' + (t.issueKey || t.id),
+                taskId: t.id,
+                issueKey: t.issueKey || t.id,
+                issueTitle: t.title,
+                submitter: t.assignedTo || 'Thành viên',
+                step: 'Chờ trưởng nhóm duyệt (Review)',
+                actionType: 'review',
+                actionBadge: 'Xem & duyệt',
+                badgeBg: '#D97706'
+            });
+        } else if (st === 'TESTING') {
+            items.push({
+                id: 'WF-' + (t.issueKey || t.id),
+                taskId: t.id,
+                issueKey: t.issueKey || t.id,
+                issueTitle: t.title,
+                submitter: t.assignedTo || 'Thành viên',
+                step: 'Chờ kiểm thử (QA Testing)',
+                actionType: 'test',
+                actionBadge: 'Xem & kiểm thử',
+                badgeBg: '#7C3AED'
+            });
+        } else if (st === 'REWORK') {
+            items.push({
+                id: 'WF-' + (t.issueKey || t.id),
+                taskId: t.id,
+                issueKey: t.issueKey || t.id,
+                issueTitle: t.title,
+                submitter: t.assignedTo || 'Thành viên',
+                step: 'Cần chỉnh sửa lại (Rework)',
+                actionType: 'detail',
+                actionBadge: 'Xem chi tiết',
+                badgeBg: '#536DA8'
+            });
+        }
+    });
+
     const mLeader = document.getElementById('wf-metric-leader');
     const mMember = document.getElementById('wf-metric-member');
     const mBadge = document.getElementById('sidebar-workflow-badge');
-    if (mLeader) mLeader.textContent = '1';
-    if (mMember) mMember.textContent = '1';
-    if (mBadge) mBadge.textContent = '3';
+    const leaderCount = items.filter(i => i.actionType === 'review' || i.actionType === 'test').length;
+    const memberCount = items.filter(i => i.actionType === 'detail').length;
+    if (mLeader) mLeader.textContent = String(leaderCount);
+    if (mMember) mMember.textContent = String(memberCount);
+    if (mBadge) mBadge.textContent = String(items.length);
+
+    if (items.length === 0) {
+        container.innerHTML = `<div style="padding: 32px; text-align: center; color: var(--text-muted); font-size: 13.5px;">Hiện không có tác vụ quy trình Camunda nào cần xử lý cho dự án này.</div>`;
+        return;
+    }
 
     let html = `
         <table class="table" style="width: 100%; border-collapse: collapse; font-size: 13.5px;">
@@ -9605,41 +9509,37 @@ window.renderWorkflowInbox = async function() {
                 <tr style="border-bottom: 2px solid var(--border-color); text-align: left; font-size: 12px; color: var(--text-muted);">
                     <th style="padding: 12px 14px;">MÃ TÁC VỤ</th>
                     <th style="padding: 12px 14px;">CÔNG VIỆC LIÊN QUAN</th>
-                    <th style="padding: 12px 14px;">NGƯỜI GỬI</th>
+                    <th style="padding: 12px 14px;">NGƯỜI THỰC HIỆN</th>
                     <th style="padding: 12px 14px;">BƯỚC QUY TRÌNH</th>
-                    <th style="padding: 12px 14px; text-align: right;">MỞ TÁC VỤ</th>
+                    <th style="padding: 12px 14px; text-align: right;">XỬ LÝ</th>
                 </tr>
             </thead>
             <tbody>
     `;
 
-    sampleInboxTasks.forEach(item => {
+    items.forEach(item => {
         html += `
             <tr style="border-bottom: 1px solid var(--border-subtle); transition: background 0.15s ease;">
-                <td style="padding: 12px 14px; font-family: monospace; font-weight: 700; color: var(--color-royal);">${item.id}</td>
+                <td style="padding: 12px 14px; font-family: monospace; font-weight: 700; color: var(--color-royal); white-space: nowrap;">${escapeHtml(item.id)}</td>
                 <td style="padding: 12px 14px;">
-                    <a href="javascript:void(0)" onclick="navigateTo('issue_detail', '${item.issueKey}')" style="font-weight: 600; color: var(--color-midnight); text-decoration: none;">
-                        <span class="issue-key" style="margin-right: 6px;">${item.issueKey}</span> ${item.issueTitle}
+                    <a href="javascript:void(0)" onclick="navigateTo('issue_detail', '${escapeHtml(item.issueKey)}')" style="font-weight: 600; color: var(--color-midnight); text-decoration: none;">
+                        <span class="issue-key" style="margin-right: 6px;">${escapeHtml(item.issueKey)}</span> ${escapeHtml(item.issueTitle)}
                     </a>
                 </td>
-                <td style="padding: 12px 14px; color: var(--text-body);">${item.submitter}</td>
+                <td style="padding: 12px 14px; color: var(--text-body);">${escapeHtml(item.submitter)}</td>
                 <td style="padding: 12px 14px;">
-                    <span class="badge" style="background: rgba(83, 109, 168, 0.12); color: var(--color-royal); font-weight: 600;">${item.step}</span>
+                    <span class="badge" style="background: rgba(83, 109, 168, 0.12); color: var(--color-royal); font-weight: 600;">${escapeHtml(item.step)}</span>
                 </td>
                 <td style="padding: 12px 14px; text-align: right;">
-                    <button type="button" class="btn btn-sm" onclick="navigateTo('issue_detail', '${item.issueKey}', { actionContext: '${item.actionType}' })" style="background: ${item.badgeBg}; color: #FFFFFF; font-weight: 600; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                        <span>${item.actionBadge}</span> <span>➔</span>
+                    <button type="button" class="btn btn-sm" onclick="navigateTo('issue_detail', '${escapeHtml(item.issueKey)}', { actionContext: '${escapeHtml(item.actionType)}' })" style="background: ${item.badgeBg}; color: #FFFFFF; font-weight: 600; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                        <span>${escapeHtml(item.actionBadge)}</span> <span>➔</span>
                     </button>
                 </td>
             </tr>
         `;
     });
 
-    html += `
-            </tbody>
-        </table>
-    `;
-
+    html += `</tbody></table>`;
     container.innerHTML = html;
 };
 
@@ -9735,6 +9635,92 @@ function openIssueQuickDrawer(taskId) {
     const descEl = document.getElementById('drawer-description-content');
     if (descEl) descEl.textContent = task.description || 'Thực hiện tích hợp và kiểm thử tính năng theo yêu cầu phân tích đặc tả phần mềm đồ án.';
 
+    // Render Git Repository, Branch, PR & Commits inside Quick Drawer
+    const gitBox = document.getElementById('drawer-git-box');
+    if (gitBox) {
+        const isEn = window.i18n && window.i18n.currentLang === 'en';
+        const repos = s.repositories || [];
+        const repoObj = repos.find(r => r.name === task.repo || r.id === task.repo)
+            || repos.find(r => r.projectId === task.projectId)
+            || repos[0];
+        const repoName = (repoObj && repoObj.name) || task.repo || 'bgo-cloud-platform';
+        const repoIdOrName = (repoObj && repoObj.id) || repoName;
+        const issueKey = task.issueKey || task.id;
+        const branchName = task.branch || `feature/${issueKey.toLowerCase()}`;
+        const rawCloneUrl = (repoObj && repoObj.cloneUrl) || `https://github.com/Thaihoang2006/${repoName}.git`;
+        const webRepoUrl = rawCloneUrl.replace(/\.git$/i, '');
+        const webBranchUrl = webRepoUrl.includes('github.com') ? `${webRepoUrl}/tree/${encodeURIComponent(branchName)}` : webRepoUrl;
+
+        const matchingPR = (s.pullRequests || []).find(pr =>
+            (pr.issue && pr.issue.toUpperCase() === issueKey.toUpperCase()) ||
+            (pr.branch && branchName && pr.branch.toLowerCase().includes(branchName.toLowerCase()))
+        );
+        const matchingCommits = (s.commits || []).filter(c =>
+            (c.issue && c.issue.toUpperCase() === issueKey.toUpperCase()) ||
+            (c.branch && branchName && c.branch.toLowerCase() === branchName.toLowerCase())
+        );
+
+        const prStatusBg = matchingPR && matchingPR.status === 'MERGED' ? '#DCFCE7' : '#FEF3C7';
+        const prStatusColor = matchingPR && matchingPR.status === 'MERGED' ? '#15803D' : '#B45309';
+
+        gitBox.innerHTML = `
+            <div style="padding: 12px 14px; background: var(--bg-page); border: 1px solid var(--border-color); border-radius: 8px; display: flex; flex-direction: column; gap: 10px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap;">
+                    <div style="min-width: 0; flex: 1;">
+                        <div style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--color-midnight);">
+                            <span>📦</span>
+                            <a href="javascript:void(0)" onclick="closeIssueQuickDrawer(); navigateTo('repository_detail', '${escapeHtml(repoIdOrName)}');" style="color: var(--color-royal); text-decoration: none;">${escapeHtml(repoName)}</a>
+                            ${repoObj && repoObj.providerType ? `<span class="badge badge-blue" style="font-size: 10px; padding: 1px 6px;">${escapeHtml(repoObj.providerType)}</span>` : ''}
+                        </div>
+                        <div style="margin-top: 4px; font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                            <span>🌿 Branch:</span>
+                            <code style="background: var(--bg-card); padding: 2px 7px; border-radius: 4px; border: 1px solid var(--border-subtle); color: var(--color-royal); font-weight: 600;">${escapeHtml(branchName)}</code>
+                            <span>➔ <code>${escapeHtml((repoObj && repoObj.defaultBranch) || 'main')}</code></span>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="closeIssueQuickDrawer(); navigateTo('repository_detail', '${escapeHtml(repoIdOrName)}');" style="font-size: 11.5px; padding: 4px 10px;">
+                            ${isEn ? 'Open Repo' : 'Xem Repo'} ➔
+                        </button>
+                        <a href="${escapeHtml(webBranchUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-subtle" style="font-size: 11.5px; padding: 4px 10px; text-decoration: none;">
+                            GitHub ↗
+                        </a>
+                    </div>
+                </div>
+                ${matchingPR ? `
+                    <div style="padding: 8px 10px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                        <div style="min-width: 0; font-size: 12px;">
+                            <span style="font-weight: 700; color: var(--color-royal);">🔀 PR #${matchingPR.id}:</span>
+                            <span style="color: var(--text-title); font-weight: 500;">${escapeHtml(matchingPR.title)}</span>
+                        </div>
+                        <span class="badge" style="background: ${prStatusBg}; color: ${prStatusColor}; font-size: 10px; font-weight: 700; flex-shrink: 0;">${escapeHtml(matchingPR.status || 'OPEN')}</span>
+                    </div>
+                ` : ''}
+                <div style="font-size: 11.5px; color: var(--text-muted); display: flex; flex-direction: column; gap: 4px;">
+                    ${matchingCommits.length > 0 ? matchingCommits.slice(0, 2).map(c => `
+                        <div style="display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            <code style="font-size: 11px; color: var(--color-royal); background: rgba(83,109,168,0.1); padding: 1px 5px; border-radius: 4px;">${escapeHtml(c.hash)}</code>
+                            <span style="overflow: hidden; text-overflow: ellipsis; color: var(--text-body);">${escapeHtml(c.message)}</span>
+                            <span style="margin-left: auto; font-size: 10.5px; color: var(--text-muted); flex-shrink: 0;">· ${escapeHtml(c.author || '')}</span>
+                        </div>
+                    `).join('') : `
+                        <div>📝 ${isEn ? 'Repository linked & ready for branch code inspection' : 'Đã liên kết kho mã nguồn — nhấn Xem Repo hoặc GitHub để kiểm tra code trên nhánh.'}</div>
+                    `}
+                </div>
+            </div>
+        `;
+    }
+
+    // Render Acceptance Criteria checklist dynamically if available
+    const acListEl = document.getElementById('drawer-ac-list');
+    if (acListEl && Array.isArray(task.checklist) && task.checklist.length > 0) {
+        acListEl.innerHTML = task.checklist.map(item => `
+            <li style="color: ${item.done ? '#15803D' : 'var(--text-body)'};">
+                ${item.done ? '✅' : '⬜'} ${escapeHtml(item.text)}
+            </li>
+        `).join('');
+    }
+
     // Render Comments
     renderDrawerComments(task);
 
@@ -9758,7 +9744,7 @@ function openIssueQuickDrawer(taskId) {
                     </button>
                 </div>
             `;
-        } else if (st === 'IN_REVIEW' || st === 'REVIEW' || st === 'TESTING') {
+        } else if (st === 'IN_REVIEW' || st === 'REVIEW') {
             camundaBox.innerHTML = `
                 <div style="margin: 14px 0; padding: 12px 14px; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
@@ -9767,13 +9753,33 @@ function openIssueQuickDrawer(taskId) {
                         </div>
                         <span class="badge" style="background: #FEF3C7; color: #92400E; font-size: 10px; font-weight: 700;">Waiting Approval</span>
                     </div>
-                    <p style="margin: 0 0 10px 0; font-size: 12px; color: #475569;">Yêu cầu hoàn thành công việc đang chờ phê duyệt. Bạn có thể duyệt để chuyển sang DONE hoặc từ chối để yêu cầu làm lại.</p>
-                    <div style="display: flex; gap: 8px;">
-                        <button type="button" class="btn btn-sm" onclick="handleDrawerCamundaAction('${task.id}', 'approve')" style="background: #10B981; color: #FFFFFF; border: none; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
-                            ✓ Phê duyệt hoàn thành
+                    <p style="margin: 0 0 10px 0; font-size: 12px; color: #475569;">Đang ở bước 3/5 (Chờ duyệt). Nhóm trưởng duyệt đạt để chuyển sang bước 4 Kiểm thử QA, hoặc từ chối để sửa lại.</p>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" class="btn btn-sm" onclick="handleDrawerCamundaAction('${task.id}', 'approve_review')" style="background: #10B981; color: #FFFFFF; border: none; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
+                            ✅ Duyệt Đạt ➔ Kiểm thử (QA)
                         </button>
-                        <button type="button" class="btn btn-sm" onclick="handleDrawerCamundaAction('${task.id}', 'reject')" style="background: #EF4444; color: #FFFFFF; border: none; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
+                        <button type="button" class="btn btn-sm" onclick="handleDrawerCamundaAction('${task.id}', 'reject_review')" style="background: #EF4444; color: #FFFFFF; border: none; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
                             ✕ Từ chối & Yêu cầu sửa
+                        </button>
+                    </div>
+                </div>
+            `;
+        } else if (st === 'TESTING' || st === 'QA') {
+            camundaBox.innerHTML = `
+                <div style="margin: 14px 0; padding: 12px 14px; background: #F5F3FF; border: 1px solid #DDD6FE; border-radius: 8px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #6D28D9;">
+                            <span>🧪</span> BƯỚC KIỂM THỬ QA (CAMUNDA TESTING)
+                        </div>
+                        <span class="badge" style="background: #EDE9FE; color: #5B21B6; font-size: 10px; font-weight: 700;">QA Testing</span>
+                    </div>
+                    <p style="margin: 0 0 10px 0; font-size: 12px; color: #475569;">Đang ở bước 4/5 (Kiểm thử). Xác nhận đạt kiểm thử để Camunda tự động hoàn tất sang DONE, hoặc báo lỗi trả về sửa.</p>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" class="btn btn-sm btn-primary" onclick="handleDrawerCamundaAction('${task.id}', 'pass_testing')" style="border: none; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
+                            🎯 Đạt kiểm thử ➔ Hoàn thành (DONE)
+                        </button>
+                        <button type="button" class="btn btn-sm" onclick="handleDrawerCamundaAction('${task.id}', 'fail_testing')" style="background: #EF4444; color: #FFFFFF; border: none; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
+                            ⚠️ Phát hiện lỗi (Trả về sửa)
                         </button>
                     </div>
                 </div>
@@ -9795,7 +9801,7 @@ function openIssueQuickDrawer(taskId) {
                         <span class="badge" style="background: #F1F5F9; color: #475569; font-size: 10px; font-weight: 700;">Ready to start</span>
                     </div>
                     <p style="margin: 0 0 10px 0; font-size: 12px; color: #64748B;">Công việc đang ở trạng thái CẦN LÀM (To Do). Nhấn bắt đầu để kích hoạt tiến trình.</p>
-                    <button type="button" class="btn btn-sm" onclick="handleDrawerCamundaAction('${task.id}', 'start_work')" style="background: #2563EB; color: #FFFFFF; border: none; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                    <button type="button" class="btn btn-sm btn-primary" onclick="handleDrawerCamundaAction('${task.id}', 'start_work')" style="border: none; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
                         <span>▶</span> Bắt đầu làm (Start Task)
                     </button>
                 </div>
@@ -9873,9 +9879,32 @@ function addCommentFromDrawer() {
 // --------------------------------------------------------------------------
 // 20.2 P1 QUICK CREATE MODAL (FIGMA NODE 269:30)
 // --------------------------------------------------------------------------
+function populateQuickCreateDropdowns(projectId) {
+    const s = window.appState || {};
+    const pid = projectId || s.selectedProjectId || 'PRJ-01';
+    const projSel = document.getElementById('quick-create-project');
+    if (projSel && Array.isArray(s.projects) && s.projects.length > 0) {
+        projSel.innerHTML = s.projects.map(p => `<option value="${escapeHtml(p.id)}" ${p.id === pid ? 'selected' : ''}>${escapeHtml(p.id)} · ${escapeHtml(p.name)}</option>`).join('');
+    }
+    const assSel = document.getElementById('quick-create-assignee');
+    if (assSel) {
+        const members = typeof getMembersForProject === 'function' ? getMembersForProject(pid) : (s.members || []);
+        if (members.length > 0) {
+            assSel.innerHTML = members.map(m => `<option value="${escapeHtml(m.name)}">${escapeHtml(m.name)} (${escapeHtml(m.role || 'Thành viên')})</option>`).join('');
+        }
+    }
+    const spSel = document.getElementById('quick-create-sprint');
+    if (spSel) {
+        const sprints = (s.sprints || []).filter(sp => sp.projectId === pid);
+        spSel.innerHTML = sprints.map(sp => `<option value="${escapeHtml(sp.id)}" ${sp.status === 'ACTIVE' ? 'selected' : ''}>${escapeHtml(cleanSprintName(sp.name))} (${sp.status === 'ACTIVE' ? 'Đang chạy' : (sp.status === 'COMPLETED' ? 'Hoàn thành' : 'Sắp tới')})</option>`).join('')
+            + `<option value="">Product Backlog</option>`;
+    }
+}
+
 function openQuickCreateModal() {
     const modal = document.getElementById('quick-create-modal');
     if (!modal) return;
+    populateQuickCreateDropdowns(window.appState.selectedProjectId || 'PRJ-01');
     modal.classList.add('open');
     modal.style.display = 'flex';
     modal.style.opacity = '1';
@@ -9904,40 +9933,46 @@ function handleQuickCreateSubmit(e) {
 
     const projectId = document.getElementById('quick-create-project')?.value || window.appState.selectedProjectId || 'PRJ-01';
     const issueType = document.getElementById('quick-create-type')?.value || 'TASK';
-    const assignee = document.getElementById('quick-create-assignee')?.value || 'Nguyễn Minh Anh';
+    const assignee = document.getElementById('quick-create-assignee')?.value || 'Thái Hoàng Nguyễn';
     const priority = document.getElementById('quick-create-priority')?.value || 'HIGH';
-    const sprintName = document.getElementById('quick-create-sprint')?.value || 'Sprint 2';
+    const sprintId = document.getElementById('quick-create-sprint')?.value || '';
     const points = parseInt(document.getElementById('quick-create-points')?.value) || 3;
 
-    // Generate new key
-    const prefix = projectId === 'PRJ-02' ? 'LIB' : 'TF';
-    const nextNum = 110 + (window.appState.tasks ? window.appState.tasks.length : 1);
-    const newKey = `${prefix}-${nextNum}`;
+    const prefix = projectId === 'PRJ-02' ? 'AI' : (projectId === 'PRJ-03' ? 'BK' : 'BGO');
+    const maxSeq = (window.appState.tasks || []).reduce((max, t) => {
+        const m = (t.issueKey || '').match(new RegExp(`^${prefix}-(\\d+)`));
+        return m ? Math.max(max, parseInt(m[1], 10)) : max;
+    }, projectId === 'PRJ-02' ? 204 : (projectId === 'PRJ-03' ? 303 : 107));
+    const newKey = `${prefix}-${maxSeq + 1}`;
+    const spObj = (window.appState.sprints || []).find(sp => sp.id === sprintId);
+    const projObj = (window.appState.projects || []).find(p => p.id === projectId);
 
     const newTask = {
         id: `TASK-${Date.now()}`,
         issueKey: newKey,
         title: title,
         projectId: projectId,
+        projectName: projObj ? projObj.name : 'BGO – Board Games Online',
         issueType: issueType,
         assignedTo: assignee,
         priority: priority.toLowerCase(),
         status: 'TODO',
-        sprintName: sprintName,
-        sprintId: sprintName.includes('2') ? 'SPR-02' : 'SPR-03',
+        sprintName: spObj ? cleanSprintName(spObj.name) : 'Product Backlog',
+        sprintId: sprintId,
         storyPoints: points,
-        dueDate: '2026-11-15',
-        description: 'Tạo nhanh qua Jiraiya Quick Create Modal (P1).'
+        dueDate: '2026-11-30',
+        description: 'Tạo nhanh qua biểu mẫu tạo việc.'
     };
 
     window.appState.tasks.unshift(newTask);
+    window.appState.save();
 
     closeQuickCreateModal();
     showToast(`Đã tạo thành công công việc ${newKey}!`, 'success');
 
-    // Re-render boards
     renderScrumBoard();
     if (typeof renderBacklog === 'function') renderBacklog();
+    if (typeof renderDashboard === 'function' && window.appState.activeTab === 'dashboard') renderDashboard();
 }
 
 // --------------------------------------------------------------------------
@@ -10249,40 +10284,34 @@ function updateProjectRoleUI() {
     const s = window.appState;
     if (!s) return;
 
-    // Check project membership vs ownership
-    const isMember = (s.session && s.session.role === 'MEMBER') || (s.session && s.session.userEmail && s.session.userEmail.includes('member'));
-    const curProj = s.projects.find(p => p.id === s.selectedProjectId) || s.projects[0];
-    const isOwner = !isMember && ((s.session && s.session.role === 'OWNER') || (s.session && s.session.userEmail && s.session.userEmail.includes('owner')) || (curProj && curProj.leaderUsername === s.session.userEmail));
+    const isOwner = (typeof isCurrentProjectOwner === 'function') ? isCurrentProjectOwner() : true;
+    const isMember = !isOwner;
+    const userName = (s.session && s.session.userName) || 'Thái Hoàng Nguyễn';
+    const initials = userName.trim().split(/\s+/).map(n => n[0]).slice(-2).join('').toUpperCase() || 'TH';
 
     // Update nametag in sidebar footer
     const sidebarName = document.getElementById('sidebar-user-name');
     const sidebarRole = document.getElementById('sidebar-user-role');
     const sidebarAvatar = document.getElementById('sidebar-user-avatar');
-    if (sidebarName && s.session && s.session.userName) {
-        sidebarName.textContent = s.session.userName;
-    }
-    if (sidebarAvatar && s.session && s.session.userName) {
-        sidebarAvatar.textContent = s.session.userName.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
-    }
-    if (sidebarRole) {
-        sidebarRole.textContent = isOwner ? 'Chủ dự án' : 'Thành viên';
-    }
+    if (sidebarName) sidebarName.textContent = userName;
+    if (sidebarAvatar) sidebarAvatar.textContent = initials;
+    if (sidebarRole) sidebarRole.textContent = isOwner ? window.t('project_leader') : window.t('project_member');
 
     // Topbar user menu
     const topbarName = document.getElementById('topbar-user-name');
     const topbarRole = document.getElementById('topbar-user-role-badge');
     const topbarAvatar = document.getElementById('topbar-avatar-initials');
-    if (topbarName && s.session && s.session.userName) topbarName.textContent = s.session.userName;
-    if (topbarAvatar && s.session && s.session.userName) topbarAvatar.textContent = s.session.userName.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+    if (topbarName) topbarName.textContent = userName;
+    if (topbarAvatar) topbarAvatar.textContent = initials;
     if (topbarRole) {
-        topbarRole.textContent = isOwner ? 'Chủ dự án' : 'Thành viên';
-        topbarRole.className = `project-role-pill ${isOwner ? 'role-owner' : 'role-member'}`;
+        topbarRole.style.display = 'none';
+        topbarRole.textContent = '';
     }
 
     // Sprint Board role pill
     const boardRole = document.getElementById('sprint-board-role-pill');
     if (boardRole) {
-        boardRole.textContent = isOwner ? '👑 CHỦ DỰ ÁN' : '💻 THÀNH VIÊN';
+        boardRole.textContent = isOwner ? window.t('role_badge_owner') : window.t('role_badge_member');
         boardRole.className = `project-role-pill ${isOwner ? 'role-owner' : 'role-member'}`;
     }
 
@@ -10381,10 +10410,13 @@ function renderSettingsProfile() {
     // Vai trò phụ thuộc theo dự án đang chọn
     if (roleBadge) {
         const isOwner = (typeof isCurrentProjectOwner === 'function') ? isCurrentProjectOwner() : false;
-        const curProj = (s.projects || []).find(p => p.id === s.selectedProjectId) || { id: s.selectedProjectId || 'PRJ-01', name: 'Dự án' };
-        roleBadge.textContent = isOwner ? `👑 CHỦ DỰ ÁN (${curProj.id})` : `💻 THÀNH VIÊN (${curProj.id})`;
+        const isEn = window.i18n && window.i18n.currentLang === 'en';
+        const curProj = (s.projects || []).find(p => p.id === s.selectedProjectId) || { id: s.selectedProjectId || 'PRJ-01', name: isEn ? 'Project' : 'Dự án' };
+        roleBadge.textContent = `${isOwner ? window.t('role_badge_owner') : window.t('role_badge_member')} (${curProj.id})`;
         roleBadge.className = isOwner ? 'project-role-pill role-owner' : 'project-role-pill role-member';
-        roleBadge.title = `Vai trò của bạn đối với ${curProj.name}: ${isOwner ? 'Chủ dự án (toàn quyền quản trị)' : 'Thành viên (thực hiện task)'}`;
+        roleBadge.title = isEn
+            ? `Your role in ${curProj.name}: ${isOwner ? 'Project Owner (Full Admin)' : 'Member (Task execution)'}`
+            : `Vai trò của bạn đối với ${curProj.name}: ${isOwner ? 'Chủ dự án (toàn quyền quản trị)' : 'Thành viên (thực hiện task)'}`;
     }
 
     // Render danh sách vai trò theo từng dự án (Contextual RBAC)
@@ -10505,24 +10537,46 @@ function getProjectInitiatives() {
             {
                 id: 'INIT-01',
                 projectId: 'PRJ-01',
-                name: 'Nền tảng Thương mại Điện tử B2C v1.0',
-                goal: 'Xây dựng toàn bộ hạ tầng thanh toán, giỏ hàng, danh mục sản phẩm và bảo mật người dùng.',
+                name: 'Triển khai 5 Game & Hạ tầng Docker/Kubernetes BGO',
+                goal: 'Hoàn thiện 5 tựa game Board Games Online (Caro, Cá Ngựa, Gem Kingdom, Cờ Tỷ Phú, Undercover) chạy ổn định trên Kubernetes với /health & HPA.',
                 status: 'ACTIVE',
-                targetDate: '2026-12-31',
+                targetDate: '2026-12-20',
                 color: '#2563EB',
                 lead: 'Thái Hoàng Nguyễn',
-                linkedIssueKeys: ['TF-101', 'TF-102', 'TF-103', 'TF-142']
+                linkedIssueKeys: ['BGO-101', 'BGO-102', 'BGO-103', 'BGO-104']
             },
             {
                 id: 'INIT-02',
                 projectId: 'PRJ-01',
-                name: 'Tích hợp Cổng thanh toán & Tự động hóa Camunda BPMN',
-                goal: 'Tự động hóa toàn trình phê duyệt giải ngân và kiểm thử thông qua Camunda Workflow Engine.',
+                name: 'Tối ưu CI/CD & Tự động hóa kiểm thử Camunda',
+                goal: 'Chuẩn hóa quy trình duyệt nhiệm vụ qua Camunda BPMN và tự động kiểm tra container image.',
                 status: 'PLANNED',
-                targetDate: '2027-02-15',
+                targetDate: '2026-12-30',
                 color: '#7C3AED',
                 lead: 'Thái Hoàng Nguyễn',
-                linkedIssueKeys: ['TF-138', 'TF-104']
+                linkedIssueKeys: ['BGO-105', 'BGO-107']
+            },
+            {
+                id: 'INIT-03',
+                projectId: 'PRJ-02',
+                name: 'Engine Gợi ý Nước đi Minimax Alpha-Beta & MCTS',
+                goal: 'Đạt tốc độ gợi ý Top-3 nước đi dưới 1.2s với hàm Heuristic cân bằng thế trận Cờ Vua & Caro.',
+                status: 'ACTIVE',
+                targetDate: '2026-12-15',
+                color: '#059669',
+                lead: 'Trần Minh Huy',
+                linkedIssueKeys: ['AI-201', 'AI-202', 'AI-203']
+            },
+            {
+                id: 'INIT-04',
+                projectId: 'PRJ-03',
+                name: 'Kiến trúc 3 tầng OOP & Nghiệp vụ Mượn-Trả Sách',
+                goal: 'Hoàn thiện phân hệ quản lý kho sách, tìm kiếm tiếng Việt chuẩn Unicode và thống kê sách quá hạn.',
+                status: 'ACTIVE',
+                targetDate: '2026-12-18',
+                color: '#D97706',
+                lead: 'Lê Thu Hà',
+                linkedIssueKeys: ['BK-301', 'BK-302', 'BK-303']
             }
         ];
     }
@@ -10541,8 +10595,8 @@ function setInitiativeFilter(filter, el) {
     if (el) {
         el.classList.add('active');
         el.style.fontWeight = '600';
-        el.style.color = '#0F172A';
-        el.style.borderBottom = '2px solid #0F172A';
+        el.style.color = 'var(--color-royal)';
+        el.style.borderBottom = '2px solid var(--color-royal)';
     }
     renderInitiatives(filter);
 }
@@ -10587,9 +10641,9 @@ function renderInitiatives(filter = currentInitiativeFilter) {
         container.innerHTML = `
             <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 80px 20px; text-align: center;">
                 <div style="font-size: 36px; margin-bottom: 12px; opacity: 0.7;">🎯</div>
-                <h3 style="margin: 0 0 6px 0; font-size: 16px; font-weight: 700; color: #0F172A;">No initiatives yet</h3>
-                <p style="margin: 0 0 20px 0; font-size: 13.5px; color: #64748B;">An initiative groups related issues under one goal.</p>
-                <button type="button" class="btn btn-primary" onclick="openCreateInitiativeModal()" style="font-size: 13px; background: #0F172A; border-color: #0F172A; color: #FFFFFF; font-weight: 600; padding: 7px 16px; border-radius: 6px;">+ New initiative</button>
+                <h3 style="margin: 0 0 6px 0; font-size: 16px; font-weight: 700; color: var(--text-heading);">No initiatives yet</h3>
+                <p style="margin: 0 0 20px 0; font-size: 13.5px; color: var(--text-muted);">An initiative groups related issues under one goal.</p>
+                <button type="button" class="btn btn-primary" onclick="openCreateInitiativeModal()" style="font-size: 13px; font-weight: 600; padding: 7px 16px; border-radius: 6px;">+ New initiative</button>
             </div>
         `;
         return;
@@ -10600,7 +10654,7 @@ function renderInitiatives(filter = currentInitiativeFilter) {
     let html = '<div style="display: flex; flex-direction: column; gap: 14px;">';
     filtered.forEach(init => {
         const linkedIssues = tasks.filter(t => (init.linkedIssueKeys || []).includes(t.issueKey || t.id));
-        const doneIssues = linkedIssues.filter(t => t.status === 'DONE');
+        const doneIssues = linkedIssues.filter(t => (t.status || '').toUpperCase() === 'DONE');
         const progressPercent = linkedIssues.length > 0 ? Math.round((doneIssues.length / linkedIssues.length) * 100) : 0;
 
         let statusBadge = '<span class="badge" style="background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; font-size: 11px; font-weight: 700;">● Active</span>';
@@ -10617,11 +10671,11 @@ function renderInitiatives(filter = currentInitiativeFilter) {
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
                     <div>
                         <div style="display: flex; align-items: center; gap: 8px;">
-                            <span style="font-size: 13px; font-weight: 700; color: #2563EB;">${escapeHtml(init.id)}</span>
-                            <h3 style="margin: 0; font-size: 15.5px; font-weight: 700; color: #0F172A;">${escapeHtml(init.name)}</h3>
+                            <span style="font-size: 13px; font-weight: 700; color: var(--color-royal);">${escapeHtml(init.id)}</span>
+                            <h3 style="margin: 0; font-size: 15.5px; font-weight: 700; color: var(--text-heading);">${escapeHtml(init.name)}</h3>
                             ${statusBadge}
                         </div>
-                        <p style="margin: 6px 0 0; font-size: 13px; color: #475569;">${escapeHtml(init.goal || '')}</p>
+                        <p style="margin: 6px 0 0; font-size: 13px; color: var(--text-muted);">${escapeHtml(init.goal || '')}</p>
                     </div>
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <span style="font-size: 12px; color: var(--text-muted);"><kbd style="font-size: 11px; padding: 2px 6px;">Target: ${escapeHtml(init.targetDate || 'TBD')}</kbd></span>
@@ -10630,18 +10684,18 @@ function renderInitiatives(filter = currentInitiativeFilter) {
                 </div>
 
                 <!-- Progress Bar -->
-                <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #F1F5F9; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+                <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
                     <div style="flex: 1; min-width: 200px;">
                         <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">
                             <span>Tiến độ hoàn thành: <strong>${doneIssues.length}/${linkedIssues.length} công việc</strong></span>
-                            <span style="font-weight: 700; color: #0F172A;">${progressPercent}%</span>
+                            <span style="font-weight: 700; color: var(--text-heading);">${progressPercent}%</span>
                         </div>
-                        <div style="width: 100%; height: 7px; background: #E2E8F0; border-radius: 999px; overflow: hidden;">
-                            <div style="width: ${progressPercent}%; height: 100%; background: #2563EB; border-radius: 999px; transition: width 0.3s ease;"></div>
+                        <div style="width: 100%; height: 7px; background: var(--color-cream); border-radius: 999px; overflow: hidden;">
+                            <div style="width: ${progressPercent}%; height: 100%; background: var(--color-royal); border-radius: 999px; transition: width 0.3s ease;"></div>
                         </div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 6px;">
-                        ${(init.linkedIssueKeys || []).map(k => `<span class="badge" onclick="navigateTo('backlog')" style="cursor: pointer; background: #F8FAFC; border: 1px solid #E2E8F0; font-size: 11px; color: #2563EB; font-weight: 600;">${escapeHtml(k)}</span>`).join('')}
+                        ${(init.linkedIssueKeys || []).map(k => `<span class="badge" onclick="navigateTo('backlog')" style="cursor: pointer; background: var(--bg-page); border: 1px solid var(--border-color); font-size: 11px; color: var(--color-royal); font-weight: 600;">${escapeHtml(k)}</span>`).join('')}
                     </div>
                 </div>
             </div>
@@ -10736,35 +10790,33 @@ window.deleteInitiative = deleteInitiative;
 // ============================================================================
 // DRAWER CAMUNDA BPMN ACTIONS
 // ============================================================================
-function handleDrawerCamundaAction(taskId, action) {
+async function handleDrawerCamundaAction(taskId, action) {
     const task = (window.appState.tasks || []).find(t => t.id === taskId || t.issueKey === taskId);
     if (!task) return;
 
+    let targetStatus = null;
     if (action === 'start_work') {
-        task.status = 'IN_PROGRESS';
-        if (window.appState.save) window.appState.save();
-        if (window.api) window.api.updateTask(task.id, { status: 'IN_PROGRESS' }).catch(() => {});
-        showToast(`▶ Bắt đầu công việc ${task.issueKey || task.id} và kích hoạt Camunda Process!`, 'info');
+        targetStatus = 'DOING';
     } else if (action === 'submit_review') {
-        task.status = 'IN_REVIEW';
-        if (window.appState.save) window.appState.save();
-        if (window.api) window.api.updateTask(task.id, { status: 'IN_REVIEW' }).catch(() => {});
-        showToast(`🚀 Đã gửi công việc ${task.issueKey || task.id} vào quy trình duyệt Camunda BPMN!`, 'success');
-    } else if (action === 'approve') {
-        task.status = 'DONE';
-        if (window.appState.save) window.appState.save();
-        if (window.api) window.api.updateTask(task.id, { status: 'DONE' }).catch(() => {});
-        showToast(`✓ Đã phê duyệt hoàn thành công việc ${task.issueKey || task.id} qua Camunda!`, 'success');
-    } else if (action === 'reject') {
-        task.status = 'IN_PROGRESS';
-        if (window.appState.save) window.appState.save();
-        if (window.api) window.api.updateTask(task.id, { status: 'IN_PROGRESS' }).catch(() => {});
-        showToast(`Đã từ chối và yêu cầu sửa lại công việc qua Camunda BPMN.`, 'warning');
+        targetStatus = 'IN_REVIEW';
+    } else if (action === 'approve_review' || action === 'approve') {
+        // Hỗ trợ đi từng bước: nếu đang IN_REVIEW -> sang TESTING; nếu đã TESTING -> sang DONE
+        const cur = normalizeWorkflowStage(task.status);
+        targetStatus = cur === 'TESTING' ? 'DONE' : 'TESTING';
+    } else if (action === 'reject_review' || action === 'reject') {
+        targetStatus = 'DOING';
+    } else if (action === 'pass_testing') {
+        targetStatus = 'DONE';
+    } else if (action === 'fail_testing') {
+        targetStatus = 'DOING';
     }
 
-    // Refresh Drawer and views
+    if (!targetStatus) return;
+    const ok = await syncSequentialStatusTransition(task, targetStatus);
+    if (!ok) return;
+
+    // Refresh Drawer and active views
     openIssueQuickDrawer(task.id);
-    if (window.appState.activeTab === 'backlog' && typeof renderBacklog === 'function') renderBacklog();
-    if (window.appState.activeTab === 'sprint_board' && typeof renderScrumBoard === 'function') renderScrumBoard();
+    renderActiveViewSilently();
 }
 window.handleDrawerCamundaAction = handleDrawerCamundaAction;
