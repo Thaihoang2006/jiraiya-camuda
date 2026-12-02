@@ -32,10 +32,22 @@ public interface WorkflowRest {
 
     @PostMapping("/tasks/{camundaTaskId}/review")
     @Operation(summary = "3. Nhóm trưởng Đánh giá nghiệm thu (Đạt hoặc Yêu cầu sửa lại)",
-               description = "Nếu approved=true: Camunda tự gọi Service Task cập nhật trạng thái DONE và cộng tiến độ đồ án. Nếu approved=false: Chuyển sang bước Sửa lại cho thành viên.")
+               description = "Nếu approved=true: Camunda chuyển tiếp sang bước Kiểm thử QA (TESTING). Nếu approved=false: Chuyển sang bước Sửa lại cho thành viên.")
     @PreAuthorize("hasRole('STUDENT') or hasRole('ADMIN')")
     ResponseEntity<Map<String, Object>> reviewTask(
             @Parameter(description = "Mã nhiệm vụ nội bộ Camunda (lấy từ API pending-review)") @PathVariable String camundaTaskId,
+            @Valid @RequestBody ReviewWorkflowRequest request);
+
+    @GetMapping("/tasks/pending-testing")
+    @Operation(summary = "3b. Lấy danh sách nhiệm vụ đang ở bước Kiểm thử QA (TESTING)")
+    @PreAuthorize("hasRole('STUDENT') or hasRole('LECTURER') or hasRole('ADMIN')")
+    ResponseEntity<List<WorkflowTaskItemResponse>> getPendingTestingTasks();
+
+    @PostMapping("/tasks/{camundaTaskId}/qa")
+    @Operation(summary = "3c. QA / Tester xác nhận kết quả Kiểm thử (Đạt -> Service Task DONE / Lỗi -> Rework)")
+    @PreAuthorize("hasRole('STUDENT') or hasRole('ADMIN')")
+    ResponseEntity<Map<String, Object>> qaTestTask(
+            @PathVariable String camundaTaskId,
             @Valid @RequestBody ReviewWorkflowRequest request);
 
     @GetMapping("/tasks/pending-rework")

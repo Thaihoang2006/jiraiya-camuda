@@ -32,16 +32,31 @@
       <bpmn:outgoing>Flow_Rejected</bpmn:outgoing>
     </bpmn:exclusiveGateway>
 
+    <!-- 3b. USER TASK: QA / Tester kiểm thử trước khi hoàn thành -->
+    <bpmn:userTask id="UserTask_QATesting" name="QA / Tester kiểm thử tính năng" camunda:candidateGroups="TESTER,LEADER">
+      <bpmn:documentation>Kiểm thử tính năng trên môi trường Staging/Test trước khi đóng nhiệm vụ.</bpmn:documentation>
+      <bpmn:incoming>Flow_Approved</bpmn:incoming>
+      <bpmn:outgoing>Flow_To_QAGateway</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <!-- 3c. EXCLUSIVE GATEWAY: Kết quả QA Kiểm thử -->
+    <bpmn:exclusiveGateway id="Gateway_QADecision" name="Kết quả Kiểm thử QA?">
+      <bpmn:incoming>Flow_To_QAGateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_QA_Passed</bpmn:outgoing>
+      <bpmn:outgoing>Flow_QA_Failed</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
     <!-- 4. SERVICE TASK: Tự động cập nhật trạng thái DONE và tính tiến độ đồ án -->
     <bpmn:serviceTask id="ServiceTask_AutoComplete" name="Tự động hoàn thành Task &amp; Tính tiến độ" camunda:delegateExpression="${taskCompletionDelegate}">
-      <bpmn:incoming>Flow_Approved</bpmn:incoming>
+      <bpmn:incoming>Flow_QA_Passed</bpmn:incoming>
       <bpmn:outgoing>Flow_To_EndApproved</bpmn:outgoing>
     </bpmn:serviceTask>
 
     <!-- 5. USER TASK: Thành viên sửa lại bài khi bị từ chối -->
     <bpmn:userTask id="UserTask_MemberRework" name="Thành viên chỉnh sửa &amp; Bổ sung" camunda:assignee="${memberAssignee}">
-      <bpmn:documentation>Thành viên nhận phản hồi từ nhóm trưởng và chỉnh sửa lại công việc.</bpmn:documentation>
+      <bpmn:documentation>Thành viên nhận phản hồi từ nhóm trưởng/QA và chỉnh sửa lại công việc.</bpmn:documentation>
       <bpmn:incoming>Flow_Rejected</bpmn:incoming>
+      <bpmn:incoming>Flow_QA_Failed</bpmn:incoming>
       <bpmn:outgoing>Flow_Rework_To_Review</bpmn:outgoing>
     </bpmn:userTask>
 
@@ -53,13 +68,23 @@
     <!-- ĐƯỜNG ĐI (SEQUENCE FLOWS) -->
     <bpmn:sequenceFlow id="Flow_To_LeaderReview" sourceRef="StartEvent_TaskSubmitted" targetRef="UserTask_LeaderReview" />
     <bpmn:sequenceFlow id="Flow_To_ReviewGateway" sourceRef="UserTask_LeaderReview" targetRef="Gateway_ReviewDecision" />
-    
-    <bpmn:sequenceFlow id="Flow_Approved" name="Đạt yêu cầu" sourceRef="Gateway_ReviewDecision" targetRef="ServiceTask_AutoComplete">
+
+    <bpmn:sequenceFlow id="Flow_Approved" name="Duyệt đạt -> Kiểm thử" sourceRef="Gateway_ReviewDecision" targetRef="UserTask_QATesting">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${approved == true}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
 
     <bpmn:sequenceFlow id="Flow_Rejected" name="Cần sửa lại" sourceRef="Gateway_ReviewDecision" targetRef="UserTask_MemberRework">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${approved == false}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <bpmn:sequenceFlow id="Flow_To_QAGateway" sourceRef="UserTask_QATesting" targetRef="Gateway_QADecision" />
+
+    <bpmn:sequenceFlow id="Flow_QA_Passed" name="Đạt kiểm thử" sourceRef="Gateway_QADecision" targetRef="ServiceTask_AutoComplete">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${qaPassed == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <bpmn:sequenceFlow id="Flow_QA_Failed" name="Phát hiện lỗi" sourceRef="Gateway_QADecision" targetRef="UserTask_MemberRework">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${qaPassed == false}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
 
     <bpmn:sequenceFlow id="Flow_Rework_To_Review" sourceRef="UserTask_MemberRework" targetRef="UserTask_LeaderReview" />
@@ -79,14 +104,20 @@
       <bpmndi:BPMNShape id="_BPMNShape_Gateway" bpmnElement="Gateway_ReviewDecision" isMarkerVisible="true">
         <dc:Bounds x="460" y="133" width="50" height="50" />
       </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="_BPMNShape_QATesting" bpmnElement="UserTask_QATesting">
+        <dc:Bounds x="560" y="118" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="_BPMNShape_QAGateway" bpmnElement="Gateway_QADecision" isMarkerVisible="true">
+        <dc:Bounds x="725" y="133" width="50" height="50" />
+      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="_BPMNShape_Complete" bpmnElement="ServiceTask_AutoComplete">
-        <dc:Bounds x="570" y="118" width="130" height="80" />
+        <dc:Bounds x="830" y="118" width="130" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="_BPMNShape_Rework" bpmnElement="UserTask_MemberRework">
         <dc:Bounds x="425" y="260" width="120" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="_BPMNShape_End" bpmnElement="EndEvent_TaskApproved">
-        <dc:Bounds x="760" y="140" width="36" height="36" />
+        <dc:Bounds x="1020" y="140" width="36" height="36" />
       </bpmndi:BPMNShape>
 
       <bpmndi:BPMNEdge id="Edge_1" bpmnElement="Flow_To_LeaderReview">
@@ -99,11 +130,24 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_3" bpmnElement="Flow_Approved">
         <di:waypoint x="510" y="158" />
-        <di:waypoint x="570" y="158" />
+        <di:waypoint x="560" y="158" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_4" bpmnElement="Flow_Rejected">
         <di:waypoint x="485" y="183" />
         <di:waypoint x="485" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_QA_1" bpmnElement="Flow_To_QAGateway">
+        <di:waypoint x="680" y="158" />
+        <di:waypoint x="725" y="158" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_QA_Pass" bpmnElement="Flow_QA_Passed">
+        <di:waypoint x="775" y="158" />
+        <di:waypoint x="830" y="158" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_QA_Fail" bpmnElement="Flow_QA_Failed">
+        <di:waypoint x="750" y="183" />
+        <di:waypoint x="750" y="300" />
+        <di:waypoint x="545" y="300" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_5" bpmnElement="Flow_Rework_To_Review">
         <di:waypoint x="425" y="300" />
@@ -111,8 +155,8 @@
         <di:waypoint x="340" y="198" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_6" bpmnElement="Flow_To_EndApproved">
-        <di:waypoint x="700" y="158" />
-        <di:waypoint x="760" y="158" />
+        <di:waypoint x="960" y="158" />
+        <di:waypoint x="1020" y="158" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

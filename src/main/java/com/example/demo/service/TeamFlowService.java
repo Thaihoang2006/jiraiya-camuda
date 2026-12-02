@@ -59,53 +59,98 @@ public class TeamFlowService {
             try {
                 Long projectCount = entityManager.createQuery("SELECT count(p) FROM Project p", Long.class).getSingleResult();
                 if (projectCount != null && projectCount > 0) {
-                    logger.info("TeamFlow database already has {} projects. Loading from MySQL DB...", projectCount);
                     loadDataFromDatabase();
-                    return;
+                    Project existingP1 = projectMap.get("PRJ-01");
+                    boolean hasSeedP1 = existingP1 != null;
+                    boolean hasLegacyP1 = hasSeedP1 && existingP1.getName() != null
+                            && (existingP1.getName().contains("Thương mại Điện tử") || existingP1.getName().contains("Kết nối Trường"));
+                    boolean hasStaleSprints = hasSeedP1 && sprintMap.values().stream().anyMatch(sp ->
+                            (sp.getGoal() != null && sp.getGoal().contains("VNPAY")) ||
+                            (sp.getName() != null && (sp.getName().contains("Auto Sequence") || sp.getName().contains("Sprint 99") || sp.getName().contains("E2E"))));
+                    boolean hasStaleTasks = hasSeedP1 && taskMap.values().stream().anyMatch(t ->
+                            "TF-999".equals(t.getIssueKey()) || "TF-UPD".equals(t.getIssueKey()) ||
+                            "TF-101".equals(t.getIssueKey()) || "TF-102".equals(t.getIssueKey()) || "TF-103".equals(t.getIssueKey()) ||
+                            (t.getTitle() != null && (t.getTitle().contains("VNPAY") || t.getTitle().contains("Updated Title") || t.getTitle().contains("Giỏ hàng"))));
+                    boolean hasStaleRepos = hasSeedP1 && repoMap.values().stream().anyMatch(r ->
+                            r.getName() != null && r.getName().contains("teamflow-core"));
+                    boolean missingP3 = hasSeedP1 && (!projectMap.containsKey("PRJ-03") || !taskMap.containsKey("TSK-301"));
+                    boolean missingDoingInSpr02 = hasSeedP1 && taskMap.values().stream()
+                            .noneMatch(t -> "SPR-02".equals(t.getSprintId()) && ("DOING".equalsIgnoreCase(t.getStatus()) || "IN_PROGRESS".equalsIgnoreCase(t.getStatus())));
+
+                    if (!hasLegacyP1 && !hasStaleSprints && !hasStaleTasks && !hasStaleRepos && !missingP3 && !missingDoingInSpr02) {
+                        logger.info("TeamFlow database already has {} clean projects. Loading from MySQL DB...", projectCount);
+                        return;
+                    }
+                    logger.info("Refreshing stale/test seed rows in MySQL DB for BGO / AI Chess / Book Manager...");
+                    for (TaskItem t : new ArrayList<>(taskMap.values())) {
+                        TaskItem managed = entityManager.find(TaskItem.class, t.getId());
+                        if (managed != null) entityManager.remove(managed);
+                    }
+                    for (Sprint sp : new ArrayList<>(sprintMap.values())) {
+                        Sprint managed = entityManager.find(Sprint.class, sp.getId());
+                        if (managed != null) entityManager.remove(managed);
+                    }
+                    for (List<ProjectMember> mList : new ArrayList<>(memberMap.values())) {
+                        for (ProjectMember m : mList) {
+                            ProjectMember managed = entityManager.find(ProjectMember.class, m.getId());
+                            if (managed != null) entityManager.remove(managed);
+                        }
+                    }
+                    for (Repository r : new ArrayList<>(repoMap.values())) {
+                        Repository managed = entityManager.find(Repository.class, r.getId());
+                        if (managed != null) entityManager.remove(managed);
+                    }
+                    for (Project p : new ArrayList<>(projectMap.values())) {
+                        Project managed = entityManager.find(Project.class, p.getId());
+                        if (managed != null) entityManager.remove(managed);
+                    }
+                    entityManager.flush();
+                    entityManager.clear();
+                    projectMap.clear();
+                    memberMap.clear();
+                    sprintMap.clear();
+                    taskMap.clear();
+                    repoMap.clear();
                 }
             } catch (Exception ex) {
-                logger.warn("Could not query DB for existing projects, falling back to seed creation: {}", ex.getMessage());
+                logger.warn("Could not query/migrate DB for existing projects, falling back to seed creation: {}", ex.getMessage());
             }
         }
 
         if (projectMap.isEmpty()) {
-            logger.info("Initializing TeamFlow default sample data for Projects, Tasks, and Members...");
+            logger.info("Initializing TeamFlow default sample data (3 academic projects, 5 members each)...");
 
-            // 1. Dự án 1: PRJ-01
+            // 1. Dự án 1: PRJ-01 - BGO (Môn Điện toán đám mây) - Nhóm 5 người, User là Nhóm trưởng
             Project p1 = new Project(
                     "PRJ-01",
-                    "Xây dựng Website Thương mại Điện tử B2C",
-                    "INT3306",
-                    "Phát triển ứng dụng Web",
-                    "Hệ thống bán lẻ điện máy trực tuyến tích hợp thanh toán VNPAY và quản lý kho hàng.",
+                    "BGO – Board Games Online",
+                    "CLD301",
+                    "Điện toán đám mây",
+                    "Nền tảng Board Games Online đa người chơi (Caro, Cờ Cá Ngựa, Gem Kingdom, Cờ Tỷ Phú, Undercover) triển khai Docker & Kubernetes, backend Flask + Socket.IO.",
                     "IN_PROGRESS",
-                    75,
+                    68,
                     "student",
-                    "Nguyễn Minh Anh",
-                    "lecturer@vju.ac.vn",
-                    "2026-09-01",
-                    "2026-11-20"
+                    "Thái Hoàng Nguyễn",
+                    "gv.cloud@vju.ac.vn",
+                    "2026-09-10",
+                    "2026-12-20"
             );
             projectMap.put(p1.getId(), p1);
             persistToDb(p1);
 
-            // Thành viên nhóm PRJ-01
             List<ProjectMember> m1 = new ArrayList<>();
-            ProjectMember pm1 = new ProjectMember("MBR-101", "PRJ-01", "student", "Nguyễn Minh Anh", "SV20260001", "LEADER");
-            ProjectMember pm2 = new ProjectMember("MBR-102", "PRJ-01", "hoangnam", "Lê Hoàng Nam", "SV20260002", "MEMBER");
-            ProjectMember pm3 = new ProjectMember("MBR-103", "PRJ-01", "thuyduong", "Phạm Thùy Dương", "SV20260003", "MEMBER");
-            m1.add(pm1);
-            m1.add(pm2);
-            m1.add(pm3);
+            ProjectMember pm1 = new ProjectMember("MBR-101", "PRJ-01", "student", "Thái Hoàng Nguyễn", "SV20260001", "LEADER");
+            ProjectMember pm2 = new ProjectMember("MBR-102", "PRJ-01", "minhhuy", "Trần Minh Huy", "SV20260002", "MEMBER");
+            ProjectMember pm3 = new ProjectMember("MBR-103", "PRJ-01", "thuha", "Lê Thu Hà", "SV20260003", "MEMBER");
+            ProjectMember pm4 = new ProjectMember("MBR-104", "PRJ-01", "hoangnam", "Lê Hoàng Nam", "SV20260004", "MEMBER");
+            ProjectMember pm5 = new ProjectMember("MBR-105", "PRJ-01", "thuyduong", "Phạm Thùy Dương", "SV20260005", "MEMBER");
+            Collections.addAll(m1, pm1, pm2, pm3, pm4, pm5);
             memberMap.put(p1.getId(), m1);
-            persistToDb(pm1);
-            persistToDb(pm2);
-            persistToDb(pm3);
+            m1.forEach(this::persistToDb);
 
-            // Sprints của PRJ-01 (Scrum)
-            Sprint sp1 = new Sprint("SPR-01", "PRJ-01", "Sprint 1", "Thiết lập kiến trúc backend và đặc tả CSDL", "2026-10-01", "2026-10-15", "COMPLETED", 1);
-            Sprint sp2 = new Sprint("SPR-02", "PRJ-01", "Sprint 2", "Tích hợp VNPAY Sandbox và giao diện checkout", "2026-10-16", "2026-11-05", "ACTIVE", 2);
-            Sprint sp3 = new Sprint("SPR-03", "PRJ-01", "Sprint 3", "Báo cáo doanh thu và chuẩn bị nghiệm thu", "2026-11-06", "2026-11-20", "FUTURE", 3);
+            Sprint sp1 = new Sprint("SPR-01", "PRJ-01", "Sprint 1", "Khởi tạo Flask + Socket.IO, Lobby và game Cờ Caro / Cờ Cá Ngựa", "2026-10-01", "2026-10-18", "COMPLETED", 1);
+            Sprint sp2 = new Sprint("SPR-02", "PRJ-01", "Sprint 2", "Hoàn thiện Gem Kingdom, Cờ Tỷ Phú và đóng gói Docker / Kubernetes", "2026-10-19", "2026-11-15", "ACTIVE", 2);
+            Sprint sp3 = new Sprint("SPR-03", "PRJ-01", "Sprint 3", "Game Undercover, tối ưu Auto-scaling & kiểm thử nghiệm thu", "2026-11-16", "2026-12-05", "FUTURE", 3);
             sprintMap.put(sp1.getId(), sp1);
             sprintMap.put(sp2.getId(), sp2);
             sprintMap.put(sp3.getId(), sp3);
@@ -113,126 +158,287 @@ public class TeamFlowService {
             persistToDb(sp2);
             persistToDb(sp3);
 
-            // Repositories của PRJ-01
-            Repository r1 = new Repository("REPO-01", "PRJ-01", "teamflow-core-service", "Backend REST API & Camunda BPMN Engine", "PRIVATE", "Java", "main", "https://github.com/teamflow-edu/teamflow-core.git", "GITHUB");
-            Repository r2 = new Repository("REPO-02", "PRJ-01", "teamflow-web-frontend", "Single Page Application Jira-like UI", "PRIVATE", "JavaScript", "main", "https://github.com/teamflow-edu/teamflow-web.git", "GITHUB");
+            Repository r1 = new Repository("REPO-01", "PRJ-01", "bgo-cloud-platform", "Flask + Socket.IO Server, Docker & Kubernetes Manifests", "PRIVATE", "Python", "main", "https://github.com/Thaihoang2006/bgo-cloud-platform.git", "GITHUB");
+            Repository r2 = new Repository("REPO-02", "PRJ-01", "bgo-frontend-sunset", "Giao diện Lobby & 5 Bàn chơi Sunset Glassmorphism", "PRIVATE", "JavaScript", "main", "https://github.com/Thaihoang2006/bgo-frontend-sunset.git", "GITHUB");
             repoMap.put(r1.getId(), r1);
             repoMap.put(r2.getId(), r2);
             persistToDb(r1);
             persistToDb(r2);
 
-            // Nhiệm vụ / Jira Issues của PRJ-01
-            // Epic cha
-            TaskItem tEpic = new TaskItem("TSK-100", "PRJ-01", "Hạ tầng Thanh toán & Đơn hàng B2C",
-                    "Epic tổng hợp toàn bộ các tính năng giỏ hàng, thanh toán và xử lý đơn hàng.", "Nguyễn Minh Anh", "Nguyễn Minh Anh", "2026-11-20", "HIGH", "DOING");
-            tEpic.setIssueKey("TF-100");
+            TaskItem tEpic = new TaskItem("TSK-100", "PRJ-01", "Hạ tầng Cloud Kubernetes & WebSocket Đa người chơi",
+                    "Epic tổng hợp Docker containerization, Kubernetes Deployment/Service, Health Check và phòng chơi Socket.IO.", "Thái Hoàng Nguyễn", "Thái Hoàng Nguyễn", "2026-12-05", "HIGH", "DOING");
+            tEpic.setIssueKey("BGO-100");
             tEpic.setIssueType("EPIC");
             tEpic.setStoryPoints(21);
             taskMap.put(tEpic.getId(), tEpic);
             persistToDb(tEpic);
 
-            TaskItem t1 = new TaskItem("TSK-101", "PRJ-01", "Thiết kế CSDL quan hệ cho Giỏ hàng & Đơn hàng",
-                    "Tạo sơ đồ ERD chuẩn 3NF và viết file script migration MySQL.", "Nguyễn Minh Anh", "Nguyễn Minh Anh", "2026-10-25", "HIGH", "DONE");
-            t1.setIssueKey("TF-101");
+            TaskItem t1 = new TaskItem("TSK-101", "PRJ-01", "Thiết kế Kubernetes Deployment, Service & /health check",
+                    "Viết manifest k8s/bgo-k8s.yaml cho cụm Pod Flask-SocketIO và kiểm thử rolling update.", "Thái Hoàng Nguyễn", "Thái Hoàng Nguyễn", "2026-10-25", "HIGH", "DONE");
+            t1.setIssueKey("BGO-101");
             t1.setIssueType("TASK");
             t1.setStoryPoints(5);
             t1.setSprintId("SPR-02");
-            t1.setEpicKey("TF-100");
+            t1.setEpicKey("BGO-100");
             t1.setResolution("DONE");
 
-            TaskItem t2 = new TaskItem("TSK-102", "PRJ-01", "Tích hợp cổng thanh toán trực tuyến VNPAY Sandbox",
-                    "Cấu hình checksum SHA256 và viết endpoint callback IPN.", "Lê Hoàng Nam", "Nguyễn Minh Anh", "2026-10-30", "URGENT", "DOING");
-            t2.setIssueKey("TF-102");
+            TaskItem t2 = new TaskItem("TSK-102", "PRJ-01", "Đồng bộ WebSocket bàn chơi Cờ Tỷ Phú (Property Tycoon)",
+                    "Xử lý tung xúc xắc, mua ô đất, tính tiền thuê và phát broadcast room Socket.IO.", "Trần Minh Huy", "Thái Hoàng Nguyễn", "2026-11-05", "URGENT", "DOING");
+            t2.setIssueKey("BGO-102");
             t2.setIssueType("STORY");
             t2.setStoryPoints(8);
             t2.setSprintId("SPR-02");
-            t2.setEpicKey("TF-100");
+            t2.setEpicKey("BGO-100");
 
-            TaskItem t3 = new TaskItem("TSK-103", "PRJ-01", "Xây dựng giao diện Responsive quản lý đơn hàng",
-                    "Thiết kế bảng dữ liệu, lọc theo trạng thái và hỗ trợ xuất file Excel.", "Phạm Thùy Dương", "Nguyễn Minh Anh", "2026-11-05", "MEDIUM", "TODO");
-            t3.setIssueKey("TF-103");
+            TaskItem t3 = new TaskItem("TSK-103", "PRJ-01", "Xây dựng logic Gem Kingdom (Splendor) & kho đá quý",
+                    "Cài đặt kiểm tra ngân hàng gem, đặt thẻ phát triển và kích hoạt quý tộc.", "Lê Thu Hà", "Thái Hoàng Nguyễn", "2026-11-08", "HIGH", "IN_REVIEW");
+            t3.setIssueKey("BGO-103");
             t3.setIssueType("STORY");
             t3.setStoryPoints(5);
             t3.setSprintId("SPR-02");
-            t3.setEpicKey("TF-100");
+            t3.setEpicKey("BGO-100");
 
-            TaskItem tBug = new TaskItem("TSK-104", "PRJ-01", "Lỗi lệch tổng tiền giỏ hàng khi áp dụng voucher giảm giá",
-                    "Khi người dùng áp dụng voucher 10%, tiền ship bị tính giảm giá sai quy định.", "Lê Hoàng Nam", "Nguyễn Minh Anh", "2026-10-29", "HIGH", "IN_REVIEW");
-            tBug.setIssueKey("TF-104");
-            tBug.setIssueType("BUG");
-            tBug.setStoryPoints(3);
-            tBug.setSprintId("SPR-02");
-            tBug.setEpicKey("TF-100");
+            TaskItem t4Bug = new TaskItem("TSK-104", "PRJ-01", "Sửa lỗi mất đồng bộ khi người chơi reconnect vào phòng Caro",
+                    "Khôi phục state bàn cờ 15x15 và lượt đánh khi Socket.IO tái kết nối trên Pod khác.", "Lê Hoàng Nam", "Thái Hoàng Nguyễn", "2026-11-04", "URGENT", "TESTING");
+            t4Bug.setIssueKey("BGO-104");
+            t4Bug.setIssueType("BUG");
+            t4Bug.setStoryPoints(3);
+            t4Bug.setSprintId("SPR-02");
+            t4Bug.setEpicKey("BGO-100");
 
-            TaskItem tBacklog1 = new TaskItem("TSK-105", "PRJ-01", "Hệ thống thông báo đẩy & Email xác nhận đơn hàng",
-                    "Gửi email hóa đơn điện tử PDF ngay sau khi thanh toán thành công.", "Phạm Thùy Dương", "Nguyễn Minh Anh", "2026-11-15", "MEDIUM", "TODO");
-            tBacklog1.setIssueKey("TF-105");
-            tBacklog1.setIssueType("STORY");
-            tBacklog1.setStoryPoints(5);
-            tBacklog1.setEpicKey("TF-100");
+            TaskItem t5 = new TaskItem("TSK-105", "PRJ-01", "Tối ưu Dockerfile Multi-stage & Docker Compose MySQL",
+                    "Giảm kích thước image Python Flask xuống dưới 180MB và cấu hình biến môi trường DB.", "Phạm Thùy Dương", "Thái Hoàng Nguyễn", "2026-11-12", "MEDIUM", "TODO");
+            t5.setIssueKey("BGO-105");
+            t5.setIssueType("TASK");
+            t5.setStoryPoints(3);
+            t5.setSprintId("SPR-02");
+            t5.setEpicKey("BGO-100");
 
-            TaskItem tBacklog2 = new TaskItem("TSK-106", "PRJ-01", "Tối ưu hóa Lighthouse Core Web Vitals trên Mobile",
-                    "Đạt chỉ số Performance > 90 và LCP < 2.5s.", "Nguyễn Minh Anh", "Nguyễn Minh Anh", "2026-11-18", "LOW", "TODO");
-            tBacklog2.setIssueKey("TF-106");
-            tBacklog2.setIssueType("TASK");
-            tBacklog2.setStoryPoints(3);
+            TaskItem t6 = new TaskItem("TSK-106", "PRJ-01", "Xây dựng chế độ Undercover (Bỏ phiếu & vai trò ẩn)",
+                    "Phân phát từ khóa bí mật theo lượt và đếm phiếu loại người chơi theo thời gian thực.", "Lê Hoàng Nam", "Thái Hoàng Nguyễn", "2026-11-28", "MEDIUM", "TODO");
+            t6.setIssueKey("BGO-106");
+            t6.setIssueType("STORY");
+            t6.setStoryPoints(5);
+            t6.setSprintId("SPR-03");
+            t6.setEpicKey("BGO-100");
 
-            taskMap.put(t1.getId(), t1);
-            taskMap.put(t2.getId(), t2);
-            taskMap.put(t3.getId(), t3);
-            taskMap.put(tBug.getId(), tBug);
-            taskMap.put(tBacklog1.getId(), tBacklog1);
-            taskMap.put(tBacklog2.getId(), tBacklog2);
+            TaskItem t7 = new TaskItem("TSK-107", "PRJ-01", "Cấu hình Horizontal Pod Autoscaler (HPA) cho Kubernetes",
+                    "Tự động mở rộng Pod khi CPU vượt 70% trong giờ cao điểm nhiều phòng chơi.", "Thái Hoàng Nguyễn", "Thái Hoàng Nguyễn", "2026-12-02", "HIGH", "TODO");
+            t7.setIssueKey("BGO-107");
+            t7.setIssueType("TASK");
+            t7.setStoryPoints(5);
+            t7.setSprintId("SPR-03");
+            t7.setEpicKey("BGO-100");
 
-            persistToDb(t1);
-            persistToDb(t2);
-            persistToDb(t3);
-            persistToDb(tBug);
-            persistToDb(tBacklog1);
-            persistToDb(tBacklog2);
+            TaskItem t8 = new TaskItem("TSK-108", "PRJ-01", "Sửa lỗi hiển thị điểm thẻ trên giao diện mobile Sunset",
+                    "Thẻ bài Gem Kingdom bị tràn viền ở màn hình nhỏ < 390px; cần chỉnh lại grid responsive.", "Lê Hoàng Nam", "Lê Thu Hà", "2026-11-09", "MEDIUM", "REWORK");
+            t8.setIssueKey("BGO-108");
+            t8.setIssueType("BUG");
+            t8.setStoryPoints(2);
+            t8.setSprintId("SPR-02");
+            t8.setEpicKey("BGO-100");
 
-            // 2. Dự án 2: PRJ-02
+            for (TaskItem ti : Arrays.asList(t1, t2, t3, t4Bug, t5, t6, t7, t8)) {
+                taskMap.put(ti.getId(), ti);
+                persistToDb(ti);
+            }
+
+            // 2. Dự án 2: PRJ-02 - Hệ thống Gợi ý Chơi cờ AI (Môn Trí tuệ nhân tạo) - Nhóm 5 người
             Project p2 = new Project(
                     "PRJ-02",
-                    "Phân tích & Thiết kế Hệ thống Quản lý Thư viện Số",
-                    "INT3110",
-                    "Phân tích & Thiết kế HTTT",
-                    "Khảo sát yêu cầu, mô hình hóa Use Case, Sequence Diagram và đặc tả kiến trúc microservices.",
+                    "Hệ thống Gợi ý Chơi cờ AI",
+                    "AI3201",
+                    "Trí tuệ nhân tạo",
+                    "Hệ thống phân tích thế cờ và gợi ý nước đi tối ưu cho Cờ Vua & Cờ Caro bằng Minimax, Alpha-Beta Pruning và Monte Carlo Tree Search.",
                     "IN_PROGRESS",
-                    40,
-                    "student",
-                    "Nguyễn Minh Anh",
-                    "lecturer@vju.ac.vn",
+                    55,
+                    "minhhuy",
+                    "Trần Minh Huy",
+                    "gv.ai@vju.ac.vn",
                     "2026-09-15",
-                    "2026-12-10"
+                    "2026-12-15"
             );
             projectMap.put(p2.getId(), p2);
             persistToDb(p2);
 
             List<ProjectMember> m2 = new ArrayList<>();
-            ProjectMember pm4 = new ProjectMember("MBR-201", "PRJ-02", "student", "Nguyễn Minh Anh", "SV20260001", "MEMBER");
-            ProjectMember pm5 = new ProjectMember("MBR-202", "PRJ-02", "quanghuy", "Vũ Quang Huy", "SV20260008", "LEADER");
-            m2.add(pm4);
-            m2.add(pm5);
+            ProjectMember pm21 = new ProjectMember("MBR-201", "PRJ-02", "minhhuy", "Trần Minh Huy", "SV20260002", "LEADER");
+            ProjectMember pm22 = new ProjectMember("MBR-202", "PRJ-02", "student", "Thái Hoàng Nguyễn", "SV20260001", "MEMBER");
+            ProjectMember pm23 = new ProjectMember("MBR-203", "PRJ-02", "khanhlinh", "Nguyễn Khánh Linh", "SV20260006", "MEMBER");
+            ProjectMember pm24 = new ProjectMember("MBR-204", "PRJ-02", "quangminh", "Phạm Quang Minh", "SV20260007", "MEMBER");
+            ProjectMember pm25 = new ProjectMember("MBR-205", "PRJ-02", "anhkhoa", "Đỗ Anh Khoa", "SV20260008", "MEMBER");
+            Collections.addAll(m2, pm21, pm22, pm23, pm24, pm25);
             memberMap.put(p2.getId(), m2);
-            persistToDb(pm4);
-            persistToDb(pm5);
+            m2.forEach(this::persistToDb);
 
-            TaskItem t4 = new TaskItem("TSK-201", "PRJ-02", "Vẽ biểu đồ Use Case tổng quát cho toàn hệ thống",
-                    "Đặc tả use case mượn trả sách, tra cứu tài liệu và gia hạn tự động.", "Nguyễn Minh Anh", "Vũ Quang Huy", "2026-11-02", "MEDIUM", "DOING");
-            taskMap.put(t4.getId(), t4);
-            persistToDb(t4);
+            Sprint sp4 = new Sprint("SPR-04", "PRJ-02", "Sprint 1", "Biểu diễn bàn cờ, sinh nước đi hợp lệ và Heuristic cơ bản", "2026-10-01", "2026-10-18", "COMPLETED", 1);
+            Sprint sp5 = new Sprint("SPR-05", "PRJ-02", "Sprint 2", "Tối ưu Minimax Alpha-Beta & API gợi ý Top-3 nước đi", "2026-10-19", "2026-11-15", "ACTIVE", 2);
+            Sprint sp6 = new Sprint("SPR-06", "PRJ-02", "Sprint 3", "Đánh giá độ chính xác ELO và trực quan hóa cây tìm kiếm", "2026-11-16", "2026-12-10", "FUTURE", 3);
+            sprintMap.put(sp4.getId(), sp4);
+            sprintMap.put(sp5.getId(), sp5);
+            sprintMap.put(sp6.getId(), sp6);
+            persistToDb(sp4);
+            persistToDb(sp5);
+            persistToDb(sp6);
+
+            Repository r3 = new Repository("REPO-03", "PRJ-02", "chess-ai-recommender", "Engine Minimax Alpha-Beta, MCTS & Giao diện bàn cờ phân tích", "PRIVATE", "Python", "main", "https://github.com/Thaihoang2006/chess-ai-recommender.git", "GITHUB");
+            repoMap.put(r3.getId(), r3);
+            persistToDb(r3);
+
+            TaskItem t201 = new TaskItem("TSK-201", "PRJ-02", "Cài đặt thuật toán Minimax cắt tỉa Alpha-Beta độ sâu 5",
+                    "Tối ưu thứ tự xét nước đi (Move Ordering) để giảm 60% số node duyệt.", "Thái Hoàng Nguyễn", "Trần Minh Huy", "2026-11-05", "HIGH", "DOING");
+            t201.setIssueKey("AI-201");
+            t201.setIssueType("STORY");
+            t201.setStoryPoints(8);
+            t201.setSprintId("SPR-05");
+
+            TaskItem t202 = new TaskItem("TSK-202", "PRJ-02", "Xây dựng hàm Heuristic đánh giá thế cờ & kiểm soát trung tâm",
+                    "Tính điểm vật chất, độ an toàn vua và cấu trúc tốt trên bàn cờ.", "Nguyễn Khánh Linh", "Trần Minh Huy", "2026-11-07", "HIGH", "IN_REVIEW");
+            t202.setIssueKey("AI-202");
+            t202.setIssueType("TASK");
+            t202.setStoryPoints(5);
+            t202.setSprintId("SPR-05");
+
+            TaskItem t203 = new TaskItem("TSK-203", "PRJ-02", "API trả về Top 3 nước đi gợi ý kèm điểm đánh giá",
+                    "Endpoint REST trả về tọa độ nguồn-đích, điểm số và lời giải thích chiến thuật.", "Phạm Quang Minh", "Trần Minh Huy", "2026-11-10", "MEDIUM", "TESTING");
+            t203.setIssueKey("AI-203");
+            t203.setIssueType("TASK");
+            t203.setStoryPoints(3);
+            t203.setSprintId("SPR-05");
+
+            TaskItem t204 = new TaskItem("TSK-204", "PRJ-02", "Khởi tạo bộ sinh nước đi hợp lệ & kiểm tra chiếu hết",
+                    "Hỗ trợ nhập thành, bắt tốt qua đường và phong cấp.", "Trần Minh Huy", "Trần Minh Huy", "2026-10-16", "HIGH", "DONE");
+            t204.setIssueKey("AI-204");
+            t204.setIssueType("STORY");
+            t204.setStoryPoints(5);
+            t204.setSprintId("SPR-04");
+            t204.setResolution("DONE");
+
+            for (TaskItem ti : Arrays.asList(t201, t202, t203, t204)) {
+                taskMap.put(ti.getId(), ti);
+                persistToDb(ti);
+            }
+
+            // 3. Dự án 3: PRJ-03 - Hệ thống Quản lý Sách (Môn Lập trình nâng cao) - Nhóm 5 người
+            Project p3 = new Project(
+                    "PRJ-03",
+                    "Hệ thống Quản lý Sách",
+                    "ADV2104",
+                    "Lập trình nâng cao",
+                    "Phần mềm quản lý kho sách, tác giả, độc giả và phiếu mượn trả theo kiến trúc 3 tầng chuẩn OOP (Entity - DAL - BUS - GUI).",
+                    "IN_PROGRESS",
+                    48,
+                    "thuha",
+                    "Lê Thu Hà",
+                    "gv.oop@vju.ac.vn",
+                    "2026-09-20",
+                    "2026-12-18"
+            );
+            projectMap.put(p3.getId(), p3);
+            persistToDb(p3);
+
+            List<ProjectMember> m3 = new ArrayList<>();
+            ProjectMember pm31 = new ProjectMember("MBR-301", "PRJ-03", "thuha", "Lê Thu Hà", "SV20260003", "LEADER");
+            ProjectMember pm32 = new ProjectMember("MBR-302", "PRJ-03", "student", "Thái Hoàng Nguyễn", "SV20260001", "MEMBER");
+            ProjectMember pm33 = new ProjectMember("MBR-303", "PRJ-03", "hoangnam", "Lê Hoàng Nam", "SV20260004", "MEMBER");
+            ProjectMember pm34 = new ProjectMember("MBR-304", "PRJ-03", "baoanh", "Vũ Bảo Anh", "SV20260009", "MEMBER");
+            ProjectMember pm35 = new ProjectMember("MBR-305", "PRJ-03", "tuankiet", "Đặng Tuấn Kiệt", "SV20260010", "MEMBER");
+            Collections.addAll(m3, pm31, pm32, pm33, pm34, pm35);
+            memberMap.put(p3.getId(), m3);
+            m3.forEach(this::persistToDb);
+
+            Sprint sp7 = new Sprint("SPR-07", "PRJ-03", "Sprint 1", "Thiết kế lớp OOP, cấu trúc dữ liệu & đọc ghi file/DB", "2026-10-01", "2026-10-18", "COMPLETED", 1);
+            Sprint sp8 = new Sprint("SPR-08", "PRJ-03", "Sprint 2", "CRUD Sách, tìm kiếm đa tiêu chí và luồng mượn trả", "2026-10-19", "2026-11-15", "ACTIVE", 2);
+            Sprint sp9 = new Sprint("SPR-09", "PRJ-03", "Sprint 3", "Thống kê sách quá hạn, xuất báo cáo CSV & Unit Test", "2026-11-16", "2026-12-10", "FUTURE", 3);
+            sprintMap.put(sp7.getId(), sp7);
+            sprintMap.put(sp8.getId(), sp8);
+            sprintMap.put(sp9.getId(), sp9);
+            persistToDb(sp7);
+            persistToDb(sp8);
+            persistToDb(sp9);
+
+            Repository r4 = new Repository("REPO-04", "PRJ-03", "book-management-oop", "Hệ thống Quản lý Sách đa tầng OOP + JDBC/MySQL", "PRIVATE", "Java", "main", "https://github.com/Thaihoang2006/book-management-oop.git", "GITHUB");
+            repoMap.put(r4.getId(), r4);
+            persistToDb(r4);
+
+            TaskItem t301 = new TaskItem("TSK-301", "PRJ-03", "Xây dựng module CRUD Sách, Thể loại và Kiểm tra ISBN",
+                    "Áp dụng Pattern Repository và kiểm tra dữ liệu đầu vào bằng Exception riêng.", "Thái Hoàng Nguyễn", "Lê Thu Hà", "2026-11-06", "HIGH", "DOING");
+            t301.setIssueKey("BK-301");
+            t301.setIssueType("STORY");
+            t301.setStoryPoints(5);
+            t301.setSprintId("SPR-08");
+
+            TaskItem t302 = new TaskItem("TSK-302", "PRJ-03", "Nghiệp vụ Mượn - Trả sách và tính phí phạt quá hạn",
+                    "Kiểm tra tồn kho sách, cập nhật số lượng và tính tiền phạt theo số ngày trễ.", "Vũ Bảo Anh", "Lê Thu Hà", "2026-11-08", "HIGH", "IN_REVIEW");
+            t302.setIssueKey("BK-302");
+            t302.setIssueType("STORY");
+            t302.setStoryPoints(5);
+            t302.setSprintId("SPR-08");
+
+            TaskItem t303 = new TaskItem("TSK-303", "PRJ-03", "Sửa lỗi tìm kiếm tiếng Việt có dấu theo tên tác giả",
+                    "Chuẩn hóa Unicode NFD khi lọc danh sách sách trên giao diện.", "Đặng Tuấn Kiệt", "Lê Thu Hà", "2026-11-09", "MEDIUM", "TESTING");
+            t303.setIssueKey("BK-303");
+            t303.setIssueType("BUG");
+            t303.setStoryPoints(3);
+            t303.setSprintId("SPR-08");
+
+            for (TaskItem ti : Arrays.asList(t301, t302, t303)) {
+                taskMap.put(ti.getId(), ti);
+                persistToDb(ti);
+            }
 
             // Sự kiện / Deadlines
-            eventMap.put("EVT-01", new ProjectEvent("EVT-01", "PRJ-01", "Nộp Báo cáo Tiến độ Giữa kỳ Sprint 2", "2026-10-28", "DEADLINE", "Cổng nộp bài LMS"));
-            eventMap.put("EVT-02", new ProjectEvent("EVT-02", "PRJ-01", "Họp nhóm Sprint Review & Demo UI", "2026-10-29", "MEETING", "Google Meet / Phòng 302"));
-            eventMap.put("EVT-03", new ProjectEvent("EVT-03", "PRJ-02", "Thuyết trình Báo cáo Khảo sát Yêu cầu", "2026-11-04", "CLASS", "Giảng đường G2-301"));
+            seedDefaultEventsAndChats();
+        }
+    }
 
-            // Tin nhắn chat
+    private void seedDefaultEventsAndChats() {
+        if (eventMap.isEmpty()) {
+            eventMap.put("EVT-01", new ProjectEvent("EVT-01", "PRJ-01", "Demo Docker & Kubernetes BGO giữa kỳ", "2026-11-05", "DEADLINE", "Phòng Lab Cloud"));
+            eventMap.put("EVT-02", new ProjectEvent("EVT-02", "PRJ-01", "Họp nhóm BGO Review Sprint 2", "2026-11-08", "MEETING", "Google Meet"));
+            eventMap.put("EVT-03", new ProjectEvent("EVT-03", "PRJ-02", "Báo cáo tiến độ AI Minimax Alpha-Beta", "2026-11-10", "CLASS", "Giảng đường AI-302"));
+            eventMap.put("EVT-04", new ProjectEvent("EVT-04", "PRJ-03", "Kiểm tra giữa kỳ kiến trúc OOP Quản lý Sách", "2026-11-12", "DEADLINE", "Phòng máy B1-204"));
+        }
+        if (chatMap.isEmpty()) {
             List<ChatMessageItem> c1 = new ArrayList<>();
-            c1.add(new ChatMessageItem("MSG-01", "PRJ-01", "student", "Nguyễn Minh Anh", "LEADER", "Chào cả nhóm, mọi người nhớ cập nhật trạng thái checklist task tuần này nhé!"));
-            c1.add(new ChatMessageItem("MSG-02", "PRJ-01", "hoangnam", "Lê Hoàng Nam", "MEMBER", "Mình đang viết module thanh toán VNPAY, dự kiến tối mai xong bản thử nghiệm nhé nhóm trưởng."));
+            c1.add(new ChatMessageItem("MSG-01", "PRJ-01", "student", "Thái Hoàng Nguyễn", "LEADER", "Mọi người kiểm tra lại manifest k8s/bgo-k8s.yaml và test /health trước khi demo nhé!"));
+            c1.add(new ChatMessageItem("MSG-02", "PRJ-01", "minhhuy", "Trần Minh Huy", "MEMBER", "Mình đang test Socket.IO phòng Cờ Tỷ Phú 4 người, chiều nay đẩy PR lên để trưởng nhóm duyệt Camunda."));
             chatMap.put("PRJ-01", c1);
+
+            List<ChatMessageItem> c2 = new ArrayList<>();
+            c2.add(new ChatMessageItem("MSG-03", "PRJ-02", "minhhuy", "Trần Minh Huy", "LEADER", "Nhóm AI chú ý benchmark thời gian tìm nước đi dưới 1.2s ở depth 5 nhé."));
+            chatMap.put("PRJ-02", c2);
+
+            List<ChatMessageItem> c3 = new ArrayList<>();
+            c3.add(new ChatMessageItem("MSG-04", "PRJ-03", "thuha", "Lê Thu Hà", "LEADER", "Mình vừa tách xong tầng BUS và DAL, mọi người review luồng mượn trả sách giúp mình."));
+            chatMap.put("PRJ-03", c3);
+        }
+    }
+
+    /**
+     * Cấp quyền truy cập tự động cho người dùng đăng nhập qua Google OAuth2:
+     * - Nhóm trưởng (LEADER) của dự án BGO (PRJ-01)
+     * - Thành viên (MEMBER) của PRJ-02 và PRJ-03
+     */
+    public void ensureGoogleUserAccess(String email, String displayName) {
+        if (email == null || email.trim().isEmpty()) return;
+        String cleanEmail = email.trim();
+        String cleanName = (displayName != null && !displayName.trim().isEmpty()) ? displayName.trim() : cleanEmail.split("@")[0];
+
+        ensureUserInProject("PRJ-01", cleanEmail, cleanName, "LEADER");
+        ensureUserInProject("PRJ-02", cleanEmail, cleanName, "MEMBER");
+        ensureUserInProject("PRJ-03", cleanEmail, cleanName, "MEMBER");
+    }
+
+    private void ensureUserInProject(String projectId, String email, String fullName, String roleInGroup) {
+        if (!projectMap.containsKey(projectId)) return;
+        List<ProjectMember> members = memberMap.computeIfAbsent(projectId, k -> new ArrayList<>());
+        boolean exists = members.stream().anyMatch(m -> m.getUsername() != null && m.getUsername().equalsIgnoreCase(email));
+        if (!exists) {
+            String mbrId = "MBR-GG-" + Math.abs((projectId + ":" + email.toLowerCase()).hashCode() % 1000000);
+            ProjectMember pm = new ProjectMember(mbrId, projectId, email, fullName, "GG-" + Math.abs(email.hashCode() % 10000), roleInGroup);
+            members.add(pm);
+            persistToDb(pm);
         }
     }
 
@@ -279,17 +485,7 @@ public class TeamFlowService {
                 repoMap.put(r.getId(), r);
             }
 
-            if (eventMap.isEmpty()) {
-                eventMap.put("EVT-01", new ProjectEvent("EVT-01", "PRJ-01", "Nộp Báo cáo Tiến độ Giữa kỳ Sprint 2", "2026-10-28", "DEADLINE", "Cổng nộp bài LMS"));
-                eventMap.put("EVT-02", new ProjectEvent("EVT-02", "PRJ-01", "Họp nhóm Sprint Review & Demo UI", "2026-10-29", "MEETING", "Google Meet / Phòng 302"));
-                eventMap.put("EVT-03", new ProjectEvent("EVT-03", "PRJ-02", "Thuyết trình Báo cáo Khảo sát Yêu cầu", "2026-11-04", "CLASS", "Giảng đường G2-301"));
-            }
-            if (chatMap.isEmpty()) {
-                List<ChatMessageItem> c1 = new ArrayList<>();
-                c1.add(new ChatMessageItem("MSG-01", "PRJ-01", "student", "Nguyễn Minh Anh", "LEADER", "Chào cả nhóm, mọi người nhớ cập nhật trạng thái checklist task tuần này nhé!"));
-                c1.add(new ChatMessageItem("MSG-02", "PRJ-01", "hoangnam", "Lê Hoàng Nam", "MEMBER", "Mình đang viết module thanh toán VNPAY, dự kiến tối mai xong bản thử nghiệm nhé nhóm trưởng."));
-                chatMap.put("PRJ-01", c1);
-            }
+            seedDefaultEventsAndChats();
         } catch (Exception ex) {
             logger.warn("Error loading data from MySQL database: {}", ex.getMessage());
         }
@@ -576,12 +772,11 @@ public class TeamFlowService {
             throw new BusinessException("Không tìm thấy nhiệm vụ với mã: " + id);
         }
 
-        // Camunda Lock Rule: Không cho phép tự ý chuyển DONE nếu nhiệm vụ đang trong quy trình phê duyệt Camunda
-        if (wrapper.getStatus() != null) {
-            if ("DONE".equalsIgnoreCase(wrapper.getStatus()) && ("IN_REVIEW".equalsIgnoreCase(existing.getStatus()) || "REWORK".equalsIgnoreCase(existing.getStatus()))) {
-                throw new BusinessException("Nhiệm vụ này đang trong quy trình Camunda BPMN. Không thể tự ý chuyển trạng thái sang DONE mà không qua phê duyệt Camunda!");
-            }
-            existing.setStatus(wrapper.getStatus());
+        if (wrapper.getStatus() != null && !wrapper.getStatus().trim().isEmpty()) {
+            String normalizedTarget = normalizeTaskStatus(wrapper.getStatus());
+            validateSequentialTransition(existing.getStatus(), normalizedTarget);
+            existing.setStatus(normalizedTarget);
+            existing.setResolution("DONE".equals(normalizedTarget) ? "DONE" : "UNRESOLVED");
         }
 
         if (wrapper.getTitle() != null) existing.setTitle(wrapper.getTitle());
@@ -618,19 +813,100 @@ public class TeamFlowService {
         return existing;
     }
 
+    /**
+     * Chuẩn hóa các tên trạng thái về 5 giai đoạn chuẩn + BLOCKED/REWORK
+     */
+    public static String normalizeTaskStatus(String rawStatus) {
+        if (rawStatus == null) return "TODO";
+        String upper = rawStatus.trim().toUpperCase().replace("-", "_");
+        switch (upper) {
+            case "IN_PROGRESS":
+            case "PROGRESS":
+            case "DOING":
+                return "DOING";
+            case "REVIEW":
+            case "IN_REVIEW":
+                return "IN_REVIEW";
+            case "QA":
+            case "TESTING":
+                return "TESTING";
+            case "COMPLETED":
+            case "DONE":
+                return "DONE";
+            case "REWORK":
+                return "REWORK";
+            case "BLOCKED":
+                return "BLOCKED";
+            case "OPEN":
+            case "NEW":
+            case "TODO":
+            default:
+                return "TODO";
+        }
+    }
+
+    /**
+     * Kiểm tra quy tắc đi từng bước (Sequential Camunda BPMN 5-Stage Lifecycle):
+     * TODO -> DOING -> IN_REVIEW -> TESTING -> DONE
+     */
+    public void validateSequentialTransition(String rawCurrent, String rawTarget) {
+        String current = normalizeTaskStatus(rawCurrent);
+        String target = normalizeTaskStatus(rawTarget);
+
+        if (current.equals(target)) {
+            return;
+        }
+
+        // Camunda lock: đang chờ duyệt / cần sửa không được nhảy thẳng sang DONE mà không qua Review & QA Testing
+        if ("DONE".equals(target) && ("IN_REVIEW".equals(current) || "REWORK".equals(current))) {
+            throw new BusinessException("Nhiệm vụ này đang trong quy trình Camunda BPMN. Không thể tự ý chuyển trạng thái sang DONE mà phải qua Kiểm thử (TESTING) & phê duyệt!");
+        }
+
+        boolean allowed = false;
+        switch (current) {
+            case "TODO":
+                allowed = "DOING".equals(target) || "BLOCKED".equals(target);
+                break;
+            case "DOING":
+                allowed = "TODO".equals(target) || "IN_REVIEW".equals(target) || "BLOCKED".equals(target);
+                break;
+            case "BLOCKED":
+                allowed = "TODO".equals(target) || "DOING".equals(target);
+                break;
+            case "IN_REVIEW":
+                allowed = "TESTING".equals(target) || "REWORK".equals(target) || "DOING".equals(target);
+                break;
+            case "REWORK":
+                allowed = "DOING".equals(target) || "IN_REVIEW".equals(target);
+                break;
+            case "TESTING":
+                allowed = "DONE".equals(target) || "DOING".equals(target) || "REWORK".equals(target);
+                break;
+            case "DONE":
+                allowed = "TESTING".equals(target) || "DOING".equals(target);
+                break;
+            default:
+                allowed = false;
+        }
+
+        if (!allowed) {
+            throw new BusinessException(String.format(
+                    "Không thể nhảy cóc trạng thái từ [%s] sang [%s]! Công việc phải đi từng bước: TODO -> DOING -> IN_REVIEW -> TESTING -> DONE.",
+                    current, target));
+        }
+    }
+
     public TaskItem updateTaskStatus(String id, String status) {
         TaskItem existing = taskMap.get(id);
         if (existing == null) {
             throw new BusinessException("Không tìm thấy nhiệm vụ với mã: " + id);
         }
 
-        // Camunda Lock Rule: Backend từ chối trực tiếp nếu cố ý chuyển sang DONE mà đang do Camunda kiểm soát
-        if ("DONE".equalsIgnoreCase(status) && ("IN_REVIEW".equalsIgnoreCase(existing.getStatus()) || "REWORK".equalsIgnoreCase(existing.getStatus()))) {
-            throw new BusinessException("Nhiệm vụ này đang trong quy trình Camunda BPMN. Không thể tự ý chuyển trạng thái sang DONE mà không qua phê duyệt Camunda!");
-        }
+        String normalizedTarget = normalizeTaskStatus(status);
+        validateSequentialTransition(existing.getStatus(), normalizedTarget);
 
-        existing.setStatus(status.toUpperCase());
-        if ("DONE".equalsIgnoreCase(status)) {
+        existing.setStatus(normalizedTarget);
+        if ("DONE".equals(normalizedTarget)) {
             existing.setResolution("DONE");
         } else {
             existing.setResolution("UNRESOLVED");

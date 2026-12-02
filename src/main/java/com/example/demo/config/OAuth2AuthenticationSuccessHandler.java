@@ -35,6 +35,9 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
     @Autowired
     private CustomUserDetailsService userDetailsService;
 
+    @Autowired(required = false)
+    private com.example.demo.service.TeamFlowService teamFlowService;
+
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
                                         Authentication authentication) throws IOException, ServletException {
@@ -76,11 +79,18 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
             }
         }
 
+        // Đảm bảo Google User được cấp quyền truy cập 3 dự án mẫu (Leader PRJ-01 BGO, Member PRJ-02 & PRJ-03)
+        if (teamFlowService != null) {
+            teamFlowService.ensureGoogleUserAccess(email, name);
+        }
+
         // Tạo JWT Token
         String token = jwtTokenProvider.generateToken(email, role, name, "GG-AUTH");
 
-        // Redirect URL về Frontend
-        String targetUrl = UriComponentsBuilder.fromUriString("http://localhost:8081/#/auth-callback")
+        // Redirect URL về Frontend theo host hiện tại (mặc định http://localhost:8081)
+        String baseOrigin = request.getScheme() + "://" + request.getServerName()
+                + ((request.getServerPort() == 80 || request.getServerPort() == 443) ? "" : ":" + request.getServerPort());
+        String targetUrl = UriComponentsBuilder.fromUriString(baseOrigin + "/#/auth-callback")
                 .queryParam("token", token)
                 .queryParam("email", URLEncoder.encode(email, StandardCharsets.UTF_8))
                 .queryParam("name", URLEncoder.encode(name, StandardCharsets.UTF_8))
