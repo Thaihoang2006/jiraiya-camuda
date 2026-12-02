@@ -263,10 +263,21 @@ class TeamFlowApiClient {
         return await this.request('/api/workflow/tasks/pending-review');
     }
 
-    async reviewTask(camundaTaskId, approved, reviewComment = '') {
+    async reviewTask(camundaTaskId, approved, feedbackComment = '') {
         return await this.request(`/api/workflow/tasks/${encodeURIComponent(camundaTaskId)}/review`, {
             method: 'POST',
-            body: JSON.stringify({ approved, reviewComment })
+            body: JSON.stringify({ approved, feedbackComment })
+        });
+    }
+
+    async getPendingTestingTasks() {
+        return await this.request('/api/workflow/tasks/pending-testing');
+    }
+
+    async qaTestTask(camundaTaskId, approved, feedbackComment = '') {
+        return await this.request(`/api/workflow/tasks/${encodeURIComponent(camundaTaskId)}/qa`, {
+            method: 'POST',
+            body: JSON.stringify({ approved, feedbackComment })
         });
     }
 
