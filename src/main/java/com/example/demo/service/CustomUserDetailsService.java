@@ -1,5 +1,11 @@
 package com.example.demo.service;
 
+import com.example.demo.entity.AuthAccount;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -7,19 +13,29 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Service quản lý người dùng và cấp phát thông tin UserDetails cho Spring Security.
- * Hỗ trợ các tài khoản mặc định và lưu trữ tài khoản người dùng đăng ký mới.
+ * Hỗ trợ các tài khoản mặc định và lưu trữ tài khoản người dùng đăng ký mới (có đồng bộ MySQL nếu khả dụng).
  */
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
 
+    private static final Logger logger = LoggerFactory.getLogger(CustomUserDetailsService.class);
     private final Map<String, UserInfo> userStore = new ConcurrentHashMap<>();
+
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    @Autowired(required = false)
+    private PlatformTransactionManager transactionManager;
 
     public static class UserInfo {
         private final String username;
@@ -47,21 +63,66 @@ public class CustomUserDetailsService implements UserDetailsService {
     }
 
     public void initDefaultUsers(PasswordEncoder passwordEncoder) {
-        if (userStore.isEmpty()) {
-            // 1. Quản trị viên
-            registerUser("admin", passwordEncoder.encode("admin123"), "ROLE_ADMIN", "Quản trị viên Hệ thống", "ADMIN001", "Phòng Đào tạo");
-            // 2. Giảng viên
-            registerUser("lecturer", passwordEncoder.encode("lecturer123"), "ROLE_LECTURER", "TS. Trần Văn Hùng", "GV2026", "Khoa CNTT");
-            // 3. Sinh viên
-            registerUser("student", passwordEncoder.encode("student123"), "ROLE_STUDENT", "Nguyễn Minh Anh", "SV20260001", "Công nghệ phần mềm");
-            // 4. Sinh viên demo đồng bộ frontend TeamFlow
-            registerUser("minhanh@sv.edu.vn", passwordEncoder.encode("student123"), "ROLE_STUDENT", "Nguyễn Minh Anh", "SV20260001", "Công nghệ thông tin");
+        loadFromDatabase();
+        ensureDefaultUser("admin", passwordEncoder.encode("admin123"), "ROLE_ADMIN", "Quản trị viên Hệ thống", "ADMIN001", "Phòng Đào tạo");
+        ensureDefaultUser("lecturer", passwordEncoder.encode("lecturer123"), "ROLE_LECTURER", "TS. Trần Văn Hùng", "GV2026", "Khoa CNTT");
+        ensureDefaultUser("student", passwordEncoder.encode("student123"), "ROLE_STUDENT", "Nguyễn Minh Anh", "SV20260001", "Công nghệ phần mềm");
+        ensureDefaultUser("minhanh@sv.edu.vn", passwordEncoder.encode("student123"), "ROLE_STUDENT", "Nguyễn Minh Anh", "SV20260001", "Công nghệ thông tin");
+    }
+
+    private void ensureDefaultUser(String username, String passwordHash, String role, String fullName, String studentId, String department) {
+        if (!userStore.containsKey(username.toLowerCase())) {
+            registerUser(username, passwordHash, role, fullName, studentId, department);
+        }
+    }
+
+    private void loadFromDatabase() {
+        if (entityManager == null) return;
+        try {
+            List<AuthAccount> accounts = entityManager
+                    .createQuery("SELECT a FROM AuthAccount a", AuthAccount.class)
+                    .getResultList();
+            for (AuthAccount a : accounts) {
+                UserInfo info = new UserInfo(
+                        a.getUsername(),
+                        a.getPasswordHash(),
+                        a.getRole(),
+                        a.getFullName(),
+                        a.getStudentId(),
+                        a.getDepartment()
+                );
+                userStore.put(a.getUsernameKey(), info);
+            }
+        } catch (Exception ex) {
+            logger.warn("Could not load auth accounts from DB: {}", ex.getMessage());
         }
     }
 
     public void registerUser(String username, String passwordHash, String role, String fullName, String studentId, String department) {
         UserInfo info = new UserInfo(username, passwordHash, role, fullName, studentId, department);
-        userStore.put(username.toLowerCase(), info);
+        String key = username.toLowerCase();
+        userStore.put(key, info);
+        persistAccount(key, info);
+    }
+
+    private void persistAccount(String key, UserInfo info) {
+        if (entityManager == null || transactionManager == null) return;
+        try {
+            new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+                AuthAccount entity = new AuthAccount(
+                        key,
+                        info.getUsername(),
+                        info.getPasswordHash(),
+                        info.getRole(),
+                        info.getFullName() != null ? info.getFullName() : info.getUsername(),
+                        info.getStudentId(),
+                        info.getDepartment()
+                );
+                entityManager.merge(entity);
+            });
+        } catch (Exception ex) {
+            logger.warn("Could not persist auth account '{}' to DB: {}", info.getUsername(), ex.getMessage());
+        }
     }
 
     public UserInfo findUserInfo(String username) {

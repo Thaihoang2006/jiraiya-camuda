@@ -99,6 +99,19 @@ export default function ProjectsPage() {
       </div>
 
       {/* Projects Grid */}
+      {filteredProjects.length === 0 ? (
+        <div className="card" style={{ padding: 32, textAlign: 'center', marginBottom: 24 }}>
+          <h3 style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-heading)', margin: '0 0 8px' }}>
+            {t('projects_empty_title')}
+          </h3>
+          <p style={{ fontSize: 13.5, color: 'var(--text-muted)', margin: '0 0 16px' }}>
+            {t('projects_empty_desc')}
+          </p>
+          <button type="button" className="btn btn-primary" onClick={() => openModal('create-project')}>
+            {t('btn_create_project_new')}
+          </button>
+        </div>
+      ) : (
       <div className="projects-grid" id="projects-grid-container" style={{ marginBottom: 24 }}>
         {filteredProjects.map((p) => {
           const pTasks = tasks.filter((item) => item.projectId === p.id);
@@ -172,6 +185,7 @@ export default function ProjectsPage() {
           );
         })}
       </div>
+      )}
 
       {/* Courses List */}
       <div className="card" style={{ padding: 20 }}>

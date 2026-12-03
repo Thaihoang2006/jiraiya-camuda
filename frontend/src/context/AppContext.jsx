@@ -441,7 +441,9 @@ export function AppProvider({ children }) {
   const logout = useCallback(() => {
     api.setToken(null);
     localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(STORAGE_KEY);
     setSession(null);
+    setWorkspace(buildSeedWorkspace());
     setDrawerTaskId(null);
     setActiveModal(null);
     window.location.hash = '#/login';
@@ -452,6 +454,45 @@ export function AppProvider({ children }) {
       window.location.port === '5173' ? 'http://localhost:8081' : window.location.origin;
     window.location.href = `${backendOrigin}/oauth2/authorization/google`;
   }, []);
+
+  const applyLocalAuthResponse = useCallback((res) => {
+    const nextSession = {
+      email: res.username,
+      name: res.fullName || res.username,
+      role: res.role || 'ROLE_STUDENT',
+      studentId: res.studentId || '',
+      department: res.department || '',
+      avatar: null,
+      provider: 'local',
+    };
+    api.setToken(res.token);
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.setItem(SESSION_KEY, JSON.stringify(nextSession));
+    setWorkspace(buildSeedWorkspace());
+    setSession(nextSession);
+    window.location.hash = '#/dashboard';
+    return nextSession;
+  }, []);
+
+  const loginWithCredentials = useCallback(
+    async (username, password) => {
+      const res = await api.login(username, password);
+      const nextSession = applyLocalAuthResponse(res);
+      showToast(isEn ? 'Signed in successfully.' : 'Đăng nhập thành công.', 'success');
+      return nextSession;
+    },
+    [applyLocalAuthResponse, isEn, showToast]
+  );
+
+  const registerAccount = useCallback(
+    async (payload) => {
+      const res = await api.register(payload);
+      const nextSession = applyLocalAuthResponse(res);
+      showToast(isEn ? 'Account created successfully.' : 'Tạo tài khoản thành công.', 'success');
+      return nextSession;
+    },
+    [applyLocalAuthResponse, isEn, showToast]
+  );
 
   // Merge remote MySQL rows cleanly WITHOUT erasing seed sprintIds, issueKeys, or Git links
   useEffect(() => {
@@ -466,7 +507,31 @@ export function AppProvider({ children }) {
           api.getRepositories(),
         ]);
         if (cancelled) return;
+        const seededAccounts = new Set(['admin', 'lecturer', 'student', 'minhanh@sv.edu.vn']);
+        const isFreshLocalUser =
+          session?.provider === 'local' &&
+          session?.email &&
+          !seededAccounts.has(String(session.email).toLowerCase()) &&
+          Array.isArray(projectsRes) &&
+          projectsRes.length === 0;
+
         setWorkspace((prev) => {
+          if (isFreshLocalUser) {
+            return {
+              ...prev,
+              projects: [],
+              tasks: [],
+              sprints: [],
+              repositories: [],
+              initiatives: [],
+              commits: [],
+              pullRequests: [],
+              messages: [],
+              selectedProjectId: '',
+              selectedSprintId: '',
+            };
+          }
+
           const next = { ...prev };
 
           if (Array.isArray(projectsRes) && projectsRes.length > 0) {
@@ -480,6 +545,9 @@ export function AppProvider({ children }) {
               }
             });
             next.projects = Array.from(byId.values());
+            if (!next.selectedProjectId && next.projects[0]) {
+              next.selectedProjectId = next.projects[0].id;
+            }
           }
 
           if (Array.isArray(sprintsRes) && sprintsRes.length > 0) {
@@ -787,7 +855,11 @@ export function AppProvider({ children }) {
       }));
       showToast(isEn ? `Created project "${newProj.name}"` : `Đã tạo dự án "${newProj.name}"`, 'success');
       try {
-        await api.createProject(newProj);
+        await api.createProject({
+          ...newProj,
+          code: newProj.courseCode,
+          leaderUsername: session?.email || '',
+        });
       } catch {
         // ignore
       }
@@ -1031,6 +1103,8 @@ export function AppProvider({ children }) {
     setSession,
     logout,
     loginWithGoogle,
+    loginWithCredentials,
+    registerAccount,
     route,
     navigate,
     ...workspace,

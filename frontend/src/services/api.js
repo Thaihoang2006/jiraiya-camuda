@@ -53,6 +53,24 @@ class TeamFlowApiClient {
     return data;
   }
 
+  login(username, password) {
+    return this.request('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    });
+  }
+
+  register(payload) {
+    return this.request('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  getMe() {
+    return this.request('/api/auth/me');
+  }
+
   getProjects() { return this.request('/api/projects'); }
   createProject(data) { return this.request('/api/projects', { method: 'POST', body: JSON.stringify(data) }); }
   updateProject(id, data) { return this.request(`/api/projects/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(data) }); }
