@@ -1,0 +1,65 @@
+name: Build & Deploy Staging (Azure VM)
+
+on:
+  push:
+    branches: [stagging]
+  workflow_dispatch:
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build React Frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Run Core Backend Tests (Auth, Security, TeamFlow, Camunda)
+        run: |
+          chmod +x gradlew
+          ./gradlew test \
+            --tests "com.example.demo.SecurityAndUserServicesOptimizationTest" \
+            --tests "com.example.demo.TeamFlowModulesTest" \
+            --tests "com.example.demo.CamundaWorkflowTest" \
+            --tests "com.example.demo.DemoApplicationTests" \
+            --no-daemon
+
+      - name: Build Spring Boot JAR
+        run: ./gradlew bootJar -x test --no-daemon
+
+  deploy-azure-vm:
+    needs: verify-and-build
+    runs-on: ubuntu-latest
+    if: ${{ vars.AZURE_DEPLOY_ENABLED == 'true' }}
+    steps:
+      - name: Deploy via SSH to Azure Ubuntu VM
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.AZURE_VM_HOST }}
+          username: ${{ secrets.AZURE_VM_USER }}
+          key: ${{ secrets.AZURE_VM_SSH_KEY }}
+          script: |
+            cd ${{ vars.AZURE_APP_DIR || '~/jiraiya-camuda' }}
+            git fetch origin stagging
+            git checkout stagging
+            git pull origin stagging
+            docker compose --env-file .env.stagging -f docker-compose.stagging.yml up -d --build
+            docker image prune -f
