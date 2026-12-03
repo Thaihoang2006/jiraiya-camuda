@@ -37,8 +37,11 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {/* 1. Personal Profile Card */}
-      <div className="card" style={{ padding: 24, marginBottom: 22, maxWidth: 920 }}>
+      <div className="settings-main-grid">
+        {/* Left Column: Profile & Google Security */}
+        <div className="settings-column">
+          {/* 1. Personal Profile Card */}
+          <div className="card" style={{ padding: 24 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20, borderBottom: '1px solid var(--border-color)', paddingBottom: 14 }}>
           <div>
             <h3 style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-title)', marginBottom: 4 }}>
@@ -182,66 +185,68 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {/* 2. Google Account Security Card */}
-      <div className="card" style={{ padding: '22px 24px', marginBottom: 22, maxWidth: 920 }}>
-        <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-title)', marginBottom: 4 }}>
-          {t('settings_google_title')}
-        </h3>
-        <p style={{ fontSize: 12.5, color: 'var(--text-muted)', margin: 0 }}>{t('settings_google_desc')}</p>
-      </div>
-
-      {/* 3. Theme & Language Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 20, maxWidth: 920 }}>
-        <div className="card" style={{ padding: 22 }}>
-          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>{t('settings_themes_title')}</h3>
-          <p style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 14 }}>{t('settings_themes_desc')}</p>
-
-          <div className="theme-options-grid" style={{ minWidth: 0 }}>
-            {THEME_OPTIONS.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                className={`theme-option-btn ${theme === opt.id ? 'active' : ''}`}
-                onClick={() => setTheme(opt.id)}
-              >
-                <span className="theme-color-preview" style={{ backgroundColor: opt.swatch }} />
-                <span>{isEn ? opt.labelEn : opt.labelVi}</span>
-              </button>
-            ))}
-          </div>
-
-          <div className="ambient-toggle-row" style={{ marginTop: 14 }}>
-            <span style={{ fontSize: 12.5, fontWeight: 600 }}>{t('ambient_effects_label')}</span>
-            <button
-              type="button"
-              className="ambient-toggle-btn"
-              data-active={ambientEnabled ? 'true' : 'false'}
-              onClick={toggleAmbient}
-            >
-              <span>{ambientEnabled ? t('ambient_on') : t('ambient_off')}</span>
-            </button>
+          {/* 2. Google Account Security Card */}
+          <div className="card" style={{ padding: '20px 24px' }}>
+            <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-title)', marginBottom: 4 }}>
+              {t('settings_google_title')}
+            </h3>
+            <p style={{ fontSize: 12.5, color: 'var(--text-muted)', margin: 0 }}>{t('settings_google_desc')}</p>
           </div>
         </div>
 
-        <div className="card" style={{ padding: 22 }}>
-          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>{t('settings_lang_title')}</h3>
-          <p style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 14 }}>{t('settings_lang_desc')}</p>
+        {/* Right Column: Theme Palette & Language right next to Profile */}
+        <div className="settings-column">
+          <div className="card" style={{ padding: 22 }}>
+            <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>{t('settings_themes_title')}</h3>
+            <p style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 14 }}>{t('settings_themes_desc')}</p>
 
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button
-              type="button"
-              className={`btn ${lang === 'vi' ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => setLanguage('vi')}
-            >
-              🇻🇳 Tiếng Việt
-            </button>
-            <button
-              type="button"
-              className={`btn ${lang === 'en' ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => setLanguage('en')}
-            >
-              🇬🇧 English
-            </button>
+            <div className="theme-options-grid" style={{ minWidth: 0 }}>
+              {THEME_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={`theme-option-btn ${theme === opt.id ? 'active' : ''}`}
+                  onClick={() => setTheme(opt.id)}
+                >
+                  <span className="theme-color-preview" style={{ backgroundColor: opt.swatch }} />
+                  <span>{isEn ? opt.labelEn : opt.labelVi}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="ambient-toggle-row" style={{ marginTop: 14 }}>
+              <span style={{ fontSize: 12.5, fontWeight: 600 }}>{t('ambient_effects_label')}</span>
+              <button
+                type="button"
+                className="ambient-toggle-btn"
+                data-active={ambientEnabled ? 'true' : 'false'}
+                onClick={toggleAmbient}
+              >
+                <span>{ambientEnabled ? t('ambient_on') : t('ambient_off')}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="card" style={{ padding: 22 }}>
+            <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>{t('settings_lang_title')}</h3>
+            <p style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 14 }}>{t('settings_lang_desc')}</p>
+
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className={`btn ${lang === 'vi' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setLanguage('vi')}
+              >
+                🇻🇳 Tiếng Việt
+              </button>
+              <button
+                type="button"
+                className={`btn ${lang === 'en' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setLanguage('en')}
+              >
+                🇬🇧 English
+              </button>
+            </div>
           </div>
         </div>
       </div>

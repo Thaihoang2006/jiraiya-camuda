@@ -5186,3 +5186,22 @@ html[data-ambient-effects="off"] #tf-theme-ambient-canvas {
     color: var(--color-royal);
 }
 
+/* Settings 2-Column Layout */
+.settings-main-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.95fr);
+    gap: 20px;
+    align-items: start;
+}
+.settings-column {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+}
+@media (max-width: 1024px) {
+    .settings-main-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
