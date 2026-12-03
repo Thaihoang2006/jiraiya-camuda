@@ -12,8 +12,9 @@ function getIssueTypeClass(type) {
 
 function getPriorityMarker(priority, status) {
   if (status === 'DONE') return { icon: '✓', color: '#16A34A' };
-  if (priority === 'High' || priority === 'Critical') return { icon: '◐', color: '#2563EB' };
-  if (priority === 'Medium') return { icon: '◔', color: '#0EA5E9' };
+  const p = String(priority || 'Medium').toLowerCase();
+  if (p === 'high' || p === 'critical' || p === 'urgent') return { icon: '◐', color: '#2563EB' };
+  if (p === 'medium') return { icon: '◔', color: '#0EA5E9' };
   return { icon: '○', color: '#94A3B8' };
 }
 
@@ -28,26 +29,31 @@ export default function IssueCard({ task, epic, onClick, onDragStart, onDragEnd 
       onDragEnd={(e) => onDragEnd?.(e, task)}
       onClick={() => onClick?.(task)}
     >
-      <div className="kanban-card-header" style={{ alignItems: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+      <div className="kanban-card-header" style={{ alignItems: 'center', gap: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0, flex: 1 }}>
           <span
             style={{
-              fontSize: 13,
+              fontSize: 12,
               fontWeight: 700,
               color: marker.color,
               lineHeight: 1,
+              flexShrink: 0,
             }}
             title={task.priority}
           >
             {marker.icon}
           </span>
-          <span className={`issue-type-badge ${getIssueTypeClass(task.type)}`}>
+          <span className={`issue-type-badge ${getIssueTypeClass(task.type)}`} style={{ flexShrink: 0 }}>
             {task.type || 'TASK'}
           </span>
-          <span className="issue-key">{task.id}</span>
+          <span className="issue-key" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 11.5 }}>
+            {task.id}
+          </span>
         </div>
 
-        <span className="story-points-badge">{task.storyPoints || 3} SP</span>
+        <span className="story-points-badge" style={{ flexShrink: 0, fontSize: 11, padding: '0 6px' }}>
+          {task.storyPoints || 3} SP
+        </span>
       </div>
 
       <div className="kanban-card-title" style={{ marginTop: 8, marginBottom: 8 }}>
@@ -72,25 +78,6 @@ export default function IssueCard({ task, epic, onClick, onDragStart, onDragEnd 
             }}
           >
             {epic.name}
-          </span>
-        </div>
-      )}
-
-      {task.branchName && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            fontSize: 11,
-            color: '#475569',
-            marginBottom: 8,
-            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-          }}
-        >
-          <span>⎇</span>
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {task.branchName}
           </span>
         </div>
       )}

@@ -1,7 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { normalizeWorkflowStage } from '../utils/workflow';
+import { cleanSprintName, normalizeWorkflowStage } from '../utils/workflow';
 
 export default function SprintsPage() {
   const {
@@ -12,126 +12,377 @@ export default function SprintsPage() {
     startSprint,
     navigate,
     openModal,
+    openDrawer,
   } = useApp();
   const { isEn, t } = useLanguage();
 
-  const projectSprints = useMemo(
-    () => sprints.filter((s) => s.projectId === selectedProjectId),
+  const [cycleFilter, setCycleFilter] = useState('all'); // 'all' | 'active' | 'future' | 'completed'
+  const [viewMode, setViewMode] = useState('table'); // 'table' | 'cards'
+  const [expandedIds, setExpandedIds] = useState(() => new Set(['SPR-02']));
+
+  const allSprints = useMemo(
+    () => sprints.filter((sp) => sp.projectId === selectedProjectId),
     [sprints, selectedProjectId]
   );
 
-  return (
-    <section className="view-section">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
-        <div>
-          <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--color-royal)', letterSpacing: '0.05em', marginBottom: 4 }}>
-            {selectedProjectId} &gt; {t('nav_sprints').toUpperCase()}
-          </div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-title)', marginBottom: 4 }}>
-            {t('sprints_title')}
-          </h1>
-          <p style={{ fontSize: 13.5, color: 'var(--text-muted)' }}>{t('sprints_subtitle')}</p>
-        </div>
+  const projTasks = useMemo(
+    () => tasks.filter((item) => item.projectId === selectedProjectId),
+    [tasks, selectedProjectId]
+  );
 
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => openModal('create-sprint')}
-        >
-          {t('btn_create_sprint')}
-        </button>
+  const activeSprint = allSprints.find((sp) => sp.status === 'ACTIVE') || allSprints[0];
+  const activeTasks = activeSprint ? projTasks.filter((item) => item.sprintId === activeSprint.id) : [];
+  const activeCommittedSP = activeTasks.reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
+  const activeDoneTasks = activeTasks.filter((item) => normalizeWorkflowStage(item.status) === 'DONE');
+  const activeDoneSP = activeDoneTasks.reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
+  const activePct = activeCommittedSP > 0 ? Math.round((activeDoneSP / activeCommittedSP) * 100) : 0;
+  const backlogCount = projTasks.filter((item) => !item.sprintId).length;
+
+  const displaySprints = useMemo(() => {
+    if (cycleFilter === 'active') return allSprints.filter((sp) => sp.status === 'ACTIVE');
+    if (cycleFilter === 'future') return allSprints.filter((sp) => sp.status === 'FUTURE' || sp.status === 'PLANNED' || !sp.status);
+    if (cycleFilter === 'completed') return allSprints.filter((sp) => sp.status === 'COMPLETED');
+    return allSprints;
+  }, [allSprints, cycleFilter]);
+
+  const toggleExpand = (id) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const groups = [
+    { key: 'ACTIVE', label: isEn ? 'Active' : 'Đang diễn ra', color: '#D97706', items: displaySprints.filter((sp) => sp.status === 'ACTIVE') },
+    { key: 'FUTURE', label: isEn ? 'Upcoming' : 'Sắp tới', color: '#3B82F6', items: displaySprints.filter((sp) => sp.status === 'FUTURE' || sp.status === 'PLANNED' || !sp.status) },
+    { key: 'COMPLETED', label: isEn ? 'Completed' : 'Đã hoàn thành', color: '#10B981', items: displaySprints.filter((sp) => sp.status === 'COMPLETED') },
+  ];
+
+  return (
+    <section id="view-sprints" className="view-section">
+      <div className="page-header" style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+        <div>
+          <h1 style={{ display: 'inline-flex', alignItems: 'center', gap: 8, margin: 0, fontSize: 20, fontWeight: 700, color: 'var(--text-heading)' }}>
+            <span>{t('nav_sprints')}</span>
+          </h1>
+          <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: '4px 0 0' }}>{t('sprints_subtitle')}</p>
+        </div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <button type="button" className="btn btn-secondary" onClick={() => navigate('backlog')} style={{ fontSize: 13 }}>
+            {t('sprints_btn_backlog')}
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => navigate('sprint-board')} style={{ fontSize: 13 }}>
+            {t('sprints_btn_board')}
+          </button>
+          <button type="button" className="btn btn-primary" onClick={() => openModal('create-sprint')} style={{ fontSize: 13, fontWeight: 600 }}>
+            {t('sprints_btn_create')}
+          </button>
+        </div>
       </div>
 
-      <div id="sprints-list-container" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        {projectSprints.map((sprint) => {
-          const sprintTasks = tasks.filter((item) => item.sprintId === sprint.id);
-          const doneCount = sprintTasks.filter((item) => normalizeWorkflowStage(item.status) === 'DONE').length;
-          const totalSp = sprintTasks.reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
-          const pct = sprintTasks.length > 0 ? Math.round((doneCount / sprintTasks.length) * 100) : 0;
+      {/* Sub-nav & View Switcher */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 16,
+          borderBottom: '1px solid var(--border-color)',
+          paddingBottom: 10,
+          flexWrap: 'wrap',
+          gap: 10,
+        }}
+      >
+        <div style={{ display: 'flex', gap: 18 }}>
+          {[
+            { id: 'all', label: t('sprints_tab_all'), count: allSprints.length },
+            { id: 'active', label: t('sprints_tab_active'), count: allSprints.filter((s) => s.status === 'ACTIVE').length },
+            { id: 'future', label: t('sprints_tab_upcoming'), count: allSprints.filter((s) => s.status === 'FUTURE' || s.status === 'PLANNED' || !s.status).length },
+            { id: 'completed', label: t('sprints_tab_completed'), count: allSprints.filter((s) => s.status === 'COMPLETED').length },
+          ].map((tabItem) => {
+            const active = cycleFilter === tabItem.id;
+            return (
+              <button
+                key={tabItem.id}
+                type="button"
+                onClick={() => setCycleFilter(tabItem.id)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  fontSize: 13.5,
+                  fontWeight: active ? 600 : 500,
+                  color: active ? 'var(--color-royal)' : 'var(--text-muted)',
+                  borderBottom: active ? '2px solid var(--color-royal)' : '2px solid transparent',
+                  paddingBottom: 8,
+                  cursor: 'pointer',
+                }}
+              >
+                {tabItem.label} ({tabItem.count})
+              </button>
+            );
+          })}
+        </div>
 
-          return (
-            <div key={sprint.id} className="card sprint-card" style={{ padding: 20 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <h3 style={{ fontSize: 16.5, fontWeight: 700, color: 'var(--text-title)' }}>
-                      {sprint.name}
-                    </h3>
-                    <span
-                      className={`badge ${
-                        sprint.status === 'ACTIVE'
-                          ? 'badge-green'
-                          : sprint.status === 'COMPLETED'
-                            ? 'badge-gray'
-                            : 'badge-blue'
-                      }`}
-                    >
-                      {sprint.status}
-                    </span>
-                  </div>
-                  <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 4 }}>
-                    📅 {sprint.startDate} → {sprint.endDate} · {sprintTasks.length} {isEn ? 'issues' : 'công việc'} · {totalSp} SP
-                  </div>
-                  {sprint.goal && (
-                    <p style={{ fontSize: 13, color: 'var(--text-body)', marginTop: 8 }}>
-                      {isEn ? 'Goal' : 'Mục tiêu'}: {sprint.goal}
-                    </p>
-                  )}
-                </div>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <button
+            type="button"
+            className="btn btn-sm btn-secondary"
+            onClick={() => setViewMode('table')}
+            style={{
+              fontSize: 12,
+              fontWeight: 600,
+              background: viewMode === 'table' ? 'var(--color-royal)' : '#FFFFFF',
+              color: viewMode === 'table' ? '#FFFFFF' : '#475569',
+              borderColor: viewMode === 'table' ? 'var(--color-royal)' : '#CBD5E1',
+            }}
+          >
+            ⊞ {t('sprints_view_table')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-secondary"
+            onClick={() => setViewMode('cards')}
+            style={{
+              fontSize: 12,
+              fontWeight: 600,
+              background: viewMode === 'cards' ? 'var(--color-royal)' : '#FFFFFF',
+              color: viewMode === 'cards' ? '#FFFFFF' : '#475569',
+              borderColor: viewMode === 'cards' ? 'var(--color-royal)' : '#CBD5E1',
+            }}
+          >
+            📑 {t('sprints_view_cards')}
+          </button>
+        </div>
+      </div>
 
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {sprint.status === 'PLANNED' && (
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      onClick={() => startSprint(sprint.id)}
-                    >
-                      ▶ {t('sprint_start_btn')}
-                    </button>
-                  )}
-                  {sprint.status === 'ACTIVE' && (
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => openModal('complete-sprint', sprint)}
-                    >
-                      ✓ {t('sprint_complete_btn')}
-                    </button>
-                  )}
+      {/* 4 Compact Metrics */}
+      <div id="sprints-planning-metrics" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 18 }}>
+        <div className="card" style={{ padding: '12px 16px', border: '1px solid var(--border-color)', borderRadius: 8 }}>
+          <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('sprints_metric_active')}</div>
+          <div style={{ fontSize: 17, fontWeight: 700, color: '#0F172A', marginTop: 4 }}>
+            {activeSprint ? cleanSprintName(activeSprint.name) : isEn ? 'None' : 'Chưa có'}
+          </div>
+          <div style={{ fontSize: 11, fontWeight: 600, color: '#D97706', marginTop: 2 }}>● {t('sprint_active')}</div>
+        </div>
+        <div className="card" style={{ padding: '12px 16px', border: '1px solid var(--border-color)', borderRadius: 8 }}>
+          <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('sprints_metric_committed')}</div>
+          <div style={{ fontSize: 17, fontWeight: 700, color: '#0F172A', marginTop: 4 }}>{activeCommittedSP} SP</div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{t('sprints_metric_committed_sub')}</div>
+        </div>
+        <div className="card" style={{ padding: '12px 16px', border: '1px solid var(--border-color)', borderRadius: 8 }}>
+          <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('sprints_metric_completion')}</div>
+          <div style={{ fontSize: 17, fontWeight: 700, color: '#0F172A', marginTop: 4 }}>
+            {activePct}% ({activeDoneTasks.length}/{activeTasks.length})
+          </div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{t('sprints_metric_completion_sub')}</div>
+        </div>
+        <div className="card" style={{ padding: '12px 16px', border: '1px solid var(--border-color)', borderRadius: 8 }}>
+          <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('sprints_metric_backlog')}</div>
+          <div style={{ fontSize: 17, fontWeight: 700, color: '#0F172A', marginTop: 4 }}>
+            {backlogCount} {isEn ? 'Issues' : 'việc'}
+          </div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{t('sprints_metric_backlog_sub')}</div>
+        </div>
+      </div>
+
+      {/* Table or Cards View */}
+      {viewMode === 'table' ? (
+        <div className="table-responsive" style={{ background: '#FFFFFF', border: '1px solid var(--border-color)', borderRadius: 8, overflowX: 'auto', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+            <thead>
+              <tr style={{ borderBottom: '1px solid var(--border-color)', background: '#F8FAFC', color: '#64748B', fontSize: 11.5, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <th style={{ padding: '12px 14px', minWidth: 200 }}>{isEn ? 'Name' : 'Tên Sprint'}</th>
+                <th style={{ padding: '12px 12px', whiteSpace: 'nowrap' }}>{isEn ? 'Dates' : 'Thời gian'}</th>
+                <th style={{ padding: '12px 12px', width: 70 }}>{isEn ? 'Length' : 'Độ dài'}</th>
+                <th style={{ padding: '12px 12px', width: 65 }}>Issues</th>
+                <th style={{ padding: '12px 14px', minWidth: 165 }}>{isEn ? 'Progress' : 'Tiến độ'}</th>
+                <th style={{ padding: '12px 14px', width: 145, textAlign: 'right' }}>{isEn ? 'Actions' : 'Thao tác'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {groups.map((grp) => {
+                if (grp.items.length === 0) return null;
+                return (
+                  <React.Fragment key={grp.key}>
+                    <tr style={{ background: '#F8FAFC', borderBottom: '1px solid var(--border-color)' }}>
+                      <td colSpan={6} style={{ padding: '8px 16px', fontWeight: 700, fontSize: 12, color: '#475569' }}>
+                        <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: grp.color, marginRight: 8 }} />
+                        {grp.label}{' '}
+                        <span style={{ color: 'var(--text-muted)', fontWeight: 500, fontSize: 11 }}>{grp.items.length}</span>
+                      </td>
+                    </tr>
+
+                    {grp.items.map((sp) => {
+                      const spTasks = projTasks.filter((item) => item.sprintId === sp.id);
+                      const totalSP = spTasks.reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
+                      const doneSP = spTasks
+                        .filter((item) => normalizeWorkflowStage(item.status) === 'DONE')
+                        .reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
+                      const pct = totalSP > 0 ? Math.round((doneSP / totalSP) * 100) : sp.status === 'COMPLETED' ? 100 : 0;
+                      const expanded = expandedIds.has(sp.id);
+
+                      let lengthStr = '14d';
+                      if (sp.startDate && sp.endDate) {
+                        const diff = Math.round((new Date(sp.endDate) - new Date(sp.startDate)) / (1000 * 60 * 60 * 24)) + 1;
+                        if (diff > 0) lengthStr = `${diff}d`;
+                      }
+
+                      return (
+                        <React.Fragment key={sp.id}>
+                          <tr style={{ borderBottom: '1px solid var(--border-color)', cursor: 'pointer' }}>
+                            <td style={{ padding: '12px 16px' }} onClick={() => toggleExpand(sp.id)}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                <span style={{ fontSize: 10, color: 'var(--text-muted)', transform: expanded ? 'rotate(90deg)' : 'none', transition: 'transform 0.15s' }}>▶</span>
+                                <div>
+                                  <span style={{ fontWeight: 600, color: '#0F172A', fontSize: 13.5 }}>{cleanSprintName(sp.name)}</span>
+                                  {sp.goal && (
+                                    <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--text-muted)', maxWidth: 280, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                      🎯 {sp.goal}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            </td>
+                            <td style={{ padding: '12px 14px', color: '#475569', fontSize: 12.5 }}>
+                              {sp.startDate} – {sp.endDate}
+                            </td>
+                            <td style={{ padding: '12px 14px', color: '#64748B', fontSize: 12.5, fontWeight: 500 }}>{lengthStr}</td>
+                            <td style={{ padding: '12px 14px', color: '#0F172A', fontSize: 13, fontWeight: 600 }}>{spTasks.length}</td>
+                            <td style={{ padding: '12px 16px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                <div style={{ flex: 1, height: 6, background: '#E2E8F0', borderRadius: 3, overflow: 'hidden' }}>
+                                  <div style={{ width: `${pct}%`, height: '100%', background: pct === 100 ? '#10B981' : '#3B82F6', borderRadius: 3 }} />
+                                </div>
+                                <span style={{ fontSize: 11.5, fontWeight: 600, color: '#475569', whiteSpace: 'nowrap' }}>
+                                  {doneSP}/{totalSP} SP ({pct}%)
+                                </span>
+                              </div>
+                            </td>
+                            <td style={{ padding: '12px 16px', textAlign: 'right' }}>
+                              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
+                                {sp.status === 'ACTIVE' && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="btn btn-sm btn-subtle"
+                                      onClick={() => {
+                                        setSelectedSprintId(sp.id);
+                                        navigate('sprint-board');
+                                      }}
+                                    >
+                                      Board →
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn btn-sm btn-secondary"
+                                      style={{ color: '#15803D' }}
+                                      onClick={() => openModal('complete-sprint', sp)}
+                                    >
+                                      ✓ {isEn ? 'Complete' : 'Đóng'}
+                                    </button>
+                                  </>
+                                )}
+                                {(sp.status === 'FUTURE' || sp.status === 'PLANNED' || !sp.status) && (
+                                  <button type="button" className="btn btn-sm btn-secondary" onClick={() => startSprint(sp.id)}>
+                                    ▶ {isEn ? 'Start' : 'Bắt đầu'}
+                                  </button>
+                                )}
+                                {sp.status === 'COMPLETED' && (
+                                  <button type="button" className="btn btn-sm btn-subtle" onClick={() => navigate('reports')}>
+                                    {t('nav_reports')}
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+
+                          {expanded && (
+                            <tr style={{ background: '#F8FAFC' }}>
+                              <td colSpan={6} style={{ padding: '12px 16px 16px 36px', borderBottom: '1px solid var(--border-color)' }}>
+                                <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 8 }}>
+                                  {isEn ? `SPRINT ISSUES (${spTasks.length})` : `CÔNG VIỆC TRONG SPRINT (${spTasks.length} ISSUES)`}:
+                                </div>
+                                {spTasks.map((item) => (
+                                  <div
+                                    key={item.id}
+                                    onClick={() => openDrawer(item.id)}
+                                    style={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'space-between',
+                                      padding: '6px 10px',
+                                      background: '#FFFFFF',
+                                      border: '1px solid var(--border-color)',
+                                      borderRadius: 6,
+                                      marginBottom: 4,
+                                      cursor: 'pointer',
+                                    }}
+                                  >
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                      <span className="issue-key">{item.id}</span>
+                                      <span style={{ fontSize: 12.5, fontWeight: 500 }}>{item.title}</span>
+                                    </div>
+                                    <span className="story-points-badge">{item.storyPoints} SP</span>
+                                  </div>
+                                ))}
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                  </React.Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {displaySprints.map((sp) => {
+            const spTasks = projTasks.filter((item) => item.sprintId === sp.id);
+            const totalSP = spTasks.reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
+            const doneSP = spTasks
+              .filter((item) => normalizeWorkflowStage(item.status) === 'DONE')
+              .reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
+            const pct = totalSP > 0 ? Math.round((doneSP / totalSP) * 100) : 0;
+
+            return (
+              <div key={sp.id} className="card sprint-card" style={{ padding: 20 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>{cleanSprintName(sp.name)}</h3>
+                      <span className={`badge ${sp.status === 'ACTIVE' ? 'badge-green' : 'badge-blue'}`}>{sp.status}</span>
+                    </div>
+                    <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 4 }}>
+                      {sp.startDate} – {sp.endDate} · {spTasks.length} Issues · {totalSP} SP
+                    </div>
+                    {sp.goal && <p style={{ fontSize: 13, marginTop: 8 }}>{sp.goal}</p>}
+                  </div>
                   <button
                     type="button"
-                    className="btn btn-secondary btn-sm"
+                    className="btn btn-sm btn-primary"
                     onClick={() => {
-                      setSelectedSprintId(sprint.id);
+                      setSelectedSprintId(sp.id);
                       navigate('sprint-board');
                     }}
                   >
-                    📌 {t('nav_sprint_board')} →
+                    Board →
                   </button>
                 </div>
-              </div>
-
-              <div style={{ marginTop: 14 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
-                  <span>
-                    {doneCount}/{sprintTasks.length} {isEn ? 'Done' : 'Hoàn thành'}
-                  </span>
-                  <strong>{pct}%</strong>
-                </div>
-                <div style={{ height: 7, background: '#E2E8F0', borderRadius: 999, overflow: 'hidden' }}>
-                  <div style={{ width: `${pct}%`, height: '100%', background: 'var(--color-royal)' }} />
+                <div style={{ marginTop: 12 }}>
+                  <div style={{ height: 7, background: '#E2E8F0', borderRadius: 999, overflow: 'hidden' }}>
+                    <div style={{ width: `${pct}%`, height: '100%', background: 'var(--color-royal)' }} />
+                  </div>
                 </div>
               </div>
-            </div>
-          );
-        })}
-
-        {projectSprints.length === 0 && (
-          <div className="card" style={{ padding: 32, textAlign: 'center', color: 'var(--text-muted)' }}>
-            {isEn ? 'No sprints yet for this project.' : 'Chưa có chu kỳ Sprint nào cho dự án này.'}
-          </div>
-        )}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

@@ -1,15 +1,18 @@
 import React, { useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { getWorkflowStageLabel, normalizeWorkflowStage } from '../utils/workflow';
+import { cleanSprintName, getInitials, normalizeWorkflowStage } from '../utils/workflow';
 
 export default function DashboardPage() {
   const {
-    activeProject,
+    session,
+    projects,
     selectedProjectId,
+    setSelectedProjectId,
     tasks,
     sprints,
     repositories,
+    commits,
     notifications,
     navigate,
     openDrawer,
@@ -17,254 +20,396 @@ export default function DashboardPage() {
   } = useApp();
   const { isEn, t } = useLanguage();
 
-  const projectTasks = useMemo(
-    () => tasks.filter((item) => item.projectId === selectedProjectId),
+  const filteredTasks = useMemo(
+    () => (selectedProjectId ? tasks.filter((item) => item.projectId === selectedProjectId) : tasks),
     [tasks, selectedProjectId]
   );
 
-  const stats = useMemo(() => {
-    const total = projectTasks.length;
-    const doing = projectTasks.filter((item) => normalizeWorkflowStage(item.status) === 'DOING').length;
-    const reviewOrQa = projectTasks.filter((item) => {
-      const st = normalizeWorkflowStage(item.status);
-      return st === 'IN_REVIEW' || st === 'TESTING';
-    }).length;
-    const done = projectTasks.filter((item) => normalizeWorkflowStage(item.status) === 'DONE').length;
-    const totalSp = projectTasks.reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
-    const doneSp = projectTasks
-      .filter((item) => normalizeWorkflowStage(item.status) === 'DONE')
-      .reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
-    return { total, doing, reviewOrQa, done, totalSp, doneSp };
-  }, [projectTasks]);
-
-  const activeSprint = useMemo(
-    () =>
-      sprints.find((s) => s.projectId === selectedProjectId && s.status === 'ACTIVE') ||
-      sprints.find((s) => s.projectId === selectedProjectId),
+  const projectSprints = useMemo(
+    () => (selectedProjectId ? sprints.filter((s) => s.projectId === selectedProjectId) : sprints),
     [sprints, selectedProjectId]
   );
 
-  const pendingApprovals = useMemo(
-    () =>
-      projectTasks.filter((item) => {
-        const st = normalizeWorkflowStage(item.status);
-        return st === 'IN_REVIEW' || st === 'TESTING';
-      }),
-    [projectTasks]
+  const activeSprint = useMemo(
+    () => projectSprints.find((s) => s.status === 'ACTIVE') || projectSprints[0] || null,
+    [projectSprints]
   );
 
+  const sprintTasks = useMemo(
+    () => (activeSprint ? filteredTasks.filter((item) => item.sprintId === activeSprint.id) : []),
+    [filteredTasks, activeSprint]
+  );
+
+  const sprintTotalSP = sprintTasks.reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
+  const sprintDoneSP = sprintTasks
+    .filter((item) => normalizeWorkflowStage(item.status) === 'DONE')
+    .reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
+  const sprintPercent = sprintTotalSP > 0 ? Math.round((sprintDoneSP / sprintTotalSP) * 100) : 0;
+
+  const today = new Date().toISOString().split('T')[0];
+  const uncompletedTasks = filteredTasks.filter((item) => normalizeWorkflowStage(item.status) !== 'DONE');
+  const overdueTasks = uncompletedTasks.filter((item) => item.dueDate && item.dueDate < today);
+  const highPriorityTasks = uncompletedTasks.filter(
+    (item) => String(item.priority || '').toUpperCase() === 'CRITICAL' || String(item.priority || '').toUpperCase() === 'HIGH'
+  );
+  const attentionCount = new Set([...overdueTasks.map((x) => x.id), ...highPriorityTasks.map((x) => x.id)]).size;
+
+  const myName = session?.name || 'Thái Hoàng Nguyễn';
+  const myTasks = uncompletedTasks.filter((item) => (item.assignee || '').includes(myName));
+
+  const reviewTasks = filteredTasks.filter((item) => {
+    const st = normalizeWorkflowStage(item.status);
+    return st === 'IN_REVIEW' || st === 'TESTING';
+  });
+
   const projectRepos = useMemo(
-    () => repositories.filter((r) => r.projectId === selectedProjectId),
+    () => (selectedProjectId ? repositories.filter((r) => r.projectId === selectedProjectId) : repositories),
     [repositories, selectedProjectId]
   );
 
-  const pct = stats.total > 0 ? Math.round((stats.done / stats.total) * 100) : 0;
+  const workloadByMember = useMemo(() => {
+    const map = new Map();
+    uncompletedTasks.forEach((item) => {
+      const name = item.assignee || 'Unassigned';
+      map.set(name, (map.get(name) || 0) + 1);
+    });
+    return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
+  }, [uncompletedTasks]);
+
+  const maxWorkload = Math.max(1, ...workloadByMember.map(([, count]) => count));
 
   return (
-    <section className="view-section">
-      <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 14, marginBottom: 20 }}>
+    <section id="view-dashboard" className="view-section">
+      <div className="page-header" style={{ marginBottom: 14 }}>
         <div>
-          <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--color-royal)', letterSpacing: '0.05em', marginBottom: 4 }}>
-            {activeProject
-              ? activeProject.courseName?.startsWith(activeProject.courseCode)
-                ? activeProject.courseName
-                : `${activeProject.courseCode} · ${activeProject.courseName}`
-              : 'JIRAIYA'}
+          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-royal)', textTransform: 'uppercase', marginBottom: 4 }}>
+            Jiraiya / <span>{t('nav_dashboard')}</span>
           </div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-title)', marginBottom: 4 }}>
-            {t('dash_title')} · {activeProject?.name || ''}
+          <h1 style={{ fontSize: 26, fontWeight: 600, color: 'var(--text-heading)', margin: '4px 0 6px' }}>
+            {t('nav_dashboard')}
           </h1>
-          <p style={{ fontSize: 13.5, color: 'var(--text-muted)' }}>{t('dash_subtitle')}</p>
+          <p style={{ color: '#6B7A8C', fontSize: 13.5, margin: 0 }}>{t('workspace_overview_title')}</p>
+          <p style={{ color: 'var(--text-muted)', fontSize: 13, marginTop: 4 }}>{t('dash_subtitle')}</p>
         </div>
 
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button type="button" className="btn btn-secondary" onClick={() => navigate('sprint-board')}>
-            📌 {t('nav_sprint_board')}
-          </button>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <button type="button" className="btn btn-primary" onClick={() => openModal('create-task')}>
-            {t('btn_create_issue')}
+            + {t('btn_create_issue_top')}
           </button>
         </div>
       </div>
 
-      {/* 4 KPI Stat Boxes */}
-      <div className="stats-row" style={{ marginBottom: 22 }}>
-        <div className="stat-box clickable-stat-card" onClick={() => navigate('issues')}>
-          <div className="stat-box-title">{t('stat_total_tasks')}</div>
-          <div className="stat-box-number">{stats.total}</div>
-          <div className="stat-box-hint">{stats.totalSp} Story Points</div>
+      {/* 4 Summary Stat Cards */}
+      <div className="stats-row">
+        <div className="stat-box" style={{ cursor: 'pointer' }} onClick={() => navigate('projects')}>
+          <div className="stat-box-title">
+            <span>{t('active_projects_stat')}</span>
+          </div>
+          <div className="stat-box-number" style={{ color: '#1E293B' }}>
+            {projects.length}
+          </div>
+          <div className="stat-box-hint" style={{ color: '#64748B' }}>
+            {projects.length} {isEn ? 'active projects' : 'dự án trong nhóm'}
+          </div>
         </div>
 
-        <div className="stat-box clickable-stat-card" onClick={() => navigate('sprint-board')}>
-          <div className="stat-box-title">{t('stat_in_progress')}</div>
-          <div className="stat-box-number" style={{ color: 'var(--color-royal)' }}>
-            {stats.doing}
+        <div className="stat-box" style={{ cursor: 'pointer' }} onClick={() => navigate('sprint-board')}>
+          <div className="stat-box-title">
+            <span>{t('sprint_completion_stat')}</span>
           </div>
-          <div className="stat-box-hint">{isEn ? 'Active on Sprint Board' : 'Đang triển khai trên bảng'}</div>
+          <div className="stat-box-number" style={{ color: '#1E293B' }}>
+            {sprintDoneSP} / {sprintTotalSP} <small style={{ fontSize: 14 }}>SP</small>
+          </div>
+          <div className="stat-box-hint" style={{ color: '#64748B' }}>
+            {sprintTasks.length} {isEn ? 'sprint issues' : 'công việc trong Sprint'}
+          </div>
         </div>
 
-        <div className="stat-box clickable-stat-card" onClick={() => navigate('workflow')}>
-          <div className="stat-box-title">{t('stat_pending_review')}</div>
-          <div className="stat-box-number" style={{ color: '#D97706' }}>
-            {stats.reviewOrQa}
+        <div className="stat-box" style={{ cursor: 'pointer' }} onClick={() => navigate('sprints')}>
+          <div className="stat-box-title">
+            <span>⚡</span> <span>{t('sprint_progress_stat')}</span>
           </div>
-          <div className="stat-box-hint">{isEn ? 'Awaiting review / QA' : 'Cần duyệt hoặc kiểm thử'}</div>
+          <div className="stat-box-number" style={{ color: '#1E293B' }}>
+            {sprintPercent}%
+          </div>
+          <div className="stat-box-hint" style={{ color: '#64748B' }}>
+            {activeSprint ? `${cleanSprintName(activeSprint.name)} · ${activeSprint.endDate}` : '—'}
+          </div>
         </div>
 
-        <div className="stat-box clickable-stat-card" onClick={() => navigate('reports')}>
-          <div className="stat-box-title">{t('stat_completed')}</div>
-          <div className="stat-box-number" style={{ color: '#16A34A' }}>
-            {stats.done}
+        <div className="stat-box" style={{ cursor: 'pointer' }} onClick={() => navigate('issues')}>
+          <div className="stat-box-title">
+            <span>⚠️</span> <span>{t('attention_issues_stat')}</span>
           </div>
-          <div className="stat-box-hint">
-            {pct}% ({stats.doneSp} SP)
+          <div className="stat-box-number" style={{ color: '#EF4444' }}>
+            {attentionCount}
+          </div>
+          <div className="stat-box-hint" style={{ color: '#64748B' }}>
+            {isEn
+              ? `${overdueTasks.length} overdue · ${highPriorityTasks.length} high priority`
+              : `${overdueTasks.length} quá hạn · ${highPriorityTasks.length} ưu tiên cao`}
           </div>
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr)', gap: 18 }}>
-        {/* Left: Active Sprint & Pending Approvals */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <div className="card" style={{ padding: 20 }}>
+      {/* Main Dashboard Grid (8 cols / 4 cols) */}
+      <div className="sw-dashboard-grid">
+        <div className="sw-col-8">
+          {/* Active Sprint Box */}
+          <div className="card" style={{ marginBottom: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <div>
-                <h3 style={{ fontSize: 15.5, fontWeight: 700, color: 'var(--text-title)' }}>
-                  🔄 {activeSprint ? activeSprint.name : isEn ? 'Current Sprint' : 'Chu kỳ hiện tại'}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 16 }}>⚡</span>
+                <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#1E293B' }}>
+                  {activeSprint ? cleanSprintName(activeSprint.name) : 'Sprint'}
                 </h3>
-                <p style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 2 }}>
-                  {activeSprint?.goal || (isEn ? 'Active delivery cycle' : 'Chu kỳ bàn giao hiện tại')}
-                </p>
-              </div>
-              <span className="badge badge-green">{activeSprint?.status || 'ACTIVE'}</span>
-            </div>
-
-            <div style={{ margin: '12px 0' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 6 }}>
-                <span>{isEn ? 'Completion Progress' : 'Tiến độ hoàn thành'}</span>
-                <strong>{pct}%</strong>
-              </div>
-              <div style={{ height: 8, background: '#E2E8F0', borderRadius: 999, overflow: 'hidden' }}>
-                <div
+                <span
+                  className="badge"
                   style={{
-                    width: `${pct}%`,
-                    height: '100%',
-                    background: 'var(--color-royal)',
-                    borderRadius: 999,
-                    transition: 'width 0.3s ease',
+                    fontSize: 11,
+                    fontWeight: 700,
+                    background: '#FEF3C7',
+                    color: '#B45309',
+                    border: '1px solid #FCD34D',
                   }}
-                />
+                >
+                  Active Sprint
+                </span>
               </div>
+              <button type="button" className="btn btn-sm btn-secondary" onClick={() => navigate('sprint-board')}>
+                {t('btn_open_sprint_board')}
+              </button>
             </div>
 
-            <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigate('backlog')}>
-                {t('nav_backlog')}
-              </button>
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('sprint-board')}>
-                {t('nav_sprint_board')} →
-              </button>
+            <p style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 12 }}>
+              <strong>{isEn ? 'Goal:' : 'Mục tiêu:'}</strong> {activeSprint?.goal || '—'}
+            </p>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4, fontWeight: 600 }}>
+              <span>
+                {t('dash_sp_progress')}:{' '}
+                <strong>
+                  {sprintDoneSP} / {sprintTotalSP} SP ({sprintPercent}%)
+                </strong>
+              </span>
+              <span style={{ color: 'var(--color-royal)' }}>{sprintTasks.length} Issues</span>
+            </div>
+
+            <div style={{ height: 8, background: 'var(--border-color)', borderRadius: 4, overflow: 'hidden', marginBottom: 6 }}>
+              <div
+                style={{
+                  width: `${sprintPercent}%`,
+                  height: '100%',
+                  background: 'linear-gradient(90deg, #3B82F6, #10B981)',
+                  borderRadius: 4,
+                  transition: 'width 0.3s ease',
+                }}
+              />
             </div>
           </div>
 
-          <div className="card" style={{ padding: 20 }}>
+          {/* Joined Projects */}
+          <div className="card" style={{ marginBottom: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <h3 style={{ fontSize: 15.5, fontWeight: 700, color: 'var(--text-title)' }}>
-                ⚡ {isEn ? 'Pending Review & QA Queue' : 'Hàng đợi Phê duyệt & Kiểm thử'}
-              </h3>
-              <button type="button" className="btn btn-subtle btn-sm" onClick={() => navigate('workflow')}>
-                {isEn ? 'Open Inbox →' : 'Mở hộp duyệt →'}
-              </button>
+              <h3 style={{ margin: 0, fontSize: 15 }}>{t('joined_projects_title')}</h3>
+              <span
+                style={{ fontSize: 12, color: 'var(--color-royal)', cursor: 'pointer', fontWeight: 600 }}
+                onClick={() => navigate('projects')}
+              >
+                {t('btn_view_all_projects')}
+              </span>
             </div>
 
-            {pendingApprovals.length === 0 ? (
-              <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-                {isEn ? 'All items in review/QA are cleared!' : 'Không có công việc nào đang chờ duyệt hoặc kiểm thử.'}
-              </p>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {pendingApprovals.slice(0, 4).map((item) => {
-                  const stage = normalizeWorkflowStage(item.status);
-                  return (
-                    <div
-                      key={item.id}
-                      onClick={() => openDrawer(item.id)}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 10,
-                        padding: '10px 12px',
-                        border: '1px solid var(--border-color)',
-                        borderRadius: 8,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <span className="issue-key">{item.id}</span>
-                          <strong style={{ fontSize: 13, color: 'var(--text-title)' }}>{item.title}</strong>
-                        </div>
-                        <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
-                          {item.assignee} {item.branchName ? `· ⎇ ${item.branchName}` : ''}
-                        </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {projects.map((p) => {
+                const pTasks = tasks.filter((item) => item.projectId === p.id);
+                const done = pTasks.filter((item) => normalizeWorkflowStage(item.status) === 'DONE').length;
+                const pct = pTasks.length > 0 ? Math.round((done / pTasks.length) * 100) : 0;
+                const isSelected = p.id === selectedProjectId;
+                return (
+                  <div
+                    key={p.id}
+                    onClick={() => {
+                      setSelectedProjectId(p.id);
+                      navigate('project-detail', p.id);
+                    }}
+                    style={{
+                      padding: '12px 14px',
+                      background: 'var(--bg-page)',
+                      border: `1px solid ${isSelected ? 'var(--color-royal)' : 'var(--border-color)'}`,
+                      borderRadius: 8,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span className="project-code-tag">{p.courseCode}</span>
+                        <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-heading)' }}>{p.name}</span>
                       </div>
-                      <span className={`badge ${stage === 'IN_REVIEW' ? 'badge-yellow' : 'badge-purple'}`}>
-                        {getWorkflowStageLabel(stage, isEn)}
+                      <span className="badge badge-status-inprogress" style={{ fontSize: 11 }}>
+                        {t('tab_in_progress')}
                       </span>
                     </div>
-                  );
-                })}
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>
+                      {p.courseName} · {isEn ? 'Role' : 'Vai trò'}:{' '}
+                      <strong>{p.myRole === 'LEADER' ? t('role_leader') : t('role_member')}</strong> ·{' '}
+                      {isEn ? 'Due' : 'Hạn nộp'}: {p.dueDate || '2026-12-20'}
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: 600, marginBottom: 4 }}>
+                      <span style={{ color: 'var(--color-royal)' }}>
+                        {isEn ? 'Progress' : 'Tiến độ'}: {pct}%
+                      </span>
+                      <span style={{ color: 'var(--text-muted)' }}>
+                        {done}/{pTasks.length} {isEn ? 'done' : 'hoàn thành'}
+                      </span>
+                    </div>
+                    <div className="progress-bar-track" style={{ height: 5 }}>
+                      <div className="progress-bar-fill" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* My Assigned Issues */}
+          <div className="card" style={{ marginBottom: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <h3 style={{ margin: 0, fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span>📌</span> <span>{t('dash_my_assigned_issues')}</span>
+              </h3>
+              <span
+                style={{ fontSize: 12, color: 'var(--color-royal)', cursor: 'pointer', fontWeight: 600 }}
+                onClick={() => navigate('issues')}
+              >
+                {t('btn_view_all_issues')}
+              </span>
+            </div>
+
+            {myTasks.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: 20, color: 'var(--text-muted)', fontSize: 13 }}>
+                {isEn ? 'No open issues assigned to you right now.' : 'Bạn không có Issue nào cần xử lý lúc này.'}
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {myTasks.slice(0, 5).map((item) => (
+                  <div
+                    key={item.id}
+                    onClick={() => openDrawer(item.id)}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '10px 14px',
+                      background: 'var(--bg-page)',
+                      border: '1px solid var(--border-color)',
+                      borderRadius: 8,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+                      <span className={`issue-type-badge issue-type-${String(item.type || 'task').toLowerCase()}`}>
+                        {item.type}
+                      </span>
+                      <span className="issue-key">{item.id}</span>
+                      <span
+                        style={{
+                          fontSize: 13,
+                          fontWeight: 500,
+                          color: 'var(--text-title)',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {item.title}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
+                      <span className="story-points-badge">{item.storyPoints || 3} SP</span>
+                      <span
+                        style={{
+                          fontSize: 11.5,
+                          color: item.dueDate < today ? '#DC2626' : 'var(--text-muted)',
+                          fontWeight: 600,
+                        }}
+                      >
+                        📅 {item.dueDate || ''}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Awaiting Review & QA (Zero Camunda Jargon) */}
+          <div className="card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <h3 style={{ margin: 0, fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span>🔍</span> <span>{t('dash_awaiting_review')}</span>
+              </h3>
+              <span className="workflow-badge-in-review">{reviewTasks.length} tasks</span>
+            </div>
+
+            {reviewTasks.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: 20, color: 'var(--text-muted)', fontSize: 12.5 }}>
+                {isEn ? 'No tasks awaiting review or QA right now.' : 'Không có công việc nào đang chờ duyệt hoặc kiểm thử.'}
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {reviewTasks.slice(0, 4).map((item) => (
+                  <div
+                    key={item.id}
+                    onClick={() => openDrawer(item.id)}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '10px 14px',
+                      background: '#FFFBEB',
+                      border: '1px solid #FDE68A',
+                      borderRadius: 8,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                      <span className="issue-key">{item.id}</span>
+                      <span style={{ fontSize: 13, fontWeight: 600, color: '#92400E' }}>{item.title}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-primary"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openDrawer(item.id);
+                      }}
+                    >
+                      {isEn ? 'Review' : 'Duyệt ngay'}
+                    </button>
+                  </div>
+                ))}
               </div>
             )}
           </div>
         </div>
 
-        {/* Right: Linked Git Repos & Recent Activity */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <div className="card" style={{ padding: 20 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <h3 style={{ fontSize: 15.5, fontWeight: 700, color: 'var(--text-title)' }}>
-                💻 {t('nav_repositories')}
-              </h3>
-              <button type="button" className="btn btn-subtle btn-sm" onClick={() => navigate('repositories')}>
-                {isEn ? 'All' : 'Tất cả'} →
-              </button>
-            </div>
-            {projectRepos.map((repo) => (
-              <div
-                key={repo.id}
-                onClick={() => navigate('repo-detail', repo.id)}
-                style={{
-                  padding: '10px 12px',
-                  border: '1px solid var(--border-color)',
-                  borderRadius: 8,
-                  marginBottom: 8,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                }}
+        {/* Right 4 Columns */}
+        <div className="sw-col-4">
+          {/* Recent Activities */}
+          <div className="card" style={{ marginBottom: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <h4 style={{ margin: 0, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span>🔔</span> <span>{t('recent_activities_title')}</span>
+              </h4>
+              <span
+                style={{ fontSize: 11, color: 'var(--color-royal)', cursor: 'pointer', fontWeight: 600 }}
+                onClick={() => navigate('notifications')}
               >
-                <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-royal)' }}>{repo.name}</div>
-                  <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                    {repo.provider} · {repo.defaultBranch} · {repo.lastSync}
-                  </div>
-                </div>
-                <span className="badge badge-blue">{repo.openPrs} PR</span>
-              </div>
-            ))}
-          </div>
-
-          <div className="card" style={{ padding: 20 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <h3 style={{ fontSize: 15.5, fontWeight: 700, color: 'var(--text-title)' }}>
-                🔔 {isEn ? 'Recent Activity' : 'Hoạt động gần đây'}
-              </h3>
-              <button type="button" className="btn btn-subtle btn-sm" onClick={() => navigate('notifications')}>
-                {isEn ? 'More' : 'Xem thêm'} →
-              </button>
+                {t('btn_activity_log')}
+              </span>
             </div>
+
             {notifications.slice(0, 4).map((n) => (
               <div
                 key={n.id}
@@ -275,11 +420,107 @@ export default function DashboardPage() {
                   cursor: n.targetId ? 'pointer' : 'default',
                 }}
               >
-                <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-title)' }}>
+                <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-heading)' }}>
                   {isEn && n.titleEn ? n.titleEn : n.title}
                 </div>
-                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
                   {isEn && n.messageEn ? n.messageEn : n.message}
+                </div>
+                <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 2 }}>{n.time}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Git Repos */}
+          <div className="card" style={{ marginBottom: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <h4 style={{ margin: 0, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span>💻</span> <span>{t('dash_git_repos')}</span>
+              </h4>
+              <span
+                style={{ fontSize: 11.5, color: 'var(--color-royal)', cursor: 'pointer', fontWeight: 600 }}
+                onClick={() => navigate('repositories')}
+              >
+                {t('btn_view_repos')}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {projectRepos.map((repo) => (
+                <div
+                  key={repo.id}
+                  onClick={() => navigate('repo-detail', repo.id)}
+                  style={{
+                    padding: '9px 12px',
+                    background: 'var(--bg-page)',
+                    border: '1px solid var(--border-color)',
+                    borderRadius: 8,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
+                >
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-royal)' }}>{repo.name}</div>
+                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                      {repo.provider} · {repo.defaultBranch}
+                    </div>
+                  </div>
+                  <span className="badge badge-blue">{repo.openPrs} PR</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Recent Commits */}
+          <div className="card" style={{ marginBottom: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <h4 style={{ margin: 0, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span>🌿</span> <span>{t('dash_recent_commits')}</span>
+              </h4>
+              <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>main branch</span>
+            </div>
+            {commits.slice(0, 4).map((c) => (
+              <div key={c.sha} className="git-commit-item" style={{ padding: '6px 0', borderBottom: '1px solid var(--border-subtle)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11 }}>
+                  <code className="git-commit-hash">{c.sha}</code>
+                  <span style={{ color: 'var(--text-muted)' }}>{c.time}</span>
+                </div>
+                <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-title)', marginTop: 2 }}>{c.message}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Team Workload */}
+          <div className="card">
+            <h4 style={{ margin: '0 0 12px 0', fontSize: 14 }}>{t('dash_team_workload')}</h4>
+            {workloadByMember.map(([name, count]) => (
+              <div key={name} style={{ marginBottom: 10 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, marginBottom: 4 }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span
+                      style={{
+                        width: 20,
+                        height: 20,
+                        borderRadius: '50%',
+                        background: 'var(--color-royal)',
+                        color: '#FFF',
+                        fontSize: 9.5,
+                        fontWeight: 700,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      {getInitials(name)}
+                    </span>
+                    <span>{name}</span>
+                  </span>
+                  <strong>{count}</strong>
+                </div>
+                <div className="progress-bar-track" style={{ height: 5 }}>
+                  <div className="progress-bar-fill" style={{ width: `${Math.round((count / maxWorkload) * 100)}%` }} />
                 </div>
               </div>
             ))}

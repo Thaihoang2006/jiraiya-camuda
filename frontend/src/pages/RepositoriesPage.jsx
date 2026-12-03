@@ -19,44 +19,60 @@ export default function RepositoriesPage() {
   );
 
   return (
-    <section className="view-section">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
+    <section id="view-source-repositories" className="view-section">
+      <div className="page-header" style={{ marginBottom: 16 }}>
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-title)', marginBottom: 4 }}>
-            {t('repos_title')}
+          <h1 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span>🐙</span> <span>{t('repos_heading')}</span>
           </h1>
-          <p style={{ fontSize: 13.5, color: 'var(--text-muted)' }}>
-            {isEn
-              ? 'Linked repositories, pull requests, and commit feeds for code review.'
-              : 'Danh sách kho GitHub liên kết cùng Pull Request và lịch sử commit phục vụ review.'}
-          </p>
+          <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>{t('repos_subtitle')}</p>
         </div>
-
         <button type="button" className="btn btn-primary" onClick={() => openModal('link-repo')}>
-          + {isEn ? 'Link Repository' : 'Liên kết kho mới'}
+          {t('repos_btn_link')}
         </button>
       </div>
 
-      <div className="projects-grid">
+      <div
+        style={{
+          padding: '10px 14px',
+          background: 'rgba(37,99,235,0.06)',
+          borderRadius: 8,
+          fontSize: 12,
+          color: 'var(--color-royal)',
+          marginBottom: 16,
+          border: '1px solid rgba(37,99,235,0.2)',
+        }}
+      >
+        📌{' '}
+        {isEn
+          ? 'Integration note: Repository stats, feature branches, and Pull Requests are synchronized per project workspace.'
+          : 'Lưu ý tích hợp: Các thông số kho mã nguồn, nhánh tính năng và Pull Requests được quản lý đồng bộ theo phạm vi từng dự án Jiraiya.'}
+      </div>
+
+      <div className="courses-grid">
         {projectRepos.map((repo) => {
           const repoPrs = pullRequests.filter((pr) => pr.repoId === repo.id);
           const repoCommits = commits.filter((c) => c.repoId === repo.id);
           return (
-            <div key={repo.id} className="project-card">
-              <div className="project-card-header">
-                <span className="project-code-tag">{repo.provider}</span>
+            <div key={repo.id} className="course-card">
+              <div className="course-card-header">
+                <span className="course-code">{repo.provider}</span>
                 <span className="badge badge-blue">{repoPrs.length || repo.openPrs} PR</span>
               </div>
 
-              <h3 className="project-card-title">{repo.name}</h3>
-              <div className="project-card-course">
-                Branch: <code>{repo.defaultBranch}</code> · {repo.lastSync}
-              </div>
-              <p className="project-card-desc">
-                {repoCommits.length} {isEn ? 'recent commits synced' : 'commit đồng bộ gần đây'}
+              <h3 className="course-name">{repo.name}</h3>
+              <p style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 12 }}>
+                {repo.description || `${repo.mainLanguage || 'Git'} · ${repo.defaultBranch}`}
               </p>
 
-              <div className="project-card-footer">
+              <div className="course-meta" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
+                <span>
+                  Branch: <code>{repo.defaultBranch}</code>
+                </span>
+                <span>{repoCommits.length || repo.commitsCount || 0} commits</span>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                 <a href={repo.url} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">
                   GitHub ↗
                 </a>

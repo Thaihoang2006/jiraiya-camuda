@@ -13,6 +13,7 @@ export default function WorkflowPage() {
   const { isEn, t } = useLanguage();
 
   const [inboxTab, setInboxTab] = useState('IN_REVIEW');
+  const [showLifecycle, setShowLifecycle] = useState(true);
 
   const projectTasks = useMemo(
     () => tasks.filter((item) => item.projectId === selectedProjectId),
@@ -21,7 +22,11 @@ export default function WorkflowPage() {
 
   const reviewQueue = projectTasks.filter((tItem) => normalizeWorkflowStage(tItem.status) === STAGES.IN_REVIEW);
   const qaQueue = projectTasks.filter((tItem) => normalizeWorkflowStage(tItem.status) === STAGES.TESTING);
-  const reworkQueue = projectTasks.filter((tItem) => Boolean(tItem.reworkReason) && normalizeWorkflowStage(tItem.status) === STAGES.DOING);
+  const reworkQueue = projectTasks.filter(
+    (tItem) =>
+      normalizeWorkflowStage(tItem.status) === STAGES.REWORK ||
+      (Boolean(tItem.reworkReason) && normalizeWorkflowStage(tItem.status) === STAGES.DOING)
+  );
 
   const visibleItems =
     inboxTab === 'IN_REVIEW'
@@ -32,85 +37,164 @@ export default function WorkflowPage() {
           ? reworkQueue
           : projectTasks;
 
-  const pipelineSteps = [
-    { num: 1, stage: STAGES.TODO, roleVi: 'Lập kế hoạch', roleEn: 'Planning' },
-    { num: 2, stage: STAGES.DOING, roleVi: 'Lập trình viên', roleEn: 'Developer' },
-    { num: 3, stage: STAGES.IN_REVIEW, roleVi: 'Trưởng nhóm', roleEn: 'Team Lead' },
-    { num: 4, stage: STAGES.TESTING, roleVi: 'Kiểm thử QA', roleEn: 'QA Tester' },
-    { num: 5, stage: STAGES.DONE, roleVi: 'Nghiệm thu', roleEn: 'Completed' },
+  const stages = [
+    {
+      num: 1,
+      bg: '#64748B',
+      title: isEn ? 'To Do' : 'Cần làm (To Do)',
+      role: isEn ? 'Planned' : 'Gán việc',
+      roleStyle: { background: '#E2E8F0', color: '#475569' },
+      desc: isEn
+        ? 'Issue is created in Backlog and assigned to a Sprint.'
+        : 'Công việc được tạo từ Backlog và đưa vào Sprint. Chờ thành viên nhận việc.',
+    },
+    {
+      num: 2,
+      bg: '#0284C7',
+      title: isEn ? 'In Progress' : 'Đang thực hiện',
+      role: isEn ? 'Developer' : 'Thành viên thực hiện',
+      roleStyle: { background: '#E0F2FE', color: '#0369A1' },
+      desc: isEn
+        ? 'Developer creates a feature branch (feature/...) and implements code.'
+        : 'Lập trình viên tạo nhánh Git (feature/...) và viết mã nguồn theo yêu cầu.',
+    },
+    {
+      num: 3,
+      bg: '#D97706',
+      title: isEn ? 'In Review' : 'Chờ duyệt',
+      role: isEn ? 'Team Lead / Reviewer' : 'Nhóm trưởng / Reviewer',
+      roleStyle: { background: '#FEF3C7', color: '#B45309' },
+      desc: isEn
+        ? 'Review Pull Request, inspect code quality, and verify acceptance criteria.'
+        : 'Đánh giá Pull Request, kiểm tra chất lượng code và tiêu chí nghiệm thu.',
+    },
+    {
+      num: 4,
+      bg: '#7C3AED',
+      title: isEn ? 'QA Testing' : 'Kiểm thử',
+      role: 'Tester / QA',
+      roleStyle: { background: '#EDE9FE', color: '#6D28D9' },
+      desc: isEn
+        ? 'Run functional & regression checks on Staging/Test environment.'
+        : 'Chạy kịch bản kiểm thử tính năng trên môi trường Staging/Test.',
+    },
+    {
+      num: 5,
+      bg: '#16A34A',
+      title: isEn ? 'Done' : 'Hoàn thành',
+      role: 'Done & Merge',
+      roleStyle: { background: '#DCFCE7', color: '#15803D' },
+      desc: isEn
+        ? 'Code is merged into main branch and the issue is closed cleanly.'
+        : 'Code được hợp nhất vào nhánh chính (main), công việc được đóng lại.',
+    },
   ];
 
   return (
-    <section className="view-section">
-      <div style={{ marginBottom: 20 }}>
-        <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--color-royal)', letterSpacing: '0.05em', marginBottom: 4 }}>
-          {selectedProjectId} &gt; {t('nav_workflow').toUpperCase()}
+    <section id="view-workflow" className="view-section">
+      <div className="page-header" style={{ marginBottom: 16 }}>
+        <div>
+          <h1 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span>🔄</span> <span>{t('workflow_title')}</span>
+          </h1>
+          <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>{t('workflow_subtitle')}</p>
         </div>
-        <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-title)', marginBottom: 4 }}>
-          {t('workflow_title')}
-        </h1>
-        <p style={{ fontSize: 13.5, color: 'var(--text-muted)' }}>{t('workflow_subtitle')}</p>
       </div>
 
-      {/* 5-Stage Sequential Pipeline Stepper */}
-      <div className="workflow-stepper" style={{ marginBottom: 22 }}>
-        {pipelineSteps.map((step) => {
-          const count = projectTasks.filter((item) => normalizeWorkflowStage(item.status) === step.stage).length;
-          return (
-            <div key={step.stage} className="workflow-step-card">
-              <div className="workflow-step-header">
-                <span className="workflow-step-number">{step.num}</span>
-                <span className="badge badge-blue">{count}</span>
+      {/* 5-Stage Human-Friendly Lifecycle Stepper */}
+      <div className="card" style={{ padding: 20, marginBottom: 20 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
+          <div>
+            <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-title)', marginBottom: 2 }}>
+              {isEn ? '5-Stage Standard Task Lifecycle' : '5 Giai đoạn chuẩn của công việc (Task Lifecycle)'}
+            </h3>
+            <p style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
+              {isEn
+                ? 'Every project task progresses step-by-step through these 5 stages to ensure delivery quality.'
+                : 'Mỗi nhiệm vụ trong dự án đều trải qua tuần tự 5 bước sau để đảm bảo chất lượng phần mềm.'}
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span className="badge" style={{ background: 'rgba(37, 59, 115, 0.08)', color: 'var(--color-royal)', fontWeight: 600, padding: '4px 10px' }}>
+              {isEn ? 'Scrum & Agile Standard' : 'Chuẩn Scrum & Agile'}
+            </span>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setShowLifecycle((v) => !v)}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', fontSize: 12 }}
+            >
+              <span>{showLifecycle ? '▴' : '▾'}</span>
+              <span>{showLifecycle ? (isEn ? 'Collapse diagram' : 'Thu gọn sơ đồ') : isEn ? 'Show diagram' : 'Mở sơ đồ'}</span>
+            </button>
+          </div>
+        </div>
+
+        {showLifecycle && (
+          <div className="workflow-stepper">
+            {stages.map((st) => (
+              <div key={st.num} className="workflow-step-card">
+                <div className="workflow-step-header">
+                  <div className="workflow-step-number" style={{ background: st.bg }}>
+                    {st.num}
+                  </div>
+                  <div className="workflow-step-title">{st.title}</div>
+                </div>
+                <span className="workflow-step-role" style={st.roleStyle}>
+                  {st.role}
+                </span>
+                <p className="workflow-step-desc">{st.desc}</p>
               </div>
-              <div className="workflow-step-title">{getWorkflowStageLabel(step.stage, isEn)}</div>
-              <div className="workflow-step-role">{isEn ? step.roleEn : step.roleVi}</div>
-              <div className="workflow-step-desc">
-                {step.num < 5
-                  ? isEn
-                    ? 'Sequential verification step'
-                    : 'Chuyển tuần tự sang bước kế tiếp'
-                  : isEn
-                    ? 'Ready for release'
-                    : 'Đạt chuẩn bàn giao'}
-              </div>
-            </div>
-          );
-        })}
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Approval / QA Inbox */}
       <div className="card" id="workflow-inbox-items-container" style={{ padding: 20 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 14 }}>
-          <div className="table-tabs" style={{ marginBottom: 0 }}>
-            <button
-              type="button"
-              className={`tab-btn ${inboxTab === 'IN_REVIEW' ? 'active' : ''}`}
-              onClick={() => setInboxTab('IN_REVIEW')}
-            >
-              {t('workflow_tab_review')} ({reviewQueue.length})
-            </button>
-            <button
-              type="button"
-              className={`tab-btn ${inboxTab === 'TESTING' ? 'active' : ''}`}
-              onClick={() => setInboxTab('TESTING')}
-            >
-              {t('workflow_tab_testing')} ({qaQueue.length})
-            </button>
-            <button
-              type="button"
-              className={`tab-btn ${inboxTab === 'REWORK' ? 'active' : ''}`}
-              onClick={() => setInboxTab('REWORK')}
-            >
-              {t('workflow_tab_rework')} ({reworkQueue.length})
-            </button>
-            <button
-              type="button"
-              className={`tab-btn ${inboxTab === 'ALL' ? 'active' : ''}`}
-              onClick={() => setInboxTab('ALL')}
-            >
-              {isEn ? 'All Tasks' : 'Tất cả'} ({projectTasks.length})
-            </button>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
+          <div>
+            <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-title)', marginBottom: 2 }}>
+              {t('nav_workflow_inbox')}
+            </h3>
+            <p style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
+              {isEn
+                ? 'Track and process tasks awaiting review, QA testing, or rework.'
+                : 'Theo dõi và xử lý các công việc đang chờ xét duyệt, kiểm thử hoặc cần sửa lại.'}
+            </p>
           </div>
+        </div>
+
+        <div className="table-tabs" style={{ marginBottom: 14 }}>
+          <button
+            type="button"
+            className={`tab-btn ${inboxTab === 'IN_REVIEW' ? 'active' : ''}`}
+            onClick={() => setInboxTab('IN_REVIEW')}
+          >
+            {t('workflow_tab_review')} ({reviewQueue.length})
+          </button>
+          <button
+            type="button"
+            className={`tab-btn ${inboxTab === 'TESTING' ? 'active' : ''}`}
+            onClick={() => setInboxTab('TESTING')}
+          >
+            {t('workflow_tab_testing')} ({qaQueue.length})
+          </button>
+          <button
+            type="button"
+            className={`tab-btn ${inboxTab === 'REWORK' ? 'active' : ''}`}
+            onClick={() => setInboxTab('REWORK')}
+          >
+            {t('workflow_tab_rework')} ({reworkQueue.length})
+          </button>
+          <button
+            type="button"
+            className={`tab-btn ${inboxTab === 'ALL' ? 'active' : ''}`}
+            onClick={() => setInboxTab('ALL')}
+          >
+            {isEn ? 'All Tasks' : 'Tất cả'} ({projectTasks.length})
+          </button>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -127,13 +211,14 @@ export default function WorkflowPage() {
                   gap: 12,
                   padding: '12px 14px',
                   border: '1px solid var(--border-color)',
-                  borderRadius: 10,
+                  borderRadius: 8,
+                  background: 'var(--bg-page)',
                 }}
               >
                 <div style={{ cursor: 'pointer', flex: 1, minWidth: 220 }} onClick={() => openDrawer(task.id)}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span className="issue-key">{task.id}</span>
-                    <strong style={{ fontSize: 14, color: 'var(--text-title)' }}>{task.title}</strong>
+                    <strong style={{ fontSize: 13.5, color: 'var(--text-title)' }}>{task.title}</strong>
                     <span className="badge badge-blue">{getWorkflowStageLabel(st, isEn)}</span>
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
@@ -147,7 +232,7 @@ export default function WorkflowPage() {
                       ▶ {t('btn_start_task')}
                     </button>
                   )}
-                  {st === STAGES.DOING && (
+                  {(st === STAGES.DOING || st === STAGES.REWORK) && (
                     <button type="button" className="btn btn-primary btn-sm" onClick={() => transitionTaskStatus(task.id, STAGES.IN_REVIEW)}>
                       📤 {t('btn_submit_review')}
                     </button>

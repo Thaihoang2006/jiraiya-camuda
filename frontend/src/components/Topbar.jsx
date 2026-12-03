@@ -14,7 +14,7 @@ const TAB_TITLE_KEYS = {
   'sprint-board': 'nav_sprint_board',
   issues: 'nav_issues',
   'issue-detail': 'nav_issues',
-  'create-task': 'btn_create_issue',
+  'create-task': 'btn_create_issue_top',
   workflow: 'nav_workflow',
   repositories: 'nav_repositories',
   'repo-detail': 'nav_repositories',
@@ -22,7 +22,7 @@ const TAB_TITLE_KEYS = {
   members: 'nav_members',
   notifications: 'nav_notifications',
   settings: 'nav_settings',
-  'my-tasks': 'nav_my_tasks',
+  'my-tasks': 'nav_tasks',
 };
 
 export default function Topbar() {
@@ -41,7 +41,7 @@ export default function Topbar() {
     openModal,
     openDrawer,
   } = useApp();
-  const { lang, isEn, toggleLanguage, t } = useLanguage();
+  const { lang, isEn, setLanguage, t } = useLanguage();
   const { theme, setTheme, ambientEnabled, toggleAmbient } = useTheme();
 
   const [notifOpen, setNotifOpen] = useState(false);
@@ -72,23 +72,30 @@ export default function Topbar() {
   const unreadCount = notifications.filter((n) => n.unread).length;
   const pageTitle = t(TAB_TITLE_KEYS[route.tab] || 'nav_dashboard');
   const userName = session?.name || 'Thái Hoàng Nguyễn';
+  const shortName = userName.split(/\s+/).slice(-2).join(' ');
   const userEmail = session?.email || 'thaihoang2006@gmail.com';
 
   return (
     <header className="top-navbar app-topbar">
-      <div className="navbar-breadcrumb" style={{ minWidth: 0 }}>
+      <div className="navbar-breadcrumb">
         <button
-          type="button"
           className="sidebar-toggle-btn"
-          aria-label="Open menu"
+          id="sidebar-toggle-btn"
+          type="button"
           onClick={() => setMobileSidebarOpen(true)}
+          aria-label="Toggle navigation"
         >
-          ☰
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
         </button>
 
         <div className="project-context-wrapper">
-          <span>⚡</span>
+          <span style={{ fontSize: 14 }}>⚡</span>
           <select
+            id="global-project-context-select"
             className="project-context-select"
             value={selectedProjectId}
             onChange={(e) => setSelectedProjectId(e.target.value)}
@@ -101,103 +108,167 @@ export default function Topbar() {
             ))}
           </select>
         </div>
-
         <span>/</span>
-        <span className="current" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <span className="current" id="breadcrumb-current">
           {pageTitle}
         </span>
       </div>
 
       <div className="navbar-actions">
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
+        {/* Global Search Trigger */}
+        <div
+          className="search-wrapper"
           onClick={() => openModal('global-search')}
-          style={{ gap: 8, padding: '6px 12px', color: 'var(--text-muted)' }}
+          style={{ cursor: 'pointer', position: 'relative' }}
         >
-          <span>🔍</span>
-          <span>{t('search_placeholder')}</span>
+          <span className="search-icon-inside">🔍</span>
+          <input
+            type="text"
+            id="global-search-input"
+            className="form-control"
+            placeholder={t('search_placeholder')}
+            readOnly
+            style={{ cursor: 'pointer', paddingRight: 54 }}
+          />
           <kbd
             style={{
-              fontSize: 10.5,
-              background: '#F1F5F9',
-              padding: '1px 5px',
+              position: 'absolute',
+              right: 8,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              fontSize: 10,
+              padding: '2px 5px',
               borderRadius: 4,
-              border: '1px solid #CBD5E1',
+              background: 'rgba(0,0,0,0.06)',
+              color: 'var(--text-muted)',
+              border: '1px solid var(--border-subtle)',
+              pointerEvents: 'none',
             }}
           >
             Ctrl K
           </kbd>
-        </button>
+        </div>
 
+        {/* Quick Create Button */}
         <button
           type="button"
-          className="btn btn-primary btn-sm"
+          className="btn btn-sm btn-primary"
           onClick={() => openModal('create-task')}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap', flexShrink: 0 }}
         >
-          {t('btn_create_issue')}
+          <span>+</span>
+          <span>{t('btn_create_issue_top')}</span>
         </button>
 
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={toggleLanguage}
-          title="Switch VI / EN"
-          style={{ fontWeight: 700, minWidth: 46 }}
+        {/* Segmented Language Switcher matching original */}
+        <div
+          className="lang-toggle-topbar"
+          style={{
+            display: 'inline-flex',
+            background: '#F1F5F9',
+            borderRadius: 6,
+            padding: 2,
+            border: '1px solid #E2E8F0',
+          }}
         >
-          {lang === 'vi' ? 'VI' : 'EN'}
-        </button>
-
-        {/* Notifications Bell */}
-        <div className="topbar-bell-btn-wrap" ref={notifRef}>
           <button
             type="button"
-            className="btn btn-secondary btn-sm"
-            aria-label={t('nav_notifications')}
+            className={`lang-btn ${lang === 'vi' ? 'active' : ''}`}
+            data-lang="vi"
+            onClick={() => setLanguage('vi')}
+            style={{
+              border: 'none',
+              background: lang === 'vi' ? '#FFFFFF' : 'transparent',
+              color: lang === 'vi' ? 'var(--color-royal)' : '#64748B',
+              padding: '3px 8px',
+              fontSize: 11.5,
+              fontWeight: 600,
+              borderRadius: 4,
+              cursor: 'pointer',
+            }}
+          >
+            VI
+          </button>
+          <button
+            type="button"
+            className={`lang-btn ${lang === 'en' ? 'active' : ''}`}
+            data-lang="en"
+            onClick={() => setLanguage('en')}
+            style={{
+              border: 'none',
+              background: lang === 'en' ? '#FFFFFF' : 'transparent',
+              color: lang === 'en' ? 'var(--color-royal)' : '#64748B',
+              padding: '3px 8px',
+              fontSize: 11.5,
+              fontWeight: 600,
+              borderRadius: 4,
+              cursor: 'pointer',
+            }}
+          >
+            EN
+          </button>
+        </div>
+
+        {/* Notification Bell & Popover */}
+        <div className="topbar-bell-btn-wrap" ref={notifRef} style={{ position: 'relative' }}>
+          <button
+            className="topbar-bell-btn"
+            id="topbar-bell-btn"
+            type="button"
             onClick={() => {
               setNotifOpen((o) => !o);
               setUserMenuOpen(false);
             }}
-            style={{ position: 'relative', padding: '6px 10px' }}
+            aria-label={t('notifications_title')}
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              position: 'relative',
+              padding: '6px 10px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'var(--color-midnight)',
+              borderRadius: 6,
+            }}
           >
-            <span>🔔</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
             {unreadCount > 0 && (
-              <span
-                style={{
-                  position: 'absolute',
-                  top: -4,
-                  right: -4,
-                  background: '#EF4444',
-                  color: '#FFFFFF',
-                  fontSize: 10,
-                  fontWeight: 700,
-                  minWidth: 16,
-                  height: 16,
-                  borderRadius: '50%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: '0 4px',
-                }}
-              >
+              <span id="topbar-unread-badge" className="topbar-bell-badge">
                 {unreadCount}
               </span>
             )}
           </button>
 
           {notifOpen && (
-            <div className="notification-popover">
+            <div id="notification-popover" className="notification-popover">
               <div className="notif-popover-header">
-                <strong style={{ fontSize: 13 }}>{t('nav_notifications')}</strong>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <h4 style={{ margin: 0, fontSize: 13.5, fontWeight: 700, color: 'var(--color-midnight)' }}>
+                    {t('notifications_title')}
+                  </h4>
+                  {unreadCount > 0 && (
+                    <span
+                      className="badge"
+                      style={{ background: 'rgba(239,68,68,0.1)', color: '#EF4444', fontSize: 11, fontWeight: 700 }}
+                    >
+                      {unreadCount} {isEn ? 'new' : 'mới'}
+                    </span>
+                  )}
+                </div>
                 <button
                   type="button"
-                  className="btn btn-subtle btn-sm"
                   onClick={markAllNotificationsRead}
-                  style={{ fontSize: 11.5 }}
+                  style={{ fontSize: 11.5, color: 'var(--color-royal)', border: 'none', background: 'none', cursor: 'pointer', fontWeight: 600 }}
                 >
                   {t('mark_all_read')}
                 </button>
               </div>
+
               <div className="notif-popover-list">
                 {notifications.slice(0, 6).map((n) => (
                   <div
@@ -205,10 +276,8 @@ export default function Topbar() {
                     className={`notif-popover-item ${n.unread ? 'unread' : ''}`}
                     onClick={() => {
                       markNotificationRead(n.id);
-                      if (n.targetId) {
-                        openDrawer(n.targetId);
-                        setNotifOpen(false);
-                      }
+                      setNotifOpen(false);
+                      if (n.targetId) openDrawer(n.targetId);
                     }}
                   >
                     <div className="notif-popover-item-content">
@@ -223,28 +292,38 @@ export default function Topbar() {
                   </div>
                 ))}
                 {notifications.length === 0 && (
-                  <div style={{ padding: 20, textAlign: 'center', fontSize: 12.5, color: 'var(--text-muted)' }}>
+                  <div style={{ padding: 18, textAlign: 'center', fontSize: 12.5, color: 'var(--text-muted)' }}>
                     {t('empty_notifications')}
                   </div>
                 )}
               </div>
+
               <div className="notif-popover-footer">
                 <button
                   type="button"
-                  className="btn btn-subtle btn-sm"
                   onClick={() => {
                     setNotifOpen(false);
                     navigate('notifications');
                   }}
+                  style={{
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                    color: 'var(--color-royal)',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    width: '100%',
+                    padding: '6px 0',
+                  }}
                 >
-                  {isEn ? 'View all notifications →' : 'Xem tất cả thông báo →'}
+                  {t('view_all_notifications')}
                 </button>
               </div>
             </div>
           )}
         </div>
 
-        {/* User Menu */}
+        {/* User Profile Menu */}
         <div
           className="user-profile-menu"
           ref={userRef}
@@ -252,66 +331,146 @@ export default function Topbar() {
             setUserMenuOpen((o) => !o);
             setNotifOpen(false);
           }}
+          style={{
+            position: 'relative',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '4px 8px',
+            borderRadius: 6,
+          }}
         >
-          <div className="user-avatar-circle">{getInitials(userName)}</div>
-          <div className="user-name-role">
-            <h5>{userName}</h5>
-            <p>{isEn ? 'Workspace' : 'Nhóm dự án'}</p>
+          <div
+            className="user-avatar-circle"
+            style={{
+              width: 32,
+              height: 32,
+              fontSize: 13,
+              fontWeight: 700,
+              background: 'var(--color-royal)',
+              color: '#fff',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            {getInitials(userName)}
+          </div>
+          <div className="user-name-role" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <h5 style={{ margin: 0, fontSize: 13.5, fontWeight: 600, color: 'var(--text-title)', whiteSpace: 'nowrap' }}>
+              {shortName}
+            </h5>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ color: 'var(--text-muted)' }}>
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
           </div>
 
           {userMenuOpen && (
-            <div className="user-dropdown-menu" onClick={(e) => e.stopPropagation()}>
-              <div className="user-dropdown-header">
-                <div className="user-dropdown-name">{userName}</div>
-                <div className="user-dropdown-email">{userEmail}</div>
-              </div>
-
-              <div className="user-dropdown-section-label">
-                {t('theme_picker_title')} ({THEME_OPTIONS.length})
-              </div>
-              <div className="user-theme-dots">
-                {THEME_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    className={`user-theme-dot ${theme === opt.id ? 'active' : ''}`}
-                    style={{ backgroundColor: opt.swatch }}
-                    title={isEn ? opt.labelEn : opt.labelVi}
-                    onClick={() => setTheme(opt.id)}
-                  />
-                ))}
-              </div>
-
-              <button
-                type="button"
-                className="user-dropdown-action"
-                onClick={toggleAmbient}
-              >
-                <span>✨ {t('ambient_effects_label')}</span>
-                <strong style={{ fontSize: 11.5, color: 'var(--color-royal)' }}>
-                  {ambientEnabled ? t('ambient_on') : t('ambient_off')}
-                </strong>
-              </button>
-
-              <button
-                type="button"
-                className="user-dropdown-action"
+            <div
+              className="user-profile-dropdown"
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                position: 'absolute',
+                top: 'calc(100% + 8px)',
+                right: 0,
+                background: '#FFFFFF',
+                border: '1px solid var(--border-subtle)',
+                borderRadius: 8,
+                boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
+                width: 276,
+                zIndex: 1200,
+                overflow: 'hidden',
+              }}
+            >
+              <div
+                style={{ padding: '12px 14px', borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer' }}
                 onClick={() => {
                   setUserMenuOpen(false);
                   navigate('settings');
                 }}
               >
-                <span>⚙️ {t('nav_settings')}</span>
-              </button>
+                <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--color-midnight)' }}>{userName}</div>
+                <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{userEmail}</div>
+              </div>
 
-              <button
-                type="button"
-                className="user-dropdown-action"
-                onClick={logout}
-                style={{ color: '#DC2626' }}
+              <div
+                style={{ padding: '10px 14px', borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer' }}
+                onClick={() => {
+                  setUserMenuOpen(false);
+                  navigate('settings');
+                }}
               >
-                <span>🚪 {t('logout')}</span>
-              </button>
+                <div style={{ fontSize: 12.5, color: 'var(--color-midnight)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span>⚙️</span>
+                  <span>{t('nav_settings')}</span>
+                </div>
+              </div>
+
+              <div style={{ padding: '10px 14px', borderBottom: '1px solid var(--border-subtle)' }}>
+                <div
+                  style={{
+                    fontSize: 11,
+                    color: 'var(--text-muted)',
+                    fontWeight: 600,
+                    textTransform: 'uppercase',
+                    marginBottom: 8,
+                  }}
+                >
+                  {t('theme_picker_title')}
+                </div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {THEME_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      title={isEn ? opt.labelEn : opt.labelVi}
+                      onClick={() => setTheme(opt.id)}
+                      style={{
+                        width: 22,
+                        height: 22,
+                        borderRadius: '50%',
+                        background: opt.swatch,
+                        border: '2px solid #FFF',
+                        boxShadow: theme === opt.id ? '0 0 0 2px var(--color-royal)' : '0 0 0 1px #CBD5E1',
+                        cursor: 'pointer',
+                      }}
+                    />
+                  ))}
+                </div>
+                <div className="ambient-toggle-row" style={{ marginTop: 8, paddingTop: 8 }}>
+                  <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-title)' }}>
+                    {t('ambient_effects_label')}
+                  </span>
+                  <button
+                    type="button"
+                    className="ambient-toggle-btn"
+                    data-active={ambientEnabled ? 'true' : 'false'}
+                    onClick={toggleAmbient}
+                  >
+                    <span>{ambientEnabled ? t('ambient_on') : t('ambient_off')}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div
+                onClick={logout}
+                style={{
+                  padding: '10px 14px',
+                  cursor: 'pointer',
+                  color: '#DC2626',
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <span>🚪</span>
+                <span>{t('nav_logout')}</span>
+              </div>
             </div>
           )}
         </div>
