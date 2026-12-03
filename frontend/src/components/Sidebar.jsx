@@ -3,33 +3,103 @@ import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 import { getInitials } from '../utils/workflow';
 
-const NAV_GROUPS = [
+const SIDEBAR_ITEMS = [
   {
-    sectionKey: 'nav_sec_workspace',
-    items: [
-      { id: 'dashboard', labelKey: 'nav_dashboard', icon: '📊' },
-      { id: 'projects', labelKey: 'nav_projects', icon: '📁' },
-      { id: 'initiatives', labelKey: 'nav_initiatives', icon: '🎯' },
-    ],
+    id: 'dashboard',
+    labelKey: 'nav_dashboard',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="3" y="3" width="7" height="9" />
+        <rect x="14" y="3" width="7" height="5" />
+        <rect x="14" y="12" width="7" height="9" />
+        <rect x="3" y="16" width="7" height="5" />
+      </svg>
+    ),
   },
   {
-    sectionKey: 'nav_sec_agile',
-    items: [
-      { id: 'sprints', labelKey: 'nav_sprints', icon: '🔄' },
-      { id: 'backlog', labelKey: 'nav_backlog', icon: '📋' },
-      { id: 'sprint-board', labelKey: 'nav_sprint_board', icon: '📌' },
-      { id: 'issues', labelKey: 'nav_issues', icon: '🎫' },
-      { id: 'my-tasks', labelKey: 'nav_my_tasks', icon: '✅' },
-    ],
+    id: 'projects',
+    labelKey: 'nav_projects',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+      </svg>
+    ),
   },
   {
-    sectionKey: 'nav_sec_delivery',
-    items: [
-      { id: 'workflow', labelKey: 'nav_workflow', icon: '⚡' },
-      { id: 'repositories', labelKey: 'nav_repositories', icon: '💻' },
-      { id: 'reports', labelKey: 'nav_reports', icon: '📈' },
-      { id: 'members', labelKey: 'nav_members', icon: '👥' },
-    ],
+    id: 'initiatives',
+    labelKey: 'nav_initiatives',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="10" />
+        <circle cx="12" cy="12" r="6" />
+        <circle cx="12" cy="12" r="2" />
+      </svg>
+    ),
+  },
+  {
+    id: 'sprints',
+    labelKey: 'nav_sprints',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+      </svg>
+    ),
+  },
+  {
+    id: 'backlog',
+    labelKey: 'nav_backlog',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <line x1="8" y1="6" x2="21" y2="6" />
+        <line x1="8" y1="12" x2="21" y2="12" />
+        <line x1="8" y1="18" x2="21" y2="18" />
+        <line x1="3" y1="6" x2="3.01" y2="6" />
+        <line x1="3" y1="12" x2="3.01" y2="12" />
+        <line x1="3" y1="18" x2="3.01" y2="18" />
+      </svg>
+    ),
+  },
+  {
+    id: 'sprint-board',
+    labelKey: 'nav_sprint_board',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="2" />
+        <path d="M9 3v18" />
+        <path d="M15 3v18" />
+      </svg>
+    ),
+  },
+  {
+    id: 'workflow',
+    labelKey: 'nav_workflow',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+      </svg>
+    ),
+  },
+  {
+    id: 'repositories',
+    labelKey: 'nav_repositories',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+        <path d="M9 18c-4.51 2-5-2-7-2" />
+      </svg>
+    ),
+  },
+  {
+    id: 'reports',
+    labelKey: 'nav_reports',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <line x1="18" y1="20" x2="18" y2="10" />
+        <line x1="12" y1="20" x2="12" y2="4" />
+        <line x1="6" y1="20" x2="6" y2="14" />
+      </svg>
+    ),
   },
 ];
 
@@ -38,134 +108,93 @@ export default function Sidebar() {
     session,
     route,
     navigate,
-    sidebarCollapsed,
     setSidebarCollapsed,
     mobileSidebarOpen,
     setMobileSidebarOpen,
   } = useApp();
-  const { isEn, t } = useLanguage();
+  const { t } = useLanguage();
 
   const activeNavId =
     route.tab === 'project-detail'
       ? 'projects'
       : route.tab === 'issue-detail' || route.tab === 'create-task'
-        ? 'issues'
+        ? 'backlog'
         : route.tab === 'repo-detail'
           ? 'repositories'
           : route.tab;
 
   const userName = session?.name || 'Thái Hoàng Nguyễn';
-  const roleLabel =
-    session?.role === 'LEADER'
-      ? isEn
-        ? 'Team Lead'
-        : 'Trưởng nhóm'
-      : isEn
-        ? 'Member'
-        : 'Thành viên';
 
   return (
     <>
-      {mobileSidebarOpen && (
-        <div
-          className="sidebar-backdrop active"
-          onClick={() => setMobileSidebarOpen(false)}
-        />
-      )}
-
-      <aside className={`app-sidebar ${mobileSidebarOpen ? 'mobile-open' : ''}`}>
+      <aside className={`app-sidebar ${mobileSidebarOpen ? 'mobile-open' : ''}`} id="appSidebar">
         <div className="sidebar-header">
-          <div
-            className="brand-box"
-            role="button"
-            tabIndex={0}
-            onClick={() => navigate('dashboard')}
-            onKeyDown={(e) => e.key === 'Enter' && navigate('dashboard')}
-            style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}
-          >
-            <span
-              className="brand-logo-jiraiya"
-              style={{
-                fontSize: 21,
-                fontWeight: 800,
-                letterSpacing: '-0.02em',
-                color: '#FFFFFF',
-              }}
-            >
+          <div className="brand-box" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+            <div className="brand-logo-jiraiya" style={{ cursor: 'pointer' }} onClick={() => navigate('dashboard')}>
               <span className="logo-jirai">Jirai</span>
-              <span className="logo-ya" style={{ color: '#93C5FD' }}>ya</span>
-            </span>
-          </div>
-
-          <button
-            type="button"
-            className="sidebar-collapse-btn"
-            aria-label="Toggle sidebar"
-            onClick={() => setSidebarCollapsed((c) => !c)}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              {sidebarCollapsed ? (
-                <polyline points="9 18 15 12 9 6" />
-              ) : (
-                <polyline points="15 18 9 12 15 6" />
-              )}
-            </svg>
-          </button>
-        </div>
-
-        <div className="sidebar-main">
-          <nav className="sidebar-nav">
-            {NAV_GROUPS.map((group) => (
-              <div key={group.sectionKey} style={{ marginBottom: 14 }}>
-                <div className="nav-section-title">{t(group.sectionKey)}</div>
-                {group.items.map((item) => {
-                  const isActive = activeNavId === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className={`nav-item ${isActive ? 'active' : ''}`}
-                      onClick={() => navigate(item.id)}
-                      style={{ width: '100%', textAlign: 'left', border: 'none' }}
-                    >
-                      <span className="nav-icon">{item.icon}</span>
-                      <span>{t(item.labelKey)}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-          </nav>
-        </div>
-
-        <div className="sidebar-footer">
-          <div className="sidebar-footer-divider" />
-          <div
-            className="sidebar-user-card"
-            onClick={() => navigate('settings')}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => e.key === 'Enter' && navigate('settings')}
-          >
-            <div className="user-avatar">{getInitials(userName)}</div>
-            <div className="sidebar-user-info">
-              <div className="sidebar-user-name">{userName}</div>
-              <div className="sidebar-user-role">{roleLabel}</div>
+              <span className="logo-ya">ya</span>
             </div>
             <button
               type="button"
-              className="sidebar-gear-btn sidebar-user-settings-btn"
-              title={t('nav_settings')}
+              className="sidebar-collapse-btn"
+              id="btn-toggle-sidebar"
+              onClick={() => setSidebarCollapsed((c) => !c)}
+              aria-label="Toggle sidebar"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                <line x1="9" y1="3" x2="9" y2="21" />
+                <path d="m14 9-3 3 3 3" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div className="sidebar-main">
+          <ul className="sidebar-nav">
+            <li className="nav-section-title">{t('nav_workspace')}</li>
+            {SIDEBAR_ITEMS.map((item) => (
+              <li
+                key={item.id}
+                className={`nav-item ${activeNavId === item.id ? 'active' : ''}`}
+                onClick={() => navigate(item.id)}
+              >
+                <span className="nav-icon">{item.icon}</span>
+                <span>{t(item.labelKey)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="sidebar-footer">
+          <div className="sidebar-user-card" onClick={() => navigate('settings')} style={{ cursor: 'pointer' }}>
+            <div className="user-avatar">{getInitials(userName)}</div>
+            <div className="sidebar-user-info">
+              <div className="sidebar-user-name">{userName}</div>
+            </div>
+            <button
+              type="button"
+              className="sidebar-gear-btn"
               onClick={(e) => {
                 e.stopPropagation();
                 navigate('settings');
               }}
+              aria-label={t('nav_settings')}
+              title={t('nav_settings')}
             >
-              ⚙️
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
             </button>
           </div>
         </div>
       </aside>
+
+      <div
+        className={`sidebar-backdrop ${mobileSidebarOpen ? 'active' : ''}`}
+        onClick={() => setMobileSidebarOpen(false)}
+      />
     </>
   );
 }

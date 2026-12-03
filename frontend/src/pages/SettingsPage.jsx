@@ -1,154 +1,246 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 import { THEME_OPTIONS, useTheme } from '../context/ThemeContext';
+import { getInitials } from '../utils/workflow';
 
 export default function SettingsPage() {
   const {
     session,
+    setSession,
     logout,
-    activeProject,
-    projectSettings,
-    updateProjectSettings,
+    projects,
+    showToast,
   } = useApp();
   const { lang, isEn, setLanguage, t } = useLanguage();
   const { theme, setTheme, ambientEnabled, toggleAmbient } = useTheme();
 
+  const [name, setName] = useState(session?.name || 'Thái Hoàng Nguyễn');
+  const [email, setEmail] = useState(session?.email || 'thaihoang2006@gmail.com');
+  const [jobTitle, setJobTitle] = useState('Lập trình viên Fullstack');
+  const [phone, setPhone] = useState('@thaihoang2006');
+  const [bio, setBio] = useState('');
+
+  const handleSaveProfile = (e) => {
+    e.preventDefault();
+    if (!name.trim() || !email.trim()) return;
+    setSession((prev) => ({ ...(prev || {}), name: name.trim(), email: email.trim() }));
+    showToast(isEn ? 'Profile updated' : 'Đã lưu thông tin cá nhân', 'success');
+  };
+
   return (
-    <section className="view-section">
-      <div style={{ marginBottom: 20 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-title)', marginBottom: 4 }}>
-          {t('nav_settings')}
-        </h1>
-        <p style={{ fontSize: 13.5, color: 'var(--text-muted)' }}>
-          {isEn
-            ? 'Customize theme palette, background effects, language, and project workflow rules.'
-            : 'Tùy chỉnh giao diện, hiệu ứng nền, ngôn ngữ và quy tắc làm việc của dự án.'}
-        </p>
+    <section id="view-settings" className="view-section">
+      <div className="page-header" style={{ marginBottom: 20 }}>
+        <div>
+          <h1 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{t('nav_settings')}</h1>
+          <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>{t('settings_subtitle')}</p>
+        </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.3fr) minmax(0, 1fr)', gap: 18 }}>
-        {/* Left: Theme & Ambient & Language */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <div className="card" style={{ padding: 20 }}>
-            <h3 style={{ fontSize: 15.5, fontWeight: 700, marginBottom: 6 }}>
-              🎨 {t('theme_picker_title')} ({THEME_OPTIONS.length})
+      {/* 1. Personal Profile Card */}
+      <div className="card" style={{ padding: 24, marginBottom: 22, maxWidth: 920 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20, borderBottom: '1px solid var(--border-color)', paddingBottom: 14 }}>
+          <div>
+            <h3 style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-title)', marginBottom: 4 }}>
+              {t('settings_profile_title')}
             </h3>
-            <p style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 14 }}>
-              {isEn
-                ? 'Classic Blue stays clean & static. Other palettes feature subtle ambient effects behind text and cards.'
-                : 'Xanh Dương (Gốc) giữ nguyên tĩnh gọn. Các màu còn lại có hiệu ứng nhẹ chạy phía sau nền chữ.'}
+            <p style={{ fontSize: 12.5, color: 'var(--text-muted)', margin: 0 }}>
+              {t('settings_profile_desc')}
             </p>
+          </div>
+          <button type="button" className="btn btn-danger btn-sm" onClick={logout}>
+            🚪 {t('nav_logout')}
+          </button>
+        </div>
 
-            <div className="theme-options-grid" style={{ minWidth: 0 }}>
-              {THEME_OPTIONS.map((opt) => {
-                const active = theme === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    className={`theme-option-btn ${active ? 'active' : ''}`}
-                    onClick={() => setTheme(opt.id)}
-                  >
-                    <span className="theme-color-preview" style={{ backgroundColor: opt.swatch }} />
-                    <span>{isEn ? opt.labelEn : opt.labelVi}</span>
-                  </button>
-                );
-              })}
+        <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', gap: 24, alignItems: 'start' }}>
+          <div style={{ textAlign: 'center' }}>
+            <div
+              className="user-avatar-circle"
+              style={{
+                width: 80,
+                height: 80,
+                fontSize: 28,
+                fontWeight: 700,
+                margin: '0 auto 10px',
+                background: 'var(--color-royal)',
+                color: '#fff',
+                boxShadow: '0 4px 12px rgba(37,59,115,0.2)',
+              }}
+            >
+              {getInitials(name)}
             </div>
-
-            <div className="ambient-toggle-row" style={{ marginTop: 16 }}>
-              <div>
-                <div style={{ fontSize: 13.5, fontWeight: 600 }}>{t('ambient_effects_label')}</div>
-                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                  {isEn
-                    ? 'Toggle falling petals / leaves / snow overlay across non-blue themes.'
-                    : 'Bật hoặc tắt hiệu ứng hoa anh đào, lá cây rơi trên giao diện.'}
-                </div>
-              </div>
-              <button
-                type="button"
-                className="ambient-toggle-btn"
-                data-active={ambientEnabled ? 'true' : 'false'}
-                onClick={toggleAmbient}
-              >
-                <span>{ambientEnabled ? '✨' : '⏸'}</span>
-                <span>{ambientEnabled ? t('ambient_on') : t('ambient_off')}</span>
-              </button>
-            </div>
+            <span style={{ fontSize: 11.5, color: 'var(--text-muted)', display: 'block' }}>
+              {isEn ? 'Avatar' : 'Ảnh đại diện'}
+            </span>
           </div>
 
-          <div className="card" style={{ padding: 20 }}>
-            <h3 style={{ fontSize: 15.5, fontWeight: 700, marginBottom: 12 }}>
-              🌐 {isEn ? 'Display Language' : 'Ngôn ngữ hiển thị'}
-            </h3>
-            <div style={{ display: 'flex', gap: 10 }}>
-              <button
-                type="button"
-                className={`btn ${lang === 'vi' ? 'btn-primary' : 'btn-secondary'}`}
-                onClick={() => setLanguage('vi')}
-              >
-                🇻🇳 Tiếng Việt
-              </button>
-              <button
-                type="button"
-                className={`btn ${lang === 'en' ? 'btn-primary' : 'btn-secondary'}`}
-                onClick={() => setLanguage('en')}
-              >
-                🇬🇧 English
-              </button>
+          <div>
+            <form onSubmit={handleSaveProfile}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-title)', display: 'block', marginBottom: 6 }}>
+                    {isEn ? 'Full Name' : 'Họ và tên'} <span style={{ color: '#DC2626' }}>*</span>
+                  </label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-title)', display: 'block', marginBottom: 6 }}>
+                    {isEn ? 'Contact Email' : 'Email liên hệ'} <span style={{ color: '#DC2626' }}>*</span>
+                  </label>
+                  <input
+                    type="email"
+                    className="form-control"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-title)', display: 'block', marginBottom: 6 }}>
+                    {isEn ? 'Role / Specialty' : 'Vị trí chuyên môn'}
+                  </label>
+                  <select className="form-control" value={jobTitle} onChange={(e) => setJobTitle(e.target.value)}>
+                    <option value="Lập trình viên Frontend">🎨 Frontend Developer</option>
+                    <option value="Lập trình viên Backend">⚙️ Backend Developer</option>
+                    <option value="Lập trình viên Fullstack">💻 Fullstack Developer</option>
+                    <option value="Kỹ sư kiểm thử (Tester / QA)">🐞 QA / Tester</option>
+                    <option value="Kỹ sư DevOps / Hạ tầng">🚀 DevOps Engineer</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-title)', display: 'block', marginBottom: 6 }}>
+                    {isEn ? 'Phone / Handle' : 'Số điện thoại / Telegram'}
+                  </label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div style={{ marginBottom: 18 }}>
+                <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-title)', display: 'block', marginBottom: 6 }}>
+                  {isEn ? 'Short Bio' : 'Giới thiệu ngắn (Bio)'}
+                </label>
+                <textarea
+                  rows={2}
+                  className="form-control"
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  placeholder={isEn ? 'Notes about your main responsibilities...' : 'Ghi chú về trách nhiệm chính hoặc kỹ năng của bạn...'}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button type="submit" className="btn btn-primary" style={{ padding: '8px 20px', fontSize: 13, fontWeight: 600 }}>
+                  {t('settings_btn_save_profile')}
+                </button>
+              </div>
+            </form>
+
+            {/* Roles by Project */}
+            <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px dashed var(--border-color)' }}>
+              <h4 style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-title)', margin: '0 0 10px 0' }}>
+                📂 {isEn ? 'Your Role Across Projects' : 'Vai trò của bạn theo từng Dự án'}
+              </h4>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 10 }}>
+                {projects.map((p) => (
+                  <div
+                    key={p.id}
+                    style={{
+                      padding: '10px 12px',
+                      border: '1px solid var(--border-color)',
+                      borderRadius: 8,
+                      background: 'var(--bg-page)',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 8,
+                    }}
+                  >
+                    <span style={{ fontSize: 12.5, fontWeight: 600 }}>{p.name}</span>
+                    <span className={`project-role-badge ${p.myRole === 'LEADER' ? 'role-leader' : 'role-member'}`}>
+                      {p.myRole === 'LEADER' ? t('role_leader') : t('role_member')}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
+      </div>
 
-        {/* Right: Workflow Rules & Account */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <div className="card" style={{ padding: 20 }}>
-            <h3 style={{ fontSize: 15.5, fontWeight: 700, marginBottom: 12 }}>
-              ⚡ {isEn ? 'Project Workflow Rules' : 'Quy tắc quy trình'} · {activeProject?.id}
-            </h3>
+      {/* 2. Google Account Security Card */}
+      <div className="card" style={{ padding: '22px 24px', marginBottom: 22, maxWidth: 920 }}>
+        <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-title)', marginBottom: 4 }}>
+          {t('settings_google_title')}
+        </h3>
+        <p style={{ fontSize: 12.5, color: 'var(--text-muted)', margin: 0 }}>{t('settings_google_desc')}</p>
+      </div>
 
-            <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 0', cursor: 'pointer', borderBottom: '1px solid var(--border-subtle)' }}>
-              <div>
-                <div style={{ fontWeight: 600, fontSize: 13 }}>
-                  {isEn ? 'Enforce sequential 5-step transitions' : 'Bắt buộc đi tuần tự 5 bước'}
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                  {isEn ? 'Prevent jumping from To Do directly to Done.' : 'Ngăn kéo thẳng công việc từ Cần làm sang Hoàn thành.'}
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={Boolean(projectSettings.autoAssignWorkflow)}
-                onChange={(e) => updateProjectSettings({ autoAssignWorkflow: e.target.checked })}
-              />
-            </label>
+      {/* 3. Theme & Language Grid */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 20, maxWidth: 920 }}>
+        <div className="card" style={{ padding: 22 }}>
+          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>{t('settings_themes_title')}</h3>
+          <p style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 14 }}>{t('settings_themes_desc')}</p>
 
-            <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 0', cursor: 'pointer' }}>
-              <div>
-                <div style={{ fontWeight: 600, fontSize: 13 }}>
-                  {isEn ? 'Show Git Pull Request check during review' : 'Hiển thị kiểm tra Pull Request khi duyệt'}
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                  {isEn ? 'Attach branch & commit history inside Quick Drawer.' : 'Đính kèm nhánh code và commit ngay trong khung xem nhanh.'}
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={Boolean(projectSettings.requireGitPrBeforeReview)}
-                onChange={(e) => updateProjectSettings({ requireGitPrBeforeReview: e.target.checked })}
-              />
-            </label>
+          <div className="theme-options-grid" style={{ minWidth: 0 }}>
+            {THEME_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={`theme-option-btn ${theme === opt.id ? 'active' : ''}`}
+                onClick={() => setTheme(opt.id)}
+              >
+                <span className="theme-color-preview" style={{ backgroundColor: opt.swatch }} />
+                <span>{isEn ? opt.labelEn : opt.labelVi}</span>
+              </button>
+            ))}
           </div>
 
-          <div className="card" style={{ padding: 20 }}>
-            <h3 style={{ fontSize: 15.5, fontWeight: 700, marginBottom: 10 }}>
-              👤 {isEn ? 'Signed-in Account' : 'Tài khoản Google đang đăng nhập'}
-            </h3>
-            <div style={{ fontSize: 13.5, fontWeight: 600 }}>{session?.name}</div>
-            <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 14 }}>{session?.email}</div>
-            <button type="button" className="btn btn-danger btn-sm" onClick={logout}>
-              🚪 {t('logout')}
+          <div className="ambient-toggle-row" style={{ marginTop: 14 }}>
+            <span style={{ fontSize: 12.5, fontWeight: 600 }}>{t('ambient_effects_label')}</span>
+            <button
+              type="button"
+              className="ambient-toggle-btn"
+              data-active={ambientEnabled ? 'true' : 'false'}
+              onClick={toggleAmbient}
+            >
+              <span>{ambientEnabled ? t('ambient_on') : t('ambient_off')}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="card" style={{ padding: 22 }}>
+          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>{t('settings_lang_title')}</h3>
+          <p style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 14 }}>{t('settings_lang_desc')}</p>
+
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button
+              type="button"
+              className={`btn ${lang === 'vi' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setLanguage('vi')}
+            >
+              🇻🇳 Tiếng Việt
+            </button>
+            <button
+              type="button"
+              className={`btn ${lang === 'en' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setLanguage('en')}
+            >
+              🇬🇧 English
             </button>
           </div>
         </div>

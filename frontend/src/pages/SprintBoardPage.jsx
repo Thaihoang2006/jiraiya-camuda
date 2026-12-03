@@ -1,15 +1,15 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { getWorkflowStageLabel, normalizeWorkflowStage, STAGES } from '../utils/workflow';
+import { cleanSprintName, getWorkflowStageLabel, normalizeWorkflowStage, STAGES } from '../utils/workflow';
 import IssueCard from '../components/IssueCard';
 
 const BOARD_COLUMNS = [
-  { id: STAGES.TODO, titleEn: 'TO DO', titleVi: 'CẦN LÀM' },
-  { id: STAGES.DOING, titleEn: 'IN PROGRESS', titleVi: 'ĐANG LÀM' },
-  { id: STAGES.IN_REVIEW, titleEn: 'IN REVIEW', titleVi: 'CHỜ DUYỆT' },
-  { id: STAGES.TESTING, titleEn: 'TESTING', titleVi: 'KIỂM THỬ QA' },
-  { id: STAGES.DONE, titleEn: 'DONE', titleVi: 'HOÀN THÀNH' },
+  { id: STAGES.TODO, titleEn: 'TO DO', titleVi: 'TO DO' },
+  { id: STAGES.DOING, titleEn: 'IN PROGRESS', titleVi: 'IN PROGRESS' },
+  { id: STAGES.IN_REVIEW, titleEn: 'IN REVIEW', titleVi: 'IN REVIEW' },
+  { id: STAGES.TESTING, titleEn: 'TESTING', titleVi: 'TESTING' },
+  { id: STAGES.DONE, titleEn: 'DONE', titleVi: 'DONE' },
 ];
 
 export default function SprintBoardPage() {
@@ -24,6 +24,7 @@ export default function SprintBoardPage() {
     transitionTaskStatus,
     openDrawer,
     openModal,
+    navigate,
   } = useApp();
   const { isEn, t } = useLanguage();
 
@@ -75,6 +76,11 @@ export default function SprintBoardPage() {
     });
   }, [tasks, selectedProjectId, currentSprint, scope, assigneeFilter, searchQuery, session]);
 
+  const totalSp = boardTasks.reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
+  const doneSp = boardTasks
+    .filter((item) => normalizeWorkflowStage(item.status) === STAGES.DONE)
+    .reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
+
   const assignees = useMemo(() => {
     const set = new Set(
       tasks
@@ -105,118 +111,120 @@ export default function SprintBoardPage() {
   };
 
   return (
-    <section className="view-section">
-      {/* Header Row */}
-      <div
-        className="scrum-board-header"
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 12,
-          marginBottom: 14,
-        }}
-      >
+    <section id="view-scrum-board" className="view-section">
+      <div className="page-header" style={{ marginBottom: 14 }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-title)', margin: 0 }}>
-              {t('board_title')}
-            </h1>
+            <h1 style={{ margin: 0 }}>{t('board_title')}</h1>
 
             <select
               id="scrum-board-sprint-select"
-              className="form-control"
               value={currentSprint?.id || ''}
               onChange={(e) => setSelectedSprintId(e.target.value)}
-              style={{ width: 'auto', minWidth: 190, fontWeight: 600 }}
+              style={{
+                padding: '5px 12px',
+                borderRadius: 6,
+                border: '1.5px solid #CBD5E1',
+                background: '#FFFFFF',
+                fontSize: 13,
+                fontWeight: 600,
+                color: '#1E293B',
+                cursor: 'pointer',
+                outline: 'none',
+                boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+              }}
             >
               {projectSprints.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name} ({s.status === 'ACTIVE' ? (isEn ? 'Active' : 'Đang diễn ra') : s.status})
+                  {cleanSprintName(s.name)} ({s.status === 'ACTIVE' ? (isEn ? 'Active' : 'Đang diễn ra') : s.status})
                 </option>
               ))}
             </select>
 
             {currentSprint && (
-              <span className="badge badge-yellow">
-                {currentSprint.name} ({currentSprint.status})
+              <span
+                className="badge"
+                id="scrum-board-sprint-badge"
+                style={{
+                  fontSize: 12,
+                  fontWeight: 700,
+                  background: '#FEF3C7',
+                  color: '#B45309',
+                  border: '1px solid #FCD34D',
+                }}
+              >
+                {cleanSprintName(currentSprint.name)} ({currentSprint.status})
               </span>
             )}
           </div>
 
           {currentSprint?.goal && (
-            <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 6 }}>
-              {isEn ? 'Sprint Goal' : 'Mục tiêu Sprint'}: {currentSprint.goal}
+            <p style={{ color: 'var(--text-muted)', fontSize: 13, marginTop: 4 }} id="scrum-board-sprint-goal">
+              {isEn ? 'Sprint Goal:' : 'Mục tiêu Sprint:'} {currentSprint.goal}
             </p>
           )}
         </div>
 
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-secondary" onClick={() => navigate('reports')}>
+            {t('scrum_burndown')}
+          </button>
+          <button type="button" className="btn btn-primary" onClick={() => openModal('create-task')}>
+            {t('scrum_add_issue')}
+          </button>
           {currentSprint?.status === 'ACTIVE' && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => openModal('complete-sprint', currentSprint)}
-            >
+            <button type="button" className="btn btn-secondary" onClick={() => openModal('complete-sprint', currentSprint)}>
               ✓ {t('sprint_complete_btn')}
             </button>
           )}
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={() => openModal('create-task')}
-          >
-            {t('btn_create_issue')}
-          </button>
         </div>
       </div>
 
-      {/* Filters Bar */}
+      {/* Board Controls */}
       <div
         className="card"
         style={{
-          padding: '10px 14px',
+          padding: '10px 16px',
           marginBottom: 16,
           display: 'flex',
-          alignItems: 'center',
           justifyContent: 'space-between',
+          alignItems: 'center',
           flexWrap: 'wrap',
-          gap: 10,
+          gap: 12,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <div className="table-tabs" style={{ marginBottom: 0 }}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div className="view-mode-toggle-group">
             <button
               type="button"
-              className={`tab-btn ${viewMode === 'board' ? 'active' : ''}`}
+              className={`view-mode-btn ${viewMode === 'board' ? 'active' : ''}`}
               onClick={() => setViewMode('board')}
             >
-              ⊞ {t('board_view')}
+              <span>⊞</span> <span>{t('board_view')}</span>
             </button>
             <button
               type="button"
-              className={`tab-btn ${viewMode === 'list' ? 'active' : ''}`}
+              className={`view-mode-btn ${viewMode === 'list' ? 'active' : ''}`}
               onClick={() => setViewMode('list')}
             >
-              ☰ {t('list_view')}
+              <span>☰</span> <span>{t('list_view')}</span>
             </button>
           </div>
 
-          <div className="table-tabs" style={{ marginBottom: 0 }}>
+          <div className="scope-toggle-group">
             <button
               type="button"
-              className={`tab-btn ${scope === 'all' ? 'active' : ''}`}
+              className={`scope-toggle-btn ${scope === 'all' ? 'active' : ''}`}
               onClick={() => setScope('all')}
             >
-              👥 {t('filter_all_team')}
+              {t('filter_all_team')}
             </button>
             <button
               type="button"
-              className={`tab-btn ${scope === 'mine' ? 'active' : ''}`}
+              className={`scope-toggle-btn ${scope === 'mine' ? 'active' : ''}`}
               onClick={() => setScope('mine')}
             >
-              👤 {t('filter_my_work')}
+              {t('filter_my_work')}
             </button>
           </div>
 
@@ -226,28 +234,35 @@ export default function SprintBoardPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('board_search_placeholder')}
-            style={{ width: 220, fontSize: 13 }}
+            style={{ width: 190, padding: '6px 12px', fontSize: 13 }}
           />
+
+          <select
+            className="form-control"
+            value={assigneeFilter}
+            onChange={(e) => setAssigneeFilter(e.target.value)}
+            style={{ width: 180, padding: '6px 10px', fontSize: 13 }}
+          >
+            <option value="ALL">{t('filter_all_members')}</option>
+            {assignees.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
         </div>
 
-        <select
-          className="form-control"
-          value={assigneeFilter}
-          onChange={(e) => setAssigneeFilter(e.target.value)}
-          style={{ width: 200, fontSize: 13 }}
-        >
-          <option value="ALL">{t('filter_all_members')}</option>
-          {assignees.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
+        <div style={{ fontSize: 13, fontWeight: 600 }}>
+          {isEn ? 'Total SP:' : 'Tổng SP:'}{' '}
+          <span style={{ color: 'var(--color-royal)' }}>{totalSp} SP</span> (
+          {isEn ? 'Done:' : 'Hoàn thành:'}{' '}
+          <span style={{ color: '#16A34A' }}>{doneSp} SP</span>)
+        </div>
       </div>
 
-      {/* 5-Column Sequential Kanban Board */}
+      {/* 5 Columns Kanban Board */}
       {viewMode === 'board' ? (
-        <div id="scrum-board-columns-container">
+        <div className="kanban-board-container" id="scrum-board-columns-container">
           {BOARD_COLUMNS.map((col) => {
             const colTasks = boardTasks.filter((item) => {
               const norm = normalizeWorkflowStage(item.status);
@@ -267,13 +282,13 @@ export default function SprintBoardPage() {
                 onDrop={(e) => handleDrop(e, col.id)}
               >
                 <div className="kanban-column-header">
-                  <span className="column-title">{isEn ? col.titleEn : col.titleVi}</span>
-                  <span className="column-count">{colTasks.length}</span>
+                  <span className="kanban-column-title column-title">{isEn ? col.titleEn : col.titleVi}</span>
+                  <span className="kanban-column-badge column-count">{colTasks.length}</span>
                 </div>
 
                 <div className="kanban-card-list">
                   {colTasks.map((task) => {
-                    const epic = projectEpics.find((ep) => ep.id === task.epicId);
+                    const epic = projectEpics.find((ep) => ep.id === task.epicId || ep.key === task.epicId);
                     return (
                       <IssueCard
                         key={task.id}
