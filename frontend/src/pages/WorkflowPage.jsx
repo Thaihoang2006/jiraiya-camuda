@@ -237,46 +237,43 @@ export default function WorkflowPage() {
                       📤 {t('btn_submit_review')}
                     </button>
                   )}
-                  {st === STAGES.IN_REVIEW && (
+                  {(st === STAGES.IN_REVIEW || st === STAGES.TESTING) && (
                     <>
                       <button
                         type="button"
                         className="btn btn-sm"
-                        style={{ background: '#16A34A', color: '#FFFFFF', border: 'none' }}
-                        onClick={() => transitionTaskStatus(task.id, STAGES.TESTING)}
+                        title={st === STAGES.IN_REVIEW ? t('btn_approve_review') : t('btn_qa_pass')}
+                        aria-label={st === STAGES.IN_REVIEW ? t('btn_approve_review') : t('btn_qa_pass')}
+                        style={{ background: '#16A34A', color: '#FFFFFF', border: 'none', minWidth: 34, fontWeight: 700 }}
+                        onClick={() =>
+                          transitionTaskStatus(
+                            task.id,
+                            st === STAGES.IN_REVIEW ? STAGES.TESTING : STAGES.DONE
+                          )
+                        }
                       >
-                        ✓ {t('btn_approve_review')}
+                        ✓
                       </button>
                       <button
                         type="button"
                         className="btn btn-danger btn-sm"
-                        onClick={() => transitionTaskStatus(task.id, STAGES.DOING, 'Returned from review')}
+                        title={st === STAGES.IN_REVIEW ? t('btn_reject_review') : t('btn_qa_fail')}
+                        aria-label={st === STAGES.IN_REVIEW ? t('btn_reject_review') : t('btn_qa_fail')}
+                        style={{ minWidth: 34, fontWeight: 700 }}
+                        onClick={() =>
+                          transitionTaskStatus(
+                            task.id,
+                            STAGES.DOING,
+                            st === STAGES.IN_REVIEW ? 'Returned from review' : 'QA check failed'
+                          )
+                        }
                       >
-                        ✕ {t('btn_reject_review')}
-                      </button>
-                    </>
-                  )}
-                  {st === STAGES.TESTING && (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        style={{ background: '#16A34A', color: '#FFFFFF', border: 'none' }}
-                        onClick={() => transitionTaskStatus(task.id, STAGES.DONE)}
-                      >
-                        ✓ {t('btn_qa_pass')}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-danger btn-sm"
-                        onClick={() => transitionTaskStatus(task.id, STAGES.DOING, 'QA check failed')}
-                      >
-                        ✕ {t('btn_qa_fail')}
+                        ✕
                       </button>
                     </>
                   )}
                   <button type="button" className="btn btn-secondary btn-sm" onClick={() => openDrawer(task.id)}>
-                    {isEn ? 'Inspect' : 'Xem'}
+                    {isEn ? 'View' : 'Xem'}
                   </button>
                 </div>
               </div>
