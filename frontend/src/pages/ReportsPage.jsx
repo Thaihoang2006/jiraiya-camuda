@@ -37,7 +37,7 @@ export default function ReportsPage() {
       <div className="page-header" style={{ marginBottom: 16 }}>
         <div>
           <h1 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span>📊</span> <span>{t('reports_heading')}</span>
+            <span>{t('reports_heading')}</span>
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>{t('reports_subtitle')}</p>
         </div>
@@ -73,7 +73,7 @@ export default function ReportsPage() {
 
         <div className="stat-box">
           <div className="stat-box-title">
-            <span>🎯</span> <span>{t('reports_commit_rate')}</span>
+            <span>{t('reports_commit_rate')}</span>
           </div>
           <div className="stat-box-number" style={{ color: '#1E293B' }}>
             {completionRate}%
@@ -85,7 +85,7 @@ export default function ReportsPage() {
 
         <div className="stat-box">
           <div className="stat-box-title">
-            <span>✅</span> <span>{t('reports_resolved_title')}</span>
+            <span>{t('reports_resolved_title')}</span>
           </div>
           <div className="stat-box-number" style={{ color: '#1E293B' }}>
             {doneTasks.length}
@@ -144,11 +144,10 @@ export default function ReportsPage() {
               border: '1px solid rgba(37,99,235,0.2)',
             }}
           >
-            ℹ️{' '}
             <em>
               {isEn
                 ? 'Live Sprint capacity and remaining Story Points overview.'
-                : 'Biểu diễn khối lượng Story Points đã hoàn thành và phần còn lại của Sprint hiện tại.'}
+                : 'Biểu diễn khối lượng điểm SP đã hoàn thành và phần còn lại của Sprint hiện tại.'}
             </em>
           </div>
 

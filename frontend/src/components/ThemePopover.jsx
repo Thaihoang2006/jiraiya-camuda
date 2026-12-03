@@ -101,7 +101,6 @@ export default function ThemePopover({ align = 'right' }) {
         >
           <div className="theme-popover-header">
             <h4 className="theme-popover-title">
-              <span>🎨</span>
               <span>{t('theme_picker_title')}</span>
             </h4>
             <span className="theme-popover-subtitle">{t('theme_count_label')}</span>
@@ -135,7 +134,6 @@ export default function ThemePopover({ align = 'right' }) {
               data-active={ambientEnabled ? 'true' : 'false'}
               onClick={toggleAmbient}
             >
-              <span>{ambientEnabled ? '✨' : '⏸'}</span>
               <span>{ambientEnabled ? t('ambient_on') : t('ambient_off')}</span>
             </button>
           </div>

@@ -23,7 +23,7 @@ export default function RepositoriesPage() {
       <div className="page-header" style={{ marginBottom: 16 }}>
         <div>
           <h1 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span>🐙</span> <span>{t('repos_heading')}</span>
+            <span>{t('repos_heading')}</span>
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>{t('repos_subtitle')}</p>
         </div>
@@ -43,10 +43,9 @@ export default function RepositoriesPage() {
           border: '1px solid rgba(37,99,235,0.2)',
         }}
       >
-        📌{' '}
         {isEn
           ? 'Integration note: Repository stats, feature branches, and Pull Requests are synchronized per project workspace.'
-          : 'Lưu ý tích hợp: Các thông số kho mã nguồn, nhánh tính năng và Pull Requests được quản lý đồng bộ theo phạm vi từng dự án Jiraiya.'}
+          : 'Lưu ý tích hợp: Các thông số kho mã nguồn, nhánh tính năng và yêu cầu gộp nhánh được quản lý đồng bộ theo phạm vi từng dự án Jiraiya.'}
       </div>
 
       <div className="courses-grid">

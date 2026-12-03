@@ -145,7 +145,7 @@ export default function ProjectsPage() {
               <div className="project-card-footer">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <button type="button" className="btn btn-sm btn-subtle" onClick={() => openModal('edit-project', p)}>
-                    ✏️ {t('edit')}
+                    {t('edit')}
                   </button>
                   <button
                     type="button"
@@ -153,7 +153,7 @@ export default function ProjectsPage() {
                     style={{ color: '#DC2626' }}
                     onClick={() => deleteProject(p.id)}
                   >
-                    🗑️ {t('delete')}
+                    {t('delete')}
                   </button>
                 </div>
 
@@ -176,7 +176,7 @@ export default function ProjectsPage() {
       {/* Courses List */}
       <div className="card" style={{ padding: 20 }}>
         <h3 style={{ fontSize: 15.5, fontWeight: 700, color: 'var(--text-heading)', marginBottom: 12 }}>
-          📚 {isEn ? 'Academic Courses' : 'Danh sách môn học'} ({courses.length})
+          {isEn ? 'Academic Courses' : 'Danh sách môn học'} ({courses.length})
         </h3>
         <div className="table-responsive">
           <table className="table">

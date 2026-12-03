@@ -93,7 +93,6 @@ export default function Topbar() {
         </button>
 
         <div className="project-context-wrapper">
-          <span style={{ fontSize: 14 }}>⚡</span>
           <select
             id="global-project-context-select"
             className="project-context-select"
@@ -121,7 +120,12 @@ export default function Topbar() {
           onClick={() => openModal('global-search')}
           style={{ cursor: 'pointer', position: 'relative' }}
         >
-          <span className="search-icon-inside">🔍</span>
+          <span className="search-icon-inside" style={{ display: 'inline-flex', alignItems: 'center' }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+          </span>
           <input
             type="text"
             id="global-search-input"
@@ -404,7 +408,6 @@ export default function Topbar() {
                 }}
               >
                 <div style={{ fontSize: 12.5, color: 'var(--color-midnight)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span>⚙️</span>
                   <span>{t('nav_settings')}</span>
                 </div>
               </div>
@@ -468,7 +471,6 @@ export default function Topbar() {
                   gap: 8,
                 }}
               >
-                <span>🚪</span>
                 <span>{t('nav_logout')}</span>
               </div>
             </div>

@@ -105,7 +105,6 @@ export default function InitiativesPage() {
       {/* Initiatives Cards matching media_1796235723043_8c578d6d.jpg */}
       {visibleInits.length === 0 ? (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '80px 20px', textAlign: 'center' }}>
-          <div style={{ fontSize: 36, marginBottom: 12, opacity: 0.7 }}>🎯</div>
           <h3 style={{ margin: '0 0 6px 0', fontSize: 16, fontWeight: 700, color: 'var(--text-heading)' }}>
             {isEn ? 'No initiatives yet' : 'Chưa có mục tiêu nào'}
           </h3>
@@ -167,7 +166,7 @@ export default function InitiativesPage() {
                       style={{ color: '#EF4444' }}
                       aria-label={t('delete')}
                     >
-                      🗑️
+                      {t('delete')}
                     </button>
                   </div>
                 </div>

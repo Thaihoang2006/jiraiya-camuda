@@ -171,11 +171,11 @@ export const DEFAULT_PULL_REQUESTS = [
 ];
 
 export const DEFAULT_MEMBERS = [
-  { id: 'MEM-01', name: 'Thái Hoàng Nguyễn', username: 'student', email: 'thaihoang2006@gmail.com', role: 'LEADER', roleLabel: '👑 Nhóm trưởng (BGO) / Thành viên', project: 'PRJ-01 · BGO – Board Games Online', activeIssues: 4, status: 'Hoạt động', avatar: 'TH' },
-  { id: 'MEM-02', name: 'Trần Minh Huy', username: 'minhhuy', email: 'minhhuy@sv.edu.vn', role: 'LEADER', roleLabel: '👑 Nhóm trưởng (AI) / Backend Dev', project: 'PRJ-02 · Hệ thống Gợi ý Chơi cờ AI', activeIssues: 3, status: 'Hoạt động', avatar: 'MH' },
-  { id: 'MEM-03', name: 'Lê Thu Hà', username: 'thuha', email: 'thuha@sv.edu.vn', role: 'LEADER', roleLabel: '👑 Nhóm trưởng (Sách) / Fullstack', project: 'PRJ-03 · Hệ thống Quản lý Sách', activeIssues: 3, status: 'Hoạt động', avatar: 'LH' },
-  { id: 'MEM-04', name: 'Lê Hoàng Nam', username: 'hoangnam', email: 'hoangnam@sv.edu.vn', role: 'MEMBER', roleLabel: '💻 Frontend & WebSocket Dev', project: 'PRJ-01 · BGO – Board Games Online', activeIssues: 3, status: 'Hoạt động', avatar: 'HN' },
-  { id: 'MEM-05', name: 'Phạm Thùy Dương', username: 'thuyduong', email: 'thuyduong@sv.edu.vn', role: 'MEMBER', roleLabel: '🔍 DevOps & QA Tester', project: 'PRJ-01 · BGO – Board Games Online', activeIssues: 2, status: 'Hoạt động', avatar: 'TD' }
+  { id: 'MEM-01', name: 'Thái Hoàng Nguyễn', username: 'student', email: 'thaihoang2006@gmail.com', role: 'LEADER', roleLabel: 'Nhóm trưởng (BGO) / Thành viên', project: 'PRJ-01 · BGO – Board Games Online', activeIssues: 4, status: 'Hoạt động', avatar: 'TH' },
+  { id: 'MEM-02', name: 'Trần Minh Huy', username: 'minhhuy', email: 'minhhuy@sv.edu.vn', role: 'LEADER', roleLabel: 'Nhóm trưởng (AI) / Backend Dev', project: 'PRJ-02 · Hệ thống Gợi ý Chơi cờ AI', activeIssues: 3, status: 'Hoạt động', avatar: 'MH' },
+  { id: 'MEM-03', name: 'Lê Thu Hà', username: 'thuha', email: 'thuha@sv.edu.vn', role: 'LEADER', roleLabel: 'Nhóm trưởng (Sách) / Fullstack', project: 'PRJ-03 · Hệ thống Quản lý Sách', activeIssues: 3, status: 'Hoạt động', avatar: 'LH' },
+  { id: 'MEM-04', name: 'Lê Hoàng Nam', username: 'hoangnam', email: 'hoangnam@sv.edu.vn', role: 'MEMBER', roleLabel: 'Frontend & WebSocket Dev', project: 'PRJ-01 · BGO – Board Games Online', activeIssues: 3, status: 'Hoạt động', avatar: 'HN' },
+  { id: 'MEM-05', name: 'Phạm Thùy Dương', username: 'thuyduong', email: 'thuyduong@sv.edu.vn', role: 'MEMBER', roleLabel: 'DevOps & QA Tester', project: 'PRJ-01 · BGO – Board Games Online', activeIssues: 2, status: 'Hoạt động', avatar: 'TD' }
 ];
 
 export const DEFAULT_TASKS = [

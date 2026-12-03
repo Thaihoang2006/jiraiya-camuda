@@ -94,7 +94,6 @@ export default function IssueCard({ task, epic, onClick, onDragStart, onDragEnd 
         }}
       >
         <span style={{ fontSize: 11.5, color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-          <span>📅</span>
           <span>{task.dueDate || '2026-11-15'}</span>
         </span>
 

@@ -127,7 +127,7 @@ export default function DashboardPage() {
 
         <div className="stat-box" style={{ cursor: 'pointer' }} onClick={() => navigate('sprints')}>
           <div className="stat-box-title">
-            <span>⚡</span> <span>{t('sprint_progress_stat')}</span>
+            <span>{t('sprint_progress_stat')}</span>
           </div>
           <div className="stat-box-number" style={{ color: '#1E293B' }}>
             {sprintPercent}%
@@ -139,7 +139,7 @@ export default function DashboardPage() {
 
         <div className="stat-box" style={{ cursor: 'pointer' }} onClick={() => navigate('issues')}>
           <div className="stat-box-title">
-            <span>⚠️</span> <span>{t('attention_issues_stat')}</span>
+            <span>{t('attention_issues_stat')}</span>
           </div>
           <div className="stat-box-number" style={{ color: '#EF4444' }}>
             {attentionCount}
@@ -159,7 +159,6 @@ export default function DashboardPage() {
           <div className="card" style={{ marginBottom: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 16 }}>⚡</span>
                 <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#1E293B' }}>
                   {activeSprint ? cleanSprintName(activeSprint.name) : 'Sprint'}
                 </h3>
@@ -173,7 +172,7 @@ export default function DashboardPage() {
                     border: '1px solid #FCD34D',
                   }}
                 >
-                  Active Sprint
+                  {t('sprint_active')}
                 </span>
               </div>
               <button type="button" className="btn btn-sm btn-secondary" onClick={() => navigate('sprint-board')}>
@@ -192,7 +191,9 @@ export default function DashboardPage() {
                   {sprintDoneSP} / {sprintTotalSP} SP ({sprintPercent}%)
                 </strong>
               </span>
-              <span style={{ color: 'var(--color-royal)' }}>{sprintTasks.length} Issues</span>
+              <span style={{ color: 'var(--color-royal)' }}>
+                {sprintTasks.length} {isEn ? 'Issues' : 'công việc'}
+              </span>
             </div>
 
             <div style={{ height: 8, background: 'var(--border-color)', borderRadius: 4, overflow: 'hidden', marginBottom: 6 }}>
@@ -276,7 +277,7 @@ export default function DashboardPage() {
           <div className="card" style={{ marginBottom: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <h3 style={{ margin: 0, fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span>📌</span> <span>{t('dash_my_assigned_issues')}</span>
+                <span>{t('dash_my_assigned_issues')}</span>
               </h3>
               <span
                 style={{ fontSize: 12, color: 'var(--color-royal)', cursor: 'pointer', fontWeight: 600 }}
@@ -334,7 +335,7 @@ export default function DashboardPage() {
                           fontWeight: 600,
                         }}
                       >
-                        📅 {item.dueDate || ''}
+                        {item.dueDate || ''}
                       </span>
                     </div>
                   </div>
@@ -347,7 +348,7 @@ export default function DashboardPage() {
           <div className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <h3 style={{ margin: 0, fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span>🔍</span> <span>{t('dash_awaiting_review')}</span>
+                <span>{t('dash_awaiting_review')}</span>
               </h3>
               <span className="workflow-badge-in-review">{reviewTasks.length} tasks</span>
             </div>
@@ -400,7 +401,7 @@ export default function DashboardPage() {
           <div className="card" style={{ marginBottom: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
               <h4 style={{ margin: 0, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span>🔔</span> <span>{t('recent_activities_title')}</span>
+                <span>{t('recent_activities_title')}</span>
               </h4>
               <span
                 style={{ fontSize: 11, color: 'var(--color-royal)', cursor: 'pointer', fontWeight: 600 }}
@@ -435,7 +436,7 @@ export default function DashboardPage() {
           <div className="card" style={{ marginBottom: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <h4 style={{ margin: 0, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span>💻</span> <span>{t('dash_git_repos')}</span>
+                <span>{t('dash_git_repos')}</span>
               </h4>
               <span
                 style={{ fontSize: 11.5, color: 'var(--color-royal)', cursor: 'pointer', fontWeight: 600 }}
@@ -477,7 +478,7 @@ export default function DashboardPage() {
           <div className="card" style={{ marginBottom: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
               <h4 style={{ margin: 0, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span>🌿</span> <span>{t('dash_recent_commits')}</span>
+                <span>{t('dash_recent_commits')}</span>
               </h4>
               <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>main branch</span>
             </div>

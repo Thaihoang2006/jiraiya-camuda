@@ -30,13 +30,13 @@ export function getNextWorkflowStage(rawStatus) {
 
 export function getWorkflowStageLabel(stage, isEn = false) {
   const mapVi = {
-    TODO: 'Cần làm (To Do)',
-    DOING: 'Đang thực hiện (Doing)',
-    IN_REVIEW: 'Chờ duyệt (In Review)',
-    TESTING: 'Kiểm thử QA (Testing)',
-    DONE: 'Hoàn thành (Done)',
-    REWORK: 'Cần sửa lại (Rework)',
-    BLOCKED: 'Bị chặn (Blocked)'
+    TODO: 'Cần làm',
+    DOING: 'Đang thực hiện',
+    IN_REVIEW: 'Chờ duyệt',
+    TESTING: 'Kiểm thử',
+    DONE: 'Hoàn thành',
+    REWORK: 'Cần sửa lại',
+    BLOCKED: 'Bị chặn'
   };
   const mapEn = {
     TODO: 'To Do',

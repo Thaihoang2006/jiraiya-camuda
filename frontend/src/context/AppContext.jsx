@@ -617,8 +617,8 @@ export function AppProvider({ children }) {
       pushNotification({
         title: `Cập nhật trạng thái ${targetTask.id}`,
         titleEn: `Status updated for ${targetTask.id}`,
-        message: `${targetTask.title} đã chuyển từ ${fromLabel} sang ${toLabel}.`,
-        messageEn: `${targetTask.title} moved from ${fromLabel} to ${toLabel}.`,
+        message: `${targetTask.title} đã chuyển từ ${getWorkflowStageLabel(fromStage, false)} sang ${getWorkflowStageLabel(nextStatus, false)}.`,
+        messageEn: `${targetTask.title} moved from ${getWorkflowStageLabel(fromStage, true)} to ${getWorkflowStageLabel(nextStatus, true)}.`,
         type: nextStatus === 'DONE' ? 'success' : 'info',
         targetId: targetTask.id,
       });

@@ -31,7 +31,7 @@ export default function RepositoryDetailPage() {
             ← {t('repos_title')}
           </button>
           <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-title)', marginTop: 4 }}>
-            💻 {repo.name}
+            {repo.name}
           </h1>
         </div>
         <a href={repo.url} target="_blank" rel="noreferrer" className="btn btn-primary btn-sm">
@@ -42,7 +42,7 @@ export default function RepositoryDetailPage() {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
         <div className="card" style={{ padding: 18 }}>
           <h3 style={{ fontSize: 15.5, fontWeight: 700, marginBottom: 12 }}>
-            🔀 Pull Requests ({repoPrs.length})
+            {isEn ? 'Pull Requests' : 'Yêu cầu gộp nhánh'} ({repoPrs.length})
           </h3>
           {repoPrs.map((pr) => (
             <div
@@ -72,7 +72,7 @@ export default function RepositoryDetailPage() {
                   style={{ marginTop: 6, color: 'var(--color-royal)' }}
                   onClick={() => openDrawer(pr.taskId)}
                 >
-                  🔗 {pr.taskId}
+                  {pr.taskId}
                 </button>
               )}
             </div>
@@ -81,7 +81,7 @@ export default function RepositoryDetailPage() {
 
         <div className="card" style={{ padding: 18 }}>
           <h3 style={{ fontSize: 15.5, fontWeight: 700, marginBottom: 12 }}>
-            📝 {t('git_recent_commits')} ({repoCommits.length})
+            {t('git_recent_commits')} ({repoCommits.length})
           </h3>
           {repoCommits.map((c) => (
             <div key={c.sha} className="git-commit-item" style={{ padding: '10px 0', borderBottom: '1px solid var(--border-subtle)' }}>

@@ -138,7 +138,7 @@ export default function SprintsPage() {
               borderColor: viewMode === 'table' ? 'var(--color-royal)' : '#CBD5E1',
             }}
           >
-            ⊞ {t('sprints_view_table')}
+            {t('sprints_view_table')}
           </button>
           <button
             type="button"
@@ -152,7 +152,7 @@ export default function SprintsPage() {
               borderColor: viewMode === 'cards' ? 'var(--color-royal)' : '#CBD5E1',
             }}
           >
-            📑 {t('sprints_view_cards')}
+            {t('sprints_view_cards')}
           </button>
         </div>
       </div>
@@ -239,7 +239,7 @@ export default function SprintsPage() {
                                   <span style={{ fontWeight: 600, color: '#0F172A', fontSize: 13.5 }}>{cleanSprintName(sp.name)}</span>
                                   {sp.goal && (
                                     <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--text-muted)', maxWidth: 280, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                      🎯 {sp.goal}
+                                      {sp.goal}
                                     </p>
                                   )}
                                 </div>
