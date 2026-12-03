@@ -53,7 +53,7 @@ export default function ProjectDetailPage() {
               navigate('sprint-board');
             }}
           >
-            📌 {t('nav_sprint_board')}
+            {t('nav_sprint_board')}
           </button>
           <button
             type="button"
@@ -86,7 +86,7 @@ export default function ProjectDetailPage() {
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18, marginBottom: 20 }}>
         <div className="card" style={{ padding: 18 }}>
-          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>👥 {t('nav_members')} ({project.memberCount || 5})</h3>
+          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>{t('nav_members')} ({project.memberCount || 5})</h3>
           {members.map((m) => (
             <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-subtle)', fontSize: 13 }}>
               <span>
@@ -100,7 +100,7 @@ export default function ProjectDetailPage() {
         </div>
 
         <div className="card" style={{ padding: 18 }}>
-          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>💻 {t('nav_repositories')}</h3>
+          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>{t('nav_repositories')}</h3>
           {projectRepos.map((repo) => (
             <div
               key={repo.id}

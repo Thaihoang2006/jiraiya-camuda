@@ -150,7 +150,7 @@ export default function LoginPage() {
           </button>
 
           <p style={{ fontSize: 12.5, color: 'var(--text-muted)', textAlign: 'center', marginTop: 16 }}>
-            🔒 {t('security_note')}
+            {t('security_note')}
           </p>
         </div>
 

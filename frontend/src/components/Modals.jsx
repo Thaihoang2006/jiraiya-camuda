@@ -198,8 +198,11 @@ function GlobalSearchModal({ onClose, tasks, projects, repositories, openDrawer,
   return (
     <div className="global-search-modal-backdrop active" onClick={onClose}>
       <div className="global-search-card" onClick={(e) => e.stopPropagation()}>
-        <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--border-color)', display: 'flex', gap: 10 }}>
-          <span>🔍</span>
+        <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--border-color)', display: 'flex', gap: 10, alignItems: 'center' }}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" style={{ color: 'var(--text-muted)' }}>
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
           <input
             type="text"
             autoFocus
@@ -242,7 +245,7 @@ function GlobalSearchModal({ onClose, tasks, projects, repositories, openDrawer,
                 navigate('project-detail', proj.id);
               }}
             >
-              <span>📁</span>
+              <span className="badge badge-gray" style={{ fontSize: 10.5 }}>PRJ</span>
               <div style={{ flex: 1 }}>
                 <div className="search-result-title">{proj.name}</div>
                 <div className="search-result-meta">
@@ -261,7 +264,7 @@ function GlobalSearchModal({ onClose, tasks, projects, repositories, openDrawer,
                 navigate('repo-detail', repo.id);
               }}
             >
-              <span>💻</span>
+              <span className="badge badge-blue" style={{ fontSize: 10.5 }}>GIT</span>
               <div style={{ flex: 1 }}>
                 <div className="search-result-title">{repo.name}</div>
                 <div className="search-result-meta">{repo.provider}</div>
@@ -901,7 +904,7 @@ function EpicFormModal({ projects, selectedProjectId, onClose, onSubmit, isEn, t
     <div className="modal-overlay open" onClick={onClose}>
       <div className="modal-window" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3>{isEn ? 'Create Epic' : 'Tạo nhóm công việc (Epic)'}</h3>
+          <h3>{isEn ? 'Create Epic' : 'Tạo nhóm công việc'}</h3>
           <button type="button" className="modal-close-btn" onClick={onClose}>
             ✕
           </button>
@@ -1089,7 +1092,7 @@ function RepoFormModal({ projects, selectedProjectId, onClose, onSubmit, isEn, t
               </select>
             </div>
             <div>
-              <label className="form-label">{isEn ? 'Repository Name' : 'Tên kho (org/repo)'} *</label>
+              <label className="form-label">{isEn ? 'Repository Name' : 'Tên kho mã nguồn'} *</label>
               <input
                 type="text"
                 required

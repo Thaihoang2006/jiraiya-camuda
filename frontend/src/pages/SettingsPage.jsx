@@ -52,7 +52,7 @@ export default function SettingsPage() {
             </p>
           </div>
           <button type="button" className="btn btn-danger btn-sm" onClick={logout}>
-            🚪 {t('nav_logout')}
+            {t('nav_logout')}
           </button>
         </div>
 
@@ -113,11 +113,11 @@ export default function SettingsPage() {
                     {isEn ? 'Role / Specialty' : 'Vị trí chuyên môn'}
                   </label>
                   <select className="form-control" value={jobTitle} onChange={(e) => setJobTitle(e.target.value)}>
-                    <option value="Lập trình viên Frontend">🎨 Frontend Developer</option>
-                    <option value="Lập trình viên Backend">⚙️ Backend Developer</option>
-                    <option value="Lập trình viên Fullstack">💻 Fullstack Developer</option>
-                    <option value="Kỹ sư kiểm thử (Tester / QA)">🐞 QA / Tester</option>
-                    <option value="Kỹ sư DevOps / Hạ tầng">🚀 DevOps Engineer</option>
+                    <option value="Lập trình viên Frontend">Frontend Developer</option>
+                    <option value="Lập trình viên Backend">Backend Developer</option>
+                    <option value="Lập trình viên Fullstack">Fullstack Developer</option>
+                    <option value="Kỹ sư kiểm thử">QA / Tester</option>
+                    <option value="Kỹ sư DevOps / Hạ tầng">DevOps Engineer</option>
                   </select>
                 </div>
                 <div>
@@ -135,7 +135,7 @@ export default function SettingsPage() {
 
               <div style={{ marginBottom: 18 }}>
                 <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-title)', display: 'block', marginBottom: 6 }}>
-                  {isEn ? 'Short Bio' : 'Giới thiệu ngắn (Bio)'}
+                  {isEn ? 'Short Bio' : 'Giới thiệu ngắn'}
                 </label>
                 <textarea
                   rows={2}
@@ -156,7 +156,7 @@ export default function SettingsPage() {
             {/* Roles by Project */}
             <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px dashed var(--border-color)' }}>
               <h4 style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-title)', margin: '0 0 10px 0' }}>
-                📂 {isEn ? 'Your Role Across Projects' : 'Vai trò của bạn theo từng Dự án'}
+                {isEn ? 'Your Role Across Projects' : 'Vai trò của bạn theo từng Dự án'}
               </h4>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 10 }}>
                 {projects.map((p) => (
@@ -237,14 +237,14 @@ export default function SettingsPage() {
                 className={`btn ${lang === 'vi' ? 'btn-primary' : 'btn-secondary'}`}
                 onClick={() => setLanguage('vi')}
               >
-                🇻🇳 Tiếng Việt
+                Tiếng Việt
               </button>
               <button
                 type="button"
                 className={`btn ${lang === 'en' ? 'btn-primary' : 'btn-secondary'}`}
                 onClick={() => setLanguage('en')}
               >
-                🇬🇧 English
+                English
               </button>
             </div>
           </div>

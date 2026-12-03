@@ -49,7 +49,7 @@ export default function IssueDetailPage() {
         </button>
         <div style={{ display: 'flex', gap: 8 }}>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => openModal('edit-task', task)}>
-            ✏️ {t('quick_edit')}
+            {t('quick_edit')}
           </button>
           <button
             type="button"
@@ -59,7 +59,7 @@ export default function IssueDetailPage() {
               navigate('issues');
             }}
           >
-            🗑 {t('delete')}
+            {t('delete')}
           </button>
         </div>
       </div>
@@ -114,7 +114,7 @@ export default function IssueDetailPage() {
           </div>
 
           <div className="card" style={{ padding: 20 }}>
-            <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>💻 {t('git_source_panel_title')}</h3>
+            <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>{t('git_source_panel_title')}</h3>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, fontSize: 13 }}>
               <div>
                 <div style={{ color: 'var(--text-muted)', fontSize: 11.5 }}>Repository</div>
@@ -208,7 +208,7 @@ export default function IssueDetailPage() {
             )}
             {stage === STAGES.DOING && (
               <button type="button" className="btn btn-primary" onClick={() => transitionTaskStatus(task.id, STAGES.IN_REVIEW)}>
-                📤 {t('btn_submit_review')}
+                {t('btn_submit_review')}
               </button>
             )}
             {stage === STAGES.IN_REVIEW && (
@@ -250,7 +250,7 @@ export default function IssueDetailPage() {
               </>
             )}
             {stage === STAGES.DONE && (
-              <span className="badge badge-green">✅ {getWorkflowStageLabel(STAGES.DONE, isEn)}</span>
+              <span className="badge badge-green">✓ {getWorkflowStageLabel(STAGES.DONE, isEn)}</span>
             )}
 
             <hr style={{ border: 'none', borderTop: '1px solid var(--border-subtle)' }} />

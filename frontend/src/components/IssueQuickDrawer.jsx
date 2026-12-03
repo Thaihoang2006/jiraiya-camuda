@@ -214,7 +214,7 @@ export default function IssueQuickDrawer() {
                     disabled={submitting}
                     onClick={() => handleTransition('IN_REVIEW')}
                   >
-                    📤 {t('btn_submit_review')}
+                    {t('btn_submit_review')}
                   </button>
                 )}
 
@@ -269,7 +269,7 @@ export default function IssueQuickDrawer() {
               style={{ background: '#DCFCE7', borderColor: '#86EFAC' }}
             >
               <strong style={{ color: '#166534', fontSize: 13 }}>
-                ✅ {isEn ? 'Step 5/5 · Completed & Verified' : 'Bước 5/5 · Đã hoàn thành & nghiệm thu'}
+                ✓ {isEn ? 'Step 5/5 · Completed & Verified' : 'Bước 5/5 · Đã hoàn thành & nghiệm thu'}
               </strong>
             </div>
           )}
@@ -338,7 +338,7 @@ export default function IssueQuickDrawer() {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
               <div className="drawer-section-title" style={{ margin: 0 }}>
-                💻 {t('git_source_panel_title')}
+                {t('git_source_panel_title')}
               </div>
               {repo && (
                 <button
@@ -471,7 +471,7 @@ export default function IssueQuickDrawer() {
             className="btn btn-secondary btn-sm"
             onClick={() => openModal('edit-task', task)}
           >
-            ✏️ {t('quick_edit')}
+            {t('quick_edit')}
           </button>
           <button
             type="button"

@@ -41,12 +41,12 @@ export default function WorkflowPage() {
     {
       num: 1,
       bg: '#64748B',
-      title: isEn ? 'To Do' : 'Cần làm (To Do)',
+      title: isEn ? 'To Do' : 'Cần làm',
       role: isEn ? 'Planned' : 'Gán việc',
       roleStyle: { background: '#E2E8F0', color: '#475569' },
       desc: isEn
         ? 'Issue is created in Backlog and assigned to a Sprint.'
-        : 'Công việc được tạo từ Backlog và đưa vào Sprint. Chờ thành viên nhận việc.',
+        : 'Công việc được tạo từ danh sách chờ và đưa vào Sprint để thành viên nhận việc.',
     },
     {
       num: 2,
@@ -55,38 +55,38 @@ export default function WorkflowPage() {
       role: isEn ? 'Developer' : 'Thành viên thực hiện',
       roleStyle: { background: '#E0F2FE', color: '#0369A1' },
       desc: isEn
-        ? 'Developer creates a feature branch (feature/...) and implements code.'
-        : 'Lập trình viên tạo nhánh Git (feature/...) và viết mã nguồn theo yêu cầu.',
+        ? 'Developer creates a feature branch and implements code.'
+        : 'Thành viên tạo nhánh mã nguồn và triển khai tính năng theo yêu cầu.',
     },
     {
       num: 3,
       bg: '#D97706',
       title: isEn ? 'In Review' : 'Chờ duyệt',
-      role: isEn ? 'Team Lead / Reviewer' : 'Nhóm trưởng / Reviewer',
+      role: isEn ? 'Team Lead / Reviewer' : 'Trưởng nhóm duyệt',
       roleStyle: { background: '#FEF3C7', color: '#B45309' },
       desc: isEn
         ? 'Review Pull Request, inspect code quality, and verify acceptance criteria.'
-        : 'Đánh giá Pull Request, kiểm tra chất lượng code và tiêu chí nghiệm thu.',
+        : 'Đánh giá mã nguồn, kiểm tra chất lượng và các tiêu chí nghiệm thu.',
     },
     {
       num: 4,
       bg: '#7C3AED',
       title: isEn ? 'QA Testing' : 'Kiểm thử',
-      role: 'Tester / QA',
+      role: isEn ? 'QA Tester' : 'Kiểm thử viên',
       roleStyle: { background: '#EDE9FE', color: '#6D28D9' },
       desc: isEn
-        ? 'Run functional & regression checks on Staging/Test environment.'
-        : 'Chạy kịch bản kiểm thử tính năng trên môi trường Staging/Test.',
+        ? 'Run functional & regression checks on test environment.'
+        : 'Chạy kịch bản kiểm thử tính năng trên môi trường thử nghiệm.',
     },
     {
       num: 5,
       bg: '#16A34A',
       title: isEn ? 'Done' : 'Hoàn thành',
-      role: 'Done & Merge',
+      role: isEn ? 'Merged & Done' : 'Hoàn tất',
       roleStyle: { background: '#DCFCE7', color: '#15803D' },
       desc: isEn
         ? 'Code is merged into main branch and the issue is closed cleanly.'
-        : 'Code được hợp nhất vào nhánh chính (main), công việc được đóng lại.',
+        : 'Mã nguồn được hợp nhất vào nhánh chính, công việc được đóng lại.',
     },
   ];
 
@@ -95,7 +95,7 @@ export default function WorkflowPage() {
       <div className="page-header" style={{ marginBottom: 16 }}>
         <div>
           <h1 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span>🔄</span> <span>{t('workflow_title')}</span>
+            <span>{t('workflow_title')}</span>
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>{t('workflow_subtitle')}</p>
         </div>
@@ -106,7 +106,7 @@ export default function WorkflowPage() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
           <div>
             <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-title)', marginBottom: 2 }}>
-              {isEn ? '5-Stage Standard Task Lifecycle' : '5 Giai đoạn chuẩn của công việc (Task Lifecycle)'}
+              {isEn ? '5-Stage Standard Task Lifecycle' : '5 Giai đoạn chuẩn của công việc'}
             </h3>
             <p style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
               {isEn
@@ -234,7 +234,7 @@ export default function WorkflowPage() {
                   )}
                   {(st === STAGES.DOING || st === STAGES.REWORK) && (
                     <button type="button" className="btn btn-primary btn-sm" onClick={() => transitionTaskStatus(task.id, STAGES.IN_REVIEW)}>
-                      📤 {t('btn_submit_review')}
+                      {t('btn_submit_review')}
                     </button>
                   )}
                   {(st === STAGES.IN_REVIEW || st === STAGES.TESTING) && (

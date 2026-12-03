@@ -34,7 +34,7 @@ export default function MembersPage() {
       <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 18 }}>
         <div className="card" style={{ padding: 20 }}>
           <h3 style={{ fontSize: 15.5, fontWeight: 700, marginBottom: 12 }}>
-            👥 {isEn ? 'Team Members' : 'Thành viên nhóm'} ({members.length})
+            {isEn ? 'Team Members' : 'Thành viên nhóm'} ({members.length})
           </h3>
           {members.map((m) => (
             <div
@@ -81,7 +81,7 @@ export default function MembersPage() {
         <div className="card" style={{ display: 'flex', flexDirection: 'column', minHeight: 360 }}>
           <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border-color)' }}>
             <h3 style={{ fontSize: 15.5, fontWeight: 700, margin: 0 }}>
-              💬 {isEn ? 'Team Chat' : 'Trao đổi nhóm'}
+              {isEn ? 'Team Chat' : 'Trao đổi nhóm'}
             </h3>
           </div>
 
