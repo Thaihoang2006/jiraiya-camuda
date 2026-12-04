@@ -18,7 +18,7 @@ services:
       start_period: 25s
 
   minio:
-    image: minio/minio:latest
+    image: pgsty/minio:latest
     container_name: jiraiya-stagging-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -32,7 +32,7 @@ services:
       - "127.0.0.1:9001:9001"
 
   minio-init:
-    image: minio/mc:latest
+    image: pgsty/mc:latest
     container_name: jiraiya-stagging-minio-init
     depends_on:
       - minio
