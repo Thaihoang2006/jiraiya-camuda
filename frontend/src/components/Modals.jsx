@@ -4,6 +4,7 @@ import { useLanguage } from '../context/LanguageContext';
 
 export default function Modals() {
   const {
+    session,
     activeModal,
     closeModal,
     projects,
@@ -81,6 +82,7 @@ export default function Modals() {
       <ProjectFormModal
         mode={type}
         initialProject={payload}
+        session={session}
         courses={courses}
         onClose={closeModal}
         onSubmit={async (formData) => {
@@ -531,13 +533,13 @@ function TaskFormModal({
   );
 }
 
-function ProjectFormModal({ mode, initialProject, courses, onClose, onSubmit, t, isEn }) {
+function ProjectFormModal({ mode, initialProject, session, courses, onClose, onSubmit, t, isEn }) {
   const [form, setForm] = useState({
     name: initialProject?.name || '',
     courseCode: initialProject?.courseCode || courses[0]?.code || 'CLD301',
     courseName: initialProject?.courseName || courses[0]?.name || 'Điện toán đám mây',
-    leaderName: initialProject?.leaderName || 'Thái Hoàng Nguyễn',
-    memberCount: initialProject?.memberCount || 5,
+    leaderName: initialProject?.leaderName || session?.name || session?.email || '',
+    memberCount: initialProject?.memberCount || 1,
     status: initialProject?.status || 'IN_PROGRESS',
     myRole: initialProject?.myRole || 'LEADER',
     description: initialProject?.description || '',

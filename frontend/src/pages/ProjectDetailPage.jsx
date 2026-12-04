@@ -30,6 +30,8 @@ export default function ProjectDetailPage() {
   const projectTasks = tasks.filter((item) => item.projectId === project.id);
   const projectSprints = sprints.filter((s) => s.projectId === project.id);
   const projectRepos = repositories.filter((r) => r.projectId === project.id);
+  const projectMembers =
+    Array.isArray(project.members) && project.members.length > 0 ? project.members : members;
 
   return (
     <section className="view-section">
@@ -86,8 +88,10 @@ export default function ProjectDetailPage() {
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18, marginBottom: 20 }}>
         <div className="card" style={{ padding: 18 }}>
-          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>{t('nav_members')} ({project.memberCount || 5})</h3>
-          {members.map((m) => (
+          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>
+            {t('nav_members')} ({project.memberCount || projectMembers.length})
+          </h3>
+          {projectMembers.map((m) => (
             <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-subtle)', fontSize: 13 }}>
               <span>
                 <strong>{m.name}</strong> <span style={{ color: 'var(--text-muted)' }}>({m.email})</span>
