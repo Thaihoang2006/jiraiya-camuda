@@ -77,7 +77,7 @@ function buildSelfMember(sess) {
 function buildEmptyWorkspaceForUser(sess) {
   return {
     projects: [],
-    courses: DEFAULT_COURSES,
+    courses: [],
     epics: [],
     sprints: [],
     tasks: [],
@@ -611,6 +611,9 @@ const SEEDED_USERNAMES = new Set(['admin', 'lecturer', 'student', 'minhanh@sv.ed
             return {
               ...prev,
               projects: nextProjects,
+              courses: Array.isArray(prev.courses)
+                ? prev.courses.filter((c) => !['CRS-01', 'CRS-02', 'CRS-03'].includes(c.id))
+                : [],
               sprints: nextSprints,
               tasks: nextTasks,
               repositories: nextRepos,
@@ -935,18 +938,18 @@ const SEEDED_USERNAMES = new Set(['admin', 'lecturer', 'student', 'minhanh@sv.ed
   const addProject = useCallback(
     async (projInput) => {
       const nextNum = workspace.projects.length + 1;
-      const leaderDisplay = projInput.leaderName || session?.name || session?.email || '';
-      const selfMember = buildSelfMember({ ...(session || {}), name: leaderDisplay || session?.name });
+      const leaderDisplay = session?.name || session?.email || '';
+      const selfMember = buildSelfMember({ ...(session || {}), name: leaderDisplay });
       const newProj = normalizeProject({
         id: `PRJ-0${nextNum}-${Date.now().toString().slice(-3)}`,
-        courseCode: projInput.courseCode || 'PRJ401',
-        courseName: projInput.courseName || 'Đồ án chuyên ngành',
+        courseCode: projInput.courseCode || '',
+        courseName: projInput.courseName || '',
         name: projInput.name,
         description: projInput.description || '',
         leaderName: leaderDisplay,
-        memberCount: Number(projInput.memberCount) || 1,
+        memberCount: 1,
         status: projInput.status || 'IN_PROGRESS',
-        myRole: projInput.myRole || 'LEADER',
+        myRole: 'LEADER',
         members: [selfMember],
       });
       setWorkspace((prev) => ({

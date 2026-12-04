@@ -536,12 +536,12 @@ function TaskFormModal({
 function ProjectFormModal({ mode, initialProject, session, courses, onClose, onSubmit, t, isEn }) {
   const [form, setForm] = useState({
     name: initialProject?.name || '',
-    courseCode: initialProject?.courseCode || courses[0]?.code || 'CLD301',
-    courseName: initialProject?.courseName || courses[0]?.name || 'Điện toán đám mây',
+    courseCode: initialProject?.courseCode || courses[0]?.code || '',
+    courseName: initialProject?.courseName || courses[0]?.name || '',
     leaderName: initialProject?.leaderName || session?.name || session?.email || '',
     memberCount: initialProject?.memberCount || 1,
     status: initialProject?.status || 'IN_PROGRESS',
-    myRole: initialProject?.myRole || 'LEADER',
+    myRole: 'LEADER',
     description: initialProject?.description || '',
   });
 
@@ -550,7 +550,7 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, onS
     setForm({
       ...form,
       courseCode: code,
-      courseName: matched ? matched.name : form.courseName,
+      courseName: matched ? matched.name : '',
     });
   };
 
@@ -574,7 +574,12 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, onS
           onSubmit={(e) => {
             e.preventDefault();
             if (!form.name.trim()) return;
-            onSubmit(form);
+            onSubmit({
+              ...form,
+              leaderName: session?.name || session?.email || form.leaderName,
+              myRole: 'LEADER',
+              memberCount: initialProject?.memberCount || 1,
+            });
           }}
         >
           <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
@@ -589,7 +594,7 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, onS
               />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            {courses.length > 0 ? (
               <div>
                 <label className="form-label">{isEn ? 'Course' : 'Môn học'}</label>
                 <select
@@ -597,6 +602,7 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, onS
                   value={form.courseCode}
                   onChange={(e) => handleCourseChange(e.target.value)}
                 >
+                  <option value="">{isEn ? 'No course selected' : 'Chưa gắn môn học'}</option>
                   {courses.map((c) => (
                     <option key={c.id} value={c.code}>
                       {c.code} · {c.name}
@@ -604,41 +610,30 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, onS
                   ))}
                 </select>
               </div>
-              <div>
-                <label className="form-label">{isEn ? 'Your Role' : 'Vai trò'}</label>
-                <select
-                  className="form-control"
-                  value={form.myRole}
-                  onChange={(e) => setForm({ ...form, myRole: e.target.value })}
-                >
-                  <option value="LEADER">{t('role_leader')}</option>
-                  <option value="MEMBER">{t('role_member')}</option>
-                </select>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 12 }}>
+                <div>
+                  <label className="form-label">{isEn ? 'Course Code' : 'Mã môn học'}</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder={isEn ? 'Optional' : 'Tùy chọn'}
+                    value={form.courseCode}
+                    onChange={(e) => setForm({ ...form, courseCode: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="form-label">{isEn ? 'Course Name' : 'Tên môn học'}</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder={isEn ? 'Optional' : 'Tùy chọn'}
+                    value={form.courseName}
+                    onChange={(e) => setForm({ ...form, courseName: e.target.value })}
+                  />
+                </div>
               </div>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <div>
-                <label className="form-label">{isEn ? 'Team Leader' : 'Trưởng nhóm'}</label>
-                <input
-                  type="text"
-                  className="form-control"
-                  value={form.leaderName}
-                  onChange={(e) => setForm({ ...form, leaderName: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="form-label">{isEn ? 'Members' : 'Số thành viên'}</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={20}
-                  className="form-control"
-                  value={form.memberCount}
-                  onChange={(e) => setForm({ ...form, memberCount: Number(e.target.value) })}
-                />
-              </div>
-            </div>
+            )}
 
             <div>
               <label className="form-label">{t('task_description')}</label>

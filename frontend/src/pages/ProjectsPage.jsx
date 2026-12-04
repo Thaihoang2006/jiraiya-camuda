@@ -192,6 +192,13 @@ export default function ProjectsPage() {
         <h3 style={{ fontSize: 15.5, fontWeight: 700, color: 'var(--text-heading)', marginBottom: 12 }}>
           {isEn ? 'Academic Courses' : 'Danh sách môn học'} ({courses.length})
         </h3>
+        {courses.length === 0 ? (
+          <p style={{ fontSize: 13.5, color: 'var(--text-muted)', margin: 0 }}>
+            {isEn
+              ? 'No courses yet. Click "+ Add Course" to create one.'
+              : 'Chưa có môn học nào. Nhấn "+ Thêm môn học" để tạo mới.'}
+          </p>
+        ) : (
         <div className="table-responsive">
           <table className="table">
             <thead>
@@ -218,6 +225,7 @@ export default function ProjectsPage() {
             </tbody>
           </table>
         </div>
+        )}
       </div>
     </section>
   );
