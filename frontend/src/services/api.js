@@ -75,6 +75,27 @@ class TeamFlowApiClient {
   createProject(data) { return this.request('/api/projects', { method: 'POST', body: JSON.stringify(data) }); }
   updateProject(id, data) { return this.request(`/api/projects/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(data) }); }
   deleteProject(id) { return this.request(`/api/projects/${encodeURIComponent(id)}`, { method: 'DELETE' }); }
+  getProjectMembers(projectId) {
+    return this.request(`/api/projects/${encodeURIComponent(projectId)}/members`);
+  }
+  addProjectMember(projectId, data) {
+    return this.request(`/api/projects/${encodeURIComponent(projectId)}/members`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+  updateProjectMemberRole(projectId, memberId, role) {
+    return this.request(
+      `/api/projects/${encodeURIComponent(projectId)}/members/${encodeURIComponent(memberId)}/role?role=${encodeURIComponent(role)}`,
+      { method: 'PUT' }
+    );
+  }
+  removeProjectMember(projectId, memberId) {
+    return this.request(
+      `/api/projects/${encodeURIComponent(projectId)}/members/${encodeURIComponent(memberId)}`,
+      { method: 'DELETE' }
+    );
+  }
 
   getTasks(projectId = '') {
     const query = projectId ? `?projectId=${encodeURIComponent(projectId)}` : '';

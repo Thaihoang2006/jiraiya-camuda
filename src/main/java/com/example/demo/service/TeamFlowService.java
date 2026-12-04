@@ -654,17 +654,24 @@ public class TeamFlowService {
             }
         }
 
-        String memberId = "MBR-" + (System.currentTimeMillis() % 1000000);
+        String memberId = "MBR-" + System.currentTimeMillis() + "-" + members.size();
         ProjectMember member = new ProjectMember(
                 memberId,
                 projectId,
                 wrapper.getUsername(),
-                wrapper.getFullName() != null ? wrapper.getFullName() : wrapper.getUsername(),
-                wrapper.getStudentId() != null ? wrapper.getStudentId() : "SV" + (System.currentTimeMillis() % 10000),
-                wrapper.getRoleInGroup() != null ? wrapper.getRoleInGroup() : "MEMBER"
+                wrapper.getFullName() != null && !wrapper.getFullName().trim().isEmpty()
+                        ? wrapper.getFullName()
+                        : wrapper.getUsername(),
+                wrapper.getStudentId() != null && !wrapper.getStudentId().trim().isEmpty()
+                        ? wrapper.getStudentId()
+                        : "SV" + (System.currentTimeMillis() % 10000),
+                wrapper.getRoleInGroup() != null && !wrapper.getRoleInGroup().trim().isEmpty()
+                        ? wrapper.getRoleInGroup().toUpperCase()
+                        : "MEMBER"
         );
 
         members.add(member);
+        persistToDb(member);
         return member;
     }
 
@@ -677,12 +684,14 @@ public class TeamFlowService {
         for (ProjectMember m : members) {
             if (m.getId().equals(memberId) || m.getUsername().equalsIgnoreCase(memberId)) {
                 m.setRoleInGroup(newRole.toUpperCase());
+                persistToDb(m);
                 // Nếu đổi thành LEADER, cập nhật luôn thông tin leader của dự án
                 if ("LEADER".equalsIgnoreCase(newRole)) {
                     Project p = projectMap.get(projectId);
                     if (p != null) {
                         p.setLeaderUsername(m.getUsername());
                         p.setLeaderName(m.getFullName());
+                        persistToDb(p);
                     }
                 }
                 return m;
@@ -695,7 +704,24 @@ public class TeamFlowService {
         List<ProjectMember> members = memberMap.get(projectId);
         if (members == null) return false;
 
-        return members.removeIf(m -> m.getId().equals(memberId) || m.getUsername().equalsIgnoreCase(memberId));
+        Optional<ProjectMember> target = members.stream()
+                .filter(m -> m.getId().equals(memberId) || m.getUsername().equalsIgnoreCase(memberId))
+                .findFirst();
+        if (target.isEmpty()) return false;
+
+        ProjectMember memberToRemove = target.get();
+        members.remove(memberToRemove);
+        if (entityManager != null) {
+            try {
+                ProjectMember managed = entityManager.find(ProjectMember.class, memberToRemove.getId());
+                if (managed != null) {
+                    entityManager.remove(managed);
+                }
+            } catch (Exception ex) {
+                logger.warn("Could not remove member '{}' from DB: {}", memberToRemove.getId(), ex.getMessage());
+            }
+        }
+        return true;
     }
 
     // ==========================================

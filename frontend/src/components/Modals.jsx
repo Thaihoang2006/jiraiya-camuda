@@ -22,6 +22,7 @@ export default function Modals() {
     updateTask,
     addProject,
     updateProject,
+    addProjectMember,
     addCourse,
     addSprint,
     completeSprint,
@@ -101,6 +102,22 @@ export default function Modals() {
 
   if (type === 'create-course') {
     return <CourseFormModal onClose={closeModal} onSubmit={addCourse} isEn={isEn} t={t} />;
+  }
+
+  if (type === 'add-member') {
+    return (
+      <AddMemberModal
+        projectId={payload?.projectId || selectedProjectId}
+        projects={projects}
+        onClose={closeModal}
+        onSubmit={async (targetProjectId, formData) => {
+          await addProjectMember(targetProjectId, formData);
+          closeModal();
+        }}
+        isEn={isEn}
+        t={t}
+      />
+    );
   }
 
   if (type === 'create-sprint') {
@@ -543,6 +560,7 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, onS
     status: initialProject?.status || 'IN_PROGRESS',
     myRole: 'LEADER',
     description: initialProject?.description || '',
+    inviteMembersText: '',
   });
 
   const handleCourseChange = (code) => {
@@ -574,11 +592,22 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, onS
           onSubmit={(e) => {
             e.preventDefault();
             if (!form.name.trim()) return;
+            const selfEmail = String(session?.email || '').toLowerCase();
+            const initialMembers = String(form.inviteMembersText || '')
+              .split(',')
+              .map((s) => s.trim())
+              .filter((s) => s && s.toLowerCase() !== selfEmail)
+              .map((username) => ({
+                username,
+                fullName: username,
+                roleInGroup: 'MEMBER',
+              }));
             onSubmit({
               ...form,
               leaderName: session?.name || session?.email || form.leaderName,
               myRole: 'LEADER',
               memberCount: initialProject?.memberCount || 1,
+              initialMembers,
             });
           }}
         >
@@ -632,6 +661,25 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, onS
                     onChange={(e) => setForm({ ...form, courseName: e.target.value })}
                   />
                 </div>
+              </div>
+            )}
+
+            {mode === 'create-project' && (
+              <div>
+                <label className="form-label">
+                  {isEn ? 'Invite Members (Optional)' : 'Thêm thành viên ban đầu (Tùy chọn)'}
+                </label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={form.inviteMembersText}
+                  onChange={(e) => setForm({ ...form, inviteMembersText: e.target.value })}
+                  placeholder={
+                    isEn
+                      ? 'Emails or usernames separated by commas, e.g. member1@gmail.com, tester2'
+                      : 'Email hoặc tài khoản, cách nhau bởi dấu phẩy (VD: member1@gmail.com, tester2)'
+                  }
+                />
               </div>
             )}
 
@@ -1116,6 +1164,139 @@ function RepoFormModal({ projects, selectedProjectId, onClose, onSubmit, isEn, t
             </button>
             <button type="submit" className="btn btn-primary">
               {t('save')}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+
+function AddMemberModal({ projectId, projects, onClose, onSubmit, isEn, t }) {
+  const [targetProjectId, setTargetProjectId] = useState(projectId || projects[0]?.id || '');
+  const [username, setUsername] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [studentId, setStudentId] = useState('');
+  const [roleInGroup, setRoleInGroup] = useState('MEMBER');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMsg('');
+    if (!targetProjectId) {
+      setErrorMsg(isEn ? 'Please create or select a project first.' : 'Vui lòng tạo hoặc chọn dự án trước.');
+      return;
+    }
+    if (!username.trim()) {
+      setErrorMsg(isEn ? 'Please enter member email or username.' : 'Vui lòng nhập email hoặc tài khoản.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await onSubmit(targetProjectId, {
+        username: username.trim(),
+        fullName: fullName.trim() || username.trim(),
+        studentId: studentId.trim(),
+        roleInGroup,
+      });
+    } catch (err) {
+      setErrorMsg(err?.message || (isEn ? 'Could not add member.' : 'Không thể thêm thành viên.'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="modal-overlay open" onClick={onClose}>
+      <div className="modal-window" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <h3>{isEn ? 'Add Project Member' : 'Thêm thành viên vào dự án'}</h3>
+          <button type="button" className="modal-close-btn" onClick={onClose}>
+            ✕
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
+            {errorMsg && (
+              <div className="auth-error-alert" role="alert" style={{ marginBottom: 0 }}>
+                {errorMsg}
+              </div>
+            )}
+
+            {projects.length > 0 && (
+              <div>
+                <label className="form-label">{isEn ? 'Project' : 'Dự án'} *</label>
+                <select
+                  className="form-control"
+                  value={targetProjectId}
+                  onChange={(e) => setTargetProjectId(e.target.value)}
+                >
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div>
+              <label className="form-label">{isEn ? 'Username or Email' : 'Email hoặc Tài khoản'} *</label>
+              <input
+                type="text"
+                required
+                className="form-control"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder={isEn ? 'e.g. tester@gmail.com or student02' : 'Ví dụ: tester@gmail.com hoặc student02'}
+              />
+            </div>
+
+            <div>
+              <label className="form-label">{isEn ? 'Full Name' : 'Họ và tên'}</label>
+              <input
+                type="text"
+                className="form-control"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder={isEn ? 'Optional' : 'Tùy chọn (mặc định theo email/tài khoản)'}
+              />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div>
+                <label className="form-label">{isEn ? 'Role' : 'Vai trò'}</label>
+                <select
+                  className="form-control"
+                  value={roleInGroup}
+                  onChange={(e) => setRoleInGroup(e.target.value)}
+                >
+                  <option value="MEMBER">{t('role_member')}</option>
+                  <option value="LEADER">{t('role_leader')}</option>
+                </select>
+              </div>
+              <div>
+                <label className="form-label">{isEn ? 'Member ID' : 'Mã thành viên'}</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={studentId}
+                  onChange={(e) => setStudentId(e.target.value)}
+                  placeholder={isEn ? 'Optional' : 'Tùy chọn'}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="modal-footer">
+            <button type="button" className="btn btn-secondary" onClick={onClose}>
+              {t('cancel')}
+            </button>
+            <button type="submit" className="btn btn-primary" disabled={submitting}>
+              {submitting ? (isEn ? 'Adding...' : 'Đang thêm...') : isEn ? 'Add Member' : 'Thêm thành viên'}
             </button>
           </div>
         </form>
