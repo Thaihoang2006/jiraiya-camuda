@@ -4,9 +4,17 @@ import { useLanguage } from '../context/LanguageContext';
 import { getInitials } from '../utils/workflow';
 
 export default function MembersPage() {
-  const { members, messages, selectedProjectId, sendChatMessage } = useApp();
+  const { activeProject, members, messages, selectedProjectId, sendChatMessage } = useApp();
   const { isEn, t } = useLanguage();
   const [chatText, setChatText] = useState('');
+
+  const displayMembers = useMemo(
+    () =>
+      activeProject?.members && activeProject.members.length > 0
+        ? activeProject.members
+        : members,
+    [activeProject, members]
+  );
 
   const projectMessages = useMemo(
     () => messages.filter((m) => m.projectId === selectedProjectId),
@@ -27,16 +35,18 @@ export default function MembersPage() {
           {t('members_title')}
         </h1>
         <p style={{ fontSize: 13.5, color: 'var(--text-muted)' }}>
-          {isEn ? 'Group of 5 members & quick team discussion.' : 'Danh sách 5 thành viên trong nhóm và kênh trao đổi nhanh.'}
+          {isEn
+            ? `Group of ${displayMembers.length} members & quick team discussion.`
+            : `Danh sách ${displayMembers.length} thành viên trong nhóm và kênh trao đổi nhanh.`}
         </p>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 18 }}>
         <div className="card" style={{ padding: 20 }}>
           <h3 style={{ fontSize: 15.5, fontWeight: 700, marginBottom: 12 }}>
-            {isEn ? 'Team Members' : 'Thành viên nhóm'} ({members.length})
+            {isEn ? 'Team Members' : 'Thành viên nhóm'} ({displayMembers.length})
           </h3>
-          {members.map((m) => (
+          {displayMembers.map((m) => (
             <div
               key={m.id}
               style={{

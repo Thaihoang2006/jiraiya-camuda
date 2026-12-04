@@ -56,6 +56,49 @@ const VALID_TABS = new Set([
   'my-tasks',
 ]);
 
+function buildSelfMember(sess) {
+  const displayName = sess?.name || sess?.email || 'Thành viên';
+  const email = sess?.email || '';
+  const words = String(displayName).trim().split(/\s+/).filter(Boolean);
+  const avatar = words.length >= 2
+    ? (words[0][0] + words[words.length - 1][0]).toUpperCase()
+    : displayName.slice(0, 2).toUpperCase();
+  return {
+    id: 'MBR-SELF',
+    name: displayName,
+    email,
+    role: 'Trưởng nhóm',
+    title: sess?.department || 'Thành viên',
+    avatar,
+    status: 'active',
+  };
+}
+
+function buildEmptyWorkspaceForUser(sess) {
+  return {
+    projects: [],
+    courses: DEFAULT_COURSES,
+    epics: [],
+    sprints: [],
+    tasks: [],
+    repositories: [],
+    commits: [],
+    pullRequests: [],
+    initiatives: [],
+    members: sess ? [buildSelfMember(sess)] : [],
+    notifications: [],
+    events: [],
+    messages: [],
+    selectedProjectId: '',
+    selectedSprintId: '',
+    projectSettings: {
+      autoAssignWorkflow: true,
+      requireGitPrBeforeReview: true,
+      dailyReminderHour: '09:00',
+    },
+  };
+}
+
 function normalizeProject(raw) {
   const membersArr = Array.isArray(raw.members) ? raw.members : [];
   const roleStr = String(raw.myRole || raw.role || 'LEADER').toUpperCase();
@@ -67,8 +110,8 @@ function normalizeProject(raw) {
     courseName: raw.courseName || raw.code || 'Đồ án',
     name: raw.name || 'Untitled Project',
     description: raw.description || '',
-    leaderName: raw.leaderName || 'Thái Hoàng Nguyễn',
-    memberCount: raw.memberCount || membersArr.length || 5,
+    leaderName: raw.leaderName || '',
+    memberCount: raw.memberCount || membersArr.length || 1,
     status: raw.status || 'IN_PROGRESS',
     myRole: isLeader ? 'LEADER' : 'MEMBER',
     members: membersArr,
@@ -455,6 +498,8 @@ export function AppProvider({ children }) {
     window.location.href = `${backendOrigin}/oauth2/authorization/google`;
   }, []);
 
+const SEEDED_USERNAMES = new Set(['admin', 'lecturer', 'student', 'minhanh@sv.edu.vn']);
+
   const applyLocalAuthResponse = useCallback((res) => {
     const nextSession = {
       email: res.username,
@@ -468,7 +513,8 @@ export function AppProvider({ children }) {
     api.setToken(res.token);
     localStorage.removeItem(STORAGE_KEY);
     localStorage.setItem(SESSION_KEY, JSON.stringify(nextSession));
-    setWorkspace(buildSeedWorkspace());
+    const isSeededAccount = SEEDED_USERNAMES.has(String(res.username || '').toLowerCase());
+    setWorkspace(isSeededAccount ? buildSeedWorkspace() : buildEmptyWorkspaceForUser(nextSession));
     setSession(nextSession);
     window.location.hash = '#/dashboard';
     return nextSession;
@@ -507,28 +553,80 @@ export function AppProvider({ children }) {
           api.getRepositories(),
         ]);
         if (cancelled) return;
-        const seededAccounts = new Set(['admin', 'lecturer', 'student', 'minhanh@sv.edu.vn']);
-        const isFreshLocalUser =
+        const isCustomLocalUser =
           session?.provider === 'local' &&
           session?.email &&
-          !seededAccounts.has(String(session.email).toLowerCase()) &&
-          Array.isArray(projectsRes) &&
-          projectsRes.length === 0;
+          !SEEDED_USERNAMES.has(String(session.email).toLowerCase());
 
         setWorkspace((prev) => {
-          if (isFreshLocalUser) {
+          if (isCustomLocalUser) {
+            const selfMember = buildSelfMember(session);
+            const existingProjectsById = new Map(
+              (Array.isArray(prev.projects) ? prev.projects : [])
+                .filter((p) => !['PRJ-01', 'PRJ-02', 'PRJ-03'].includes(p.id))
+                .map((p) => [p.id, p])
+            );
+            if (Array.isArray(projectsRes)) {
+              projectsRes.forEach((rp) => {
+                const norm = normalizeProject(rp);
+                const prevProj = existingProjectsById.get(norm.id);
+                existingProjectsById.set(norm.id, {
+                  ...(prevProj || {}),
+                  ...norm,
+                  leaderName: norm.leaderName || prevProj?.leaderName || session?.name || session?.email || '',
+                  members:
+                    Array.isArray(prevProj?.members) && prevProj.members.length > 0
+                      ? prevProj.members
+                      : norm.members && norm.members.length > 0
+                        ? norm.members
+                        : [selfMember],
+                });
+              });
+            }
+            const nextProjects = Array.from(existingProjectsById.values());
+            const allowedProjectIds = new Set(nextProjects.map((p) => p.id));
+
+            const nextSprints = Array.isArray(sprintsRes)
+              ? sprintsRes
+                  .filter((rs) => allowedProjectIds.has(rs.projectId))
+                  .map((rs) => ({ ...rs, name: cleanSprintName(rs.name) }))
+              : [];
+
+            const nextTasks = Array.isArray(tasksRes)
+              ? tasksRes
+                  .filter((rt) => allowedProjectIds.has(rt.projectId))
+                  .map((rt) => normalizeTask(rt))
+              : [];
+
+            const nextRepos = Array.isArray(reposRes)
+              ? reposRes
+                  .filter((rr) => allowedProjectIds.has(rr.projectId))
+                  .map((rr) => normalizeRepo(rr))
+              : [];
+
+            const selectedProjectId = allowedProjectIds.has(prev.selectedProjectId)
+              ? prev.selectedProjectId
+              : nextProjects[0]?.id || '';
+
             return {
               ...prev,
-              projects: [],
-              tasks: [],
-              sprints: [],
-              repositories: [],
-              initiatives: [],
+              projects: nextProjects,
+              sprints: nextSprints,
+              tasks: nextTasks,
+              repositories: nextRepos,
+              members: [selfMember],
+              initiatives: Array.isArray(prev.initiatives)
+                ? prev.initiatives.filter((i) => allowedProjectIds.has(i.projectId))
+                : [],
               commits: [],
               pullRequests: [],
-              messages: [],
-              selectedProjectId: '',
-              selectedSprintId: '',
+              messages: Array.isArray(prev.messages)
+                ? prev.messages.filter((m) => allowedProjectIds.has(m.projectId))
+                : [],
+              notifications: Array.isArray(prev.notifications) ? prev.notifications : [],
+              events: Array.isArray(prev.events) ? prev.events : [],
+              selectedProjectId,
+              selectedSprintId: nextSprints.find((s) => s.projectId === selectedProjectId)?.id || '',
             };
           }
 
@@ -837,16 +935,19 @@ export function AppProvider({ children }) {
   const addProject = useCallback(
     async (projInput) => {
       const nextNum = workspace.projects.length + 1;
+      const leaderDisplay = projInput.leaderName || session?.name || session?.email || '';
+      const selfMember = buildSelfMember({ ...(session || {}), name: leaderDisplay || session?.name });
       const newProj = normalizeProject({
         id: `PRJ-0${nextNum}-${Date.now().toString().slice(-3)}`,
         courseCode: projInput.courseCode || 'PRJ401',
         courseName: projInput.courseName || 'Đồ án chuyên ngành',
         name: projInput.name,
         description: projInput.description || '',
-        leaderName: projInput.leaderName || session?.name || 'Thái Hoàng Nguyễn',
-        memberCount: Number(projInput.memberCount) || 5,
+        leaderName: leaderDisplay,
+        memberCount: Number(projInput.memberCount) || 1,
         status: projInput.status || 'IN_PROGRESS',
         myRole: projInput.myRole || 'LEADER',
+        members: [selfMember],
       });
       setWorkspace((prev) => ({
         ...prev,

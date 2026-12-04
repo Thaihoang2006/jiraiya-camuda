@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 import { THEME_OPTIONS, useTheme } from '../context/ThemeContext';
@@ -15,16 +15,39 @@ export default function SettingsPage() {
   const { lang, isEn, setLanguage, t } = useLanguage();
   const { theme, setTheme, ambientEnabled, toggleAmbient } = useTheme();
 
-  const [name, setName] = useState(session?.name || 'Thái Hoàng Nguyễn');
-  const [email, setEmail] = useState(session?.email || 'thaihoang2006@gmail.com');
-  const [jobTitle, setJobTitle] = useState('Lập trình viên Fullstack');
-  const [phone, setPhone] = useState('@thaihoang2006');
-  const [bio, setBio] = useState('');
+  const [name, setName] = useState(session?.name || '');
+  const [email, setEmail] = useState(session?.email || '');
+  const [jobTitle, setJobTitle] = useState(session?.jobTitle || (isEn ? 'Member' : 'Thành viên'));
+  const [phone, setPhone] = useState(session?.phone || '');
+  const [bio, setBio] = useState(session?.bio || '');
+
+  useEffect(() => {
+    setName(session?.name || '');
+    setEmail(session?.email || '');
+    setJobTitle(session?.jobTitle || (isEn ? 'Member' : 'Thành viên'));
+    setPhone(session?.phone || '');
+    setBio(session?.bio || '');
+  }, [session, isEn]);
 
   const handleSaveProfile = (e) => {
     e.preventDefault();
     if (!name.trim() || !email.trim()) return;
-    setSession((prev) => ({ ...(prev || {}), name: name.trim(), email: email.trim() }));
+    setSession((prev) => {
+      const updated = {
+        ...(prev || {}),
+        name: name.trim(),
+        email: email.trim(),
+        jobTitle,
+        phone: phone.trim(),
+        bio: bio.trim(),
+      };
+      try {
+        localStorage.setItem('jiraiya_session_v1', JSON.stringify(updated));
+      } catch {
+        // ignore
+      }
+      return updated;
+    });
     showToast(isEn ? 'Profile updated' : 'Đã lưu thông tin cá nhân', 'success');
   };
 
