@@ -79,11 +79,7 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
             }
         }
 
-        // Đảm bảo Google User được cấp quyền truy cập 3 dự án mẫu (Leader PRJ-01 BGO, Member PRJ-02 & PRJ-03)
-        if (teamFlowService != null) {
-            teamFlowService.ensureGoogleUserAccess(email, name);
-        }
-
+        // Tài khoản Google mới bắt đầu với không gian trống (tự tạo dự án/môn học riêng)
         // Tạo JWT Token
         String token = jwtTokenProvider.generateToken(email, role, name, "GG-AUTH");
 
