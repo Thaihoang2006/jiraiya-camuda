@@ -427,7 +427,9 @@ export default function DashboardPage() {
                 <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
                   {isEn && n.messageEn ? n.messageEn : n.message}
                 </div>
-                <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 2 }}>{n.time}</div>
+                <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 2 }}>
+                  {isEn && n.timeEn ? n.timeEn : n.time}
+                </div>
               </div>
             ))}
           </div>
