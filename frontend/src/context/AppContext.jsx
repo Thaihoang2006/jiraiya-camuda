@@ -25,6 +25,7 @@ import {
 
 const STORAGE_KEY = 'jiraiya_state_react_v2';
 const SESSION_KEY = 'jiraiya_session_v1';
+const SEEDED_USERNAMES = new Set(['admin', 'lecturer', 'student', 'minhanh@sv.edu.vn']);
 
 const ROUTE_ALIASES = {
   courses: 'projects',
@@ -372,6 +373,7 @@ function loadInitialSession() {
         provider: 'google',
       };
       api.setToken(parsedRoute.token);
+      localStorage.removeItem(STORAGE_KEY);
       localStorage.setItem(SESSION_KEY, JSON.stringify(oauthSession));
       window.history.replaceState(null, '', `${window.location.pathname}#/dashboard`);
       return oauthSession;
@@ -387,7 +389,17 @@ function loadInitialSession() {
 }
 
 function loadInitialWorkspace() {
-  const seed = buildSeedWorkspace();
+  let savedSession = null;
+  try {
+    const rawSess = localStorage.getItem(SESSION_KEY);
+    if (rawSess) savedSession = JSON.parse(rawSess);
+  } catch {
+    // ignore
+  }
+  const isCustomSavedUser = Boolean(
+    savedSession?.email && !SEEDED_USERNAMES.has(String(savedSession.email).toLowerCase())
+  );
+  const seed = isCustomSavedUser ? buildEmptyWorkspaceForUser(savedSession) : buildSeedWorkspace();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -443,10 +455,14 @@ export function AppProvider({ children }) {
           email: parsed.email,
           name: parsed.name,
           role: parsed.role,
+          avatar: null,
           provider: 'google',
         };
         api.setToken(parsed.token);
+        localStorage.removeItem(STORAGE_KEY);
         localStorage.setItem(SESSION_KEY, JSON.stringify(oauthSession));
+        const isSeededAccount = SEEDED_USERNAMES.has(String(parsed.email || '').toLowerCase());
+        setWorkspace(isSeededAccount ? buildSeedWorkspace() : buildEmptyWorkspaceForUser(oauthSession));
         setSession(oauthSession);
         window.location.hash = '#/dashboard';
         return;
@@ -497,8 +513,6 @@ export function AppProvider({ children }) {
       window.location.port === '5173' ? 'http://localhost:8081' : window.location.origin;
     window.location.href = `${backendOrigin}/oauth2/authorization/google`;
   }, []);
-
-const SEEDED_USERNAMES = new Set(['admin', 'lecturer', 'student', 'minhanh@sv.edu.vn']);
 
   const applyLocalAuthResponse = useCallback((res) => {
     const nextSession = {
@@ -553,13 +567,13 @@ const SEEDED_USERNAMES = new Set(['admin', 'lecturer', 'student', 'minhanh@sv.ed
           api.getRepositories(),
         ]);
         if (cancelled) return;
-        const isCustomLocalUser =
-          session?.provider === 'local' &&
+        const isCustomUser = Boolean(
           session?.email &&
-          !SEEDED_USERNAMES.has(String(session.email).toLowerCase());
+          !SEEDED_USERNAMES.has(String(session.email).toLowerCase())
+        );
 
         setWorkspace((prev) => {
-          if (isCustomLocalUser) {
+          if (isCustomUser) {
             const selfMember = buildSelfMember(session);
             const existingProjectsById = new Map(
               (Array.isArray(prev.projects) ? prev.projects : [])
