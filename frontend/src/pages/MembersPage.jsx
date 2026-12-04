@@ -4,7 +4,16 @@ import { useLanguage } from '../context/LanguageContext';
 import { getInitials } from '../utils/workflow';
 
 export default function MembersPage() {
-  const { activeProject, members, messages, selectedProjectId, sendChatMessage } = useApp();
+  const {
+    session,
+    activeProject,
+    members,
+    messages,
+    selectedProjectId,
+    sendChatMessage,
+    openModal,
+    removeProjectMember,
+  } = useApp();
   const { isEn, t } = useLanguage();
   const [chatText, setChatText] = useState('');
 
@@ -43,10 +52,24 @@ export default function MembersPage() {
 
       <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 18 }}>
         <div className="card" style={{ padding: 20 }}>
-          <h3 style={{ fontSize: 15.5, fontWeight: 700, marginBottom: 12 }}>
-            {isEn ? 'Team Members' : 'Thành viên nhóm'} ({displayMembers.length})
-          </h3>
-          {displayMembers.map((m) => (
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+            <h3 style={{ fontSize: 15.5, fontWeight: 700, margin: 0 }}>
+              {isEn ? 'Team Members' : 'Thành viên nhóm'} ({displayMembers.length})
+            </h3>
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              disabled={!activeProject && !selectedProjectId}
+              onClick={() => openModal('add-member', { projectId: activeProject?.id || selectedProjectId })}
+            >
+              {isEn ? '+ Add Member' : '+ Thêm thành viên'}
+            </button>
+          </div>
+          {displayMembers.map((m) => {
+            const isSelf =
+              session?.email &&
+              String(m.email || '').toLowerCase() === String(session.email).toLowerCase();
+            return (
             <div
               key={m.id}
               style={{
@@ -81,11 +104,25 @@ export default function MembersPage() {
                   </div>
                 </div>
               </div>
-              <span className={`badge ${m.role === 'LEADER' ? 'badge-blue' : 'badge-gray'}`}>
-                {m.role === 'LEADER' ? t('role_leader') : t('role_member')}
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span className={`badge ${m.role === 'LEADER' ? 'badge-blue' : 'badge-gray'}`}>
+                  {m.role === 'LEADER' ? t('role_leader') : t('role_member')}
+                </span>
+                {!isSelf && (activeProject?.id || selectedProjectId) && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-subtle"
+                    style={{ color: '#DC2626', padding: '2px 7px' }}
+                    title={isEn ? 'Remove member' : 'Xóa thành viên'}
+                    onClick={() => removeProjectMember(activeProject?.id || selectedProjectId, m.id)}
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
             </div>
-          ))}
+            );
+          })}
         </div>
 
         <div className="card" style={{ display: 'flex', flexDirection: 'column', minHeight: 360 }}>

@@ -68,10 +68,30 @@ function buildSelfMember(sess) {
     id: 'MBR-SELF',
     name: displayName,
     email,
-    role: 'Trưởng nhóm',
-    title: sess?.department || 'Thành viên',
+    role: 'LEADER',
+    specialty: sess?.department || 'Thành viên',
     avatar,
     status: 'active',
+  };
+}
+
+function normalizeMember(raw) {
+  const name = raw.fullName || raw.name || raw.username || raw.email || 'Thành viên';
+  const email = raw.username || raw.email || name;
+  const roleStr = String(raw.roleInGroup || raw.role || 'MEMBER').toUpperCase();
+  const isLeader = roleStr === 'LEADER' || roleStr.includes('TRƯỞNG');
+  const words = String(name).trim().split(/\s+/).filter(Boolean);
+  const avatar = words.length >= 2
+    ? (words[0][0] + words[words.length - 1][0]).toUpperCase()
+    : name.slice(0, 2).toUpperCase();
+  return {
+    id: raw.id || `MBR-${email}`,
+    name,
+    email,
+    role: isLeader ? 'LEADER' : 'MEMBER',
+    specialty: raw.studentId || raw.specialty || raw.title || (isLeader ? 'Trưởng nhóm' : 'Thành viên'),
+    avatar: raw.avatar || avatar,
+    status: raw.status || 'active',
   };
 }
 
@@ -582,6 +602,21 @@ export function AppProvider({ children }) {
           api.getRepositories(),
         ]);
         if (cancelled) return;
+
+        const backendProjects = Array.isArray(projectsRes) ? projectsRes : [];
+        const memberEntries = await Promise.all(
+          backendProjects.map(async (rp) => {
+            try {
+              const list = await api.getProjectMembers(rp.id);
+              return [rp.id, Array.isArray(list) ? list.map(normalizeMember) : []];
+            } catch {
+              return [rp.id, []];
+            }
+          })
+        );
+        if (cancelled) return;
+        const membersByProjectId = new Map(memberEntries);
+
         const isCustomUser = Boolean(
           session?.email &&
           !SEEDED_USERNAMES.has(String(session.email).toLowerCase())
@@ -595,23 +630,24 @@ export function AppProvider({ children }) {
                 .filter((p) => !['PRJ-01', 'PRJ-02', 'PRJ-03'].includes(p.id))
                 .map((p) => [p.id, p])
             );
-            if (Array.isArray(projectsRes)) {
-              projectsRes.forEach((rp) => {
-                const norm = normalizeProject(rp);
-                const prevProj = existingProjectsById.get(norm.id);
-                existingProjectsById.set(norm.id, {
-                  ...(prevProj || {}),
-                  ...norm,
-                  leaderName: norm.leaderName || prevProj?.leaderName || session?.name || session?.email || '',
-                  members:
-                    Array.isArray(prevProj?.members) && prevProj.members.length > 0
-                      ? prevProj.members
-                      : norm.members && norm.members.length > 0
-                        ? norm.members
-                        : [selfMember],
-                });
+            backendProjects.forEach((rp) => {
+              const norm = normalizeProject(rp);
+              const prevProj = existingProjectsById.get(norm.id);
+              const remoteMembers = membersByProjectId.get(norm.id) || [];
+              const mergedMembers =
+                remoteMembers.length > 0
+                  ? remoteMembers
+                  : Array.isArray(prevProj?.members) && prevProj.members.length > 0
+                    ? prevProj.members
+                    : [selfMember];
+              existingProjectsById.set(norm.id, {
+                ...(prevProj || {}),
+                ...norm,
+                leaderName: norm.leaderName || prevProj?.leaderName || session?.name || session?.email || '',
+                members: mergedMembers,
+                memberCount: mergedMembers.length,
               });
-            }
+            });
             const nextProjects = Array.from(existingProjectsById.values());
             const allowedProjectIds = new Set(nextProjects.map((p) => p.id));
 
@@ -636,6 +672,8 @@ export function AppProvider({ children }) {
             const selectedProjectId = allowedProjectIds.has(prev.selectedProjectId)
               ? prev.selectedProjectId
               : nextProjects[0]?.id || '';
+            const activeMembers =
+              nextProjects.find((p) => p.id === selectedProjectId)?.members || [selfMember];
 
             return {
               ...prev,
@@ -646,7 +684,7 @@ export function AppProvider({ children }) {
               sprints: nextSprints,
               tasks: nextTasks,
               repositories: nextRepos,
-              members: [selfMember],
+              members: activeMembers,
               initiatives: Array.isArray(prev.initiatives)
                 ? prev.initiatives.filter((i) => allowedProjectIds.has(i.projectId))
                 : [],
@@ -668,10 +706,22 @@ export function AppProvider({ children }) {
             const byId = new Map(prev.projects.map((p) => [p.id, p]));
             projectsRes.forEach((rp) => {
               const norm = normalizeProject(rp);
+              const remoteMembers = membersByProjectId.get(norm.id) || [];
               if (byId.has(norm.id)) {
-                byId.set(norm.id, { ...byId.get(norm.id), ...norm, members: byId.get(norm.id).members });
+                const existing = byId.get(norm.id);
+                const mergedMembers = remoteMembers.length > 0 ? remoteMembers : existing.members;
+                byId.set(norm.id, {
+                  ...existing,
+                  ...norm,
+                  members: mergedMembers,
+                  memberCount: Array.isArray(mergedMembers) && mergedMembers.length ? mergedMembers.length : norm.memberCount,
+                });
               } else {
-                byId.set(norm.id, norm);
+                byId.set(norm.id, {
+                  ...norm,
+                  members: remoteMembers,
+                  memberCount: remoteMembers.length || norm.memberCount,
+                });
               }
             });
             next.projects = Array.from(byId.values());
@@ -731,10 +781,16 @@ export function AppProvider({ children }) {
       const projectSprints = prev.sprints.filter((s) => s.projectId === projectId);
       const activeOrFirst =
         projectSprints.find((s) => s.status === 'ACTIVE') || projectSprints[0] || null;
+      const targetProj = prev.projects.find((p) => p.id === projectId);
+      const nextMembers =
+        Array.isArray(targetProj?.members) && targetProj.members.length > 0
+          ? targetProj.members
+          : prev.members;
       return {
         ...prev,
         selectedProjectId: projectId,
         selectedSprintId: activeOrFirst ? activeOrFirst.id : '',
+        members: nextMembers,
       };
     });
   }, []);
@@ -965,6 +1021,106 @@ export function AppProvider({ children }) {
     [session, isEn, showToast]
   );
 
+  const addProjectMember = useCallback(
+    async (projectId, memberInput, options = {}) => {
+      const targetProjId = projectId || workspace.selectedProjectId;
+      const cleanUsername = String(memberInput?.username || '').trim();
+      if (!targetProjId || !cleanUsername) {
+        throw new Error(isEn ? 'Please enter member email or username.' : 'Vui lòng nhập email hoặc tài khoản thành viên.');
+      }
+
+      const targetProj = workspace.projects.find((p) => p.id === targetProjId);
+      const currentMembers = Array.isArray(targetProj?.members) ? targetProj.members : [];
+      const duplicate = currentMembers.some(
+        (m) => String(m.email || '').toLowerCase() === cleanUsername.toLowerCase()
+      );
+      if (duplicate) {
+        throw new Error(isEn ? 'This member is already in the project.' : 'Thành viên này đã có trong dự án.');
+      }
+
+      const payload = {
+        username: cleanUsername,
+        fullName: String(memberInput?.fullName || '').trim() || cleanUsername,
+        studentId: String(memberInput?.studentId || '').trim(),
+        roleInGroup: String(memberInput?.roleInGroup || 'MEMBER').toUpperCase(),
+      };
+
+      const created = await api.addProjectMember(targetProjId, payload);
+      const norm = normalizeMember(created || payload);
+
+      setWorkspace((prev) => {
+        let nextActiveMembers = prev.members;
+        const nextProjects = prev.projects.map((p) => {
+          if (p.id !== targetProjId) return p;
+          const prevMembers = Array.isArray(p.members) ? p.members : [];
+          const updatedMembers = [...prevMembers, norm];
+          if (prev.selectedProjectId === targetProjId) {
+            nextActiveMembers = updatedMembers;
+          }
+          return {
+            ...p,
+            members: updatedMembers,
+            memberCount: updatedMembers.length,
+          };
+        });
+        return {
+          ...prev,
+          projects: nextProjects,
+          members: nextActiveMembers,
+        };
+      });
+
+      if (!options.silentToast) {
+        showToast(
+          isEn ? `Added member "${norm.name}"` : `Đã thêm thành viên "${norm.name}"`,
+          'success'
+        );
+      }
+      return norm;
+    },
+    [workspace.projects, workspace.selectedProjectId, isEn, showToast]
+  );
+
+  const removeProjectMember = useCallback(
+    async (projectId, memberId) => {
+      const targetProjId = projectId || workspace.selectedProjectId;
+      if (!targetProjId || !memberId) return false;
+      try {
+        await api.removeProjectMember(targetProjId, memberId);
+      } catch (err) {
+        if (err?.status === 403 || err?.status === 401) {
+          showToast(err.message, 'error');
+          return false;
+        }
+      }
+
+      setWorkspace((prev) => {
+        let nextActiveMembers = prev.members;
+        const nextProjects = prev.projects.map((p) => {
+          if (p.id !== targetProjId) return p;
+          const prevMembers = Array.isArray(p.members) ? p.members : [];
+          const updatedMembers = prevMembers.filter((m) => m.id !== memberId);
+          if (prev.selectedProjectId === targetProjId) {
+            nextActiveMembers = updatedMembers;
+          }
+          return {
+            ...p,
+            members: updatedMembers,
+            memberCount: updatedMembers.length || 1,
+          };
+        });
+        return {
+          ...prev,
+          projects: nextProjects,
+          members: nextActiveMembers,
+        };
+      });
+      showToast(isEn ? 'Member removed from project' : 'Đã xóa thành viên khỏi dự án', 'info');
+      return true;
+    },
+    [workspace.selectedProjectId, isEn, showToast]
+  );
+
   const addProject = useCallback(
     async (projInput) => {
       const nextNum = workspace.projects.length + 1;
@@ -986,6 +1142,7 @@ export function AppProvider({ children }) {
         ...prev,
         projects: [newProj, ...prev.projects],
         selectedProjectId: newProj.id,
+        members: [selfMember],
       }));
       showToast(isEn ? `Created project "${newProj.name}"` : `Đã tạo dự án "${newProj.name}"`, 'success');
       try {
@@ -994,12 +1151,21 @@ export function AppProvider({ children }) {
           code: newProj.courseCode,
           leaderUsername: session?.email || '',
         });
+        if (Array.isArray(projInput.initialMembers) && projInput.initialMembers.length > 0) {
+          for (const m of projInput.initialMembers) {
+            try {
+              await addProjectMember(newProj.id, m, { silentToast: true });
+            } catch {
+              // ignore individual duplicate/invalid invite
+            }
+          }
+        }
       } catch {
         // ignore
       }
       return newProj;
     },
-    [workspace.projects.length, session, isEn, showToast]
+    [workspace.projects.length, session, isEn, showToast, addProjectMember]
   );
 
   const updateProject = useCallback(
@@ -1267,6 +1433,8 @@ export function AppProvider({ children }) {
     addProject,
     updateProject,
     deleteProject,
+    addProjectMember,
+    removeProjectMember,
     addCourse,
     addSprint,
     startSprint,
