@@ -201,13 +201,28 @@ function normalizeInitiative(raw) {
   };
 }
 
+const NOTIF_TIME_EN_MAP = {
+  'Vừa xong': 'Just now',
+  '15 phút trước': '15 mins ago',
+  '1 giờ trước': '1 hour ago',
+  '2 giờ trước': '2 hours ago',
+  'Hôm qua': 'Yesterday',
+};
+
 function normalizeNotification(raw) {
+  const seedMatch = DEFAULT_NOTIFICATIONS.find((n) => n.id === raw.id);
+  const viTime = raw.time || seedMatch?.time || 'Vừa xong';
+  const enTime = raw.timeEn || seedMatch?.timeEn || NOTIF_TIME_EN_MAP[viTime] || viTime;
   return {
     ...raw,
     id: raw.id,
-    title: raw.title,
-    message: raw.message || raw.desc || '',
-    targetId: raw.targetId || raw.issueKey || null,
+    title: raw.title || seedMatch?.title || '',
+    titleEn: raw.titleEn || seedMatch?.titleEn || raw.title || '',
+    message: raw.message || raw.desc || seedMatch?.desc || '',
+    messageEn: raw.messageEn || seedMatch?.messageEn || raw.message || raw.desc || '',
+    time: viTime,
+    timeEn: enTime,
+    targetId: raw.targetId || raw.issueKey || seedMatch?.issueKey || null,
   };
 }
 
@@ -743,7 +758,8 @@ export function AppProvider({ children }) {
           titleEn: notif.titleEn || notif.title,
           message: notif.message,
           messageEn: notif.messageEn || notif.message,
-          time: isEn ? 'Just now' : 'Vừa xong',
+          time: 'Vừa xong',
+          timeEn: 'Just now',
           unread: true,
           type: notif.type || 'info',
           targetId: notif.targetId || null,
@@ -751,7 +767,7 @@ export function AppProvider({ children }) {
         ...prev.notifications,
       ],
     }));
-  }, [isEn]);
+  }, []);
 
   // Strict 5-step sequential workflow transition
   const transitionTaskStatus = useCallback(
@@ -1106,7 +1122,7 @@ export function AppProvider({ children }) {
         ...prev,
         epics: [...prev.epics, newEpic],
       }));
-      showToast(isEn ? 'Created Epic' : 'Đã tạo nhóm công việc (Epic)', 'success');
+      showToast(isEn ? 'Created Epic' : 'Đã tạo nhóm công việc', 'success');
       return newEpic;
     },
     [workspace.selectedProjectId, isEn, showToast]

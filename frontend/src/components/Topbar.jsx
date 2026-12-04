@@ -291,7 +291,7 @@ export default function Topbar() {
                       <div className="notif-popover-item-desc">
                         {isEn && n.messageEn ? n.messageEn : n.message}
                       </div>
-                      <div className="notif-popover-item-time">{n.time}</div>
+                      <div className="notif-popover-item-time">{isEn && n.timeEn ? n.timeEn : n.time}</div>
                     </div>
                   </div>
                 ))}
