@@ -816,8 +816,16 @@ export function AppProvider({ children }) {
 
           return next;
         });
-      } catch {
-        // Offline / seed fallback preserved
+      } catch (err) {
+        if (err?.status === 401 || err?.status === 403) {
+          showToast(
+            isEn ? 'Session expired. Please sign in again.' : 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.',
+            'error'
+          );
+          api.setToken('');
+          setSession(null);
+          navigate('login');
+        }
       }
     }
     hydrateFromBackend();
@@ -1161,16 +1169,33 @@ export function AppProvider({ children }) {
             memberCount: updatedMembers.length,
           };
         });
+        const inviteNotif = {
+          id: `NTF-INV-${Date.now()}`,
+          title: isEn
+            ? `Invited ${norm.name} to project`
+            : `Đã mời ${norm.name} vào dự án`,
+          message: isEn
+            ? `Sent project invite notification & email to ${norm.email}.`
+            : `Đã gửi thông báo và email mời tham gia tới ${norm.email}.`,
+          type: 'success',
+          unread: true,
+          time: isEn ? 'Just now' : 'Vừa xong',
+          targetId: targetProjId,
+          targetType: 'PROJECT',
+        };
         return {
           ...prev,
           projects: nextProjects,
           members: nextActiveMembers,
+          notifications: [inviteNotif, ...prev.notifications],
         };
       });
 
       if (!options.silentToast) {
         showToast(
-          isEn ? `Added member "${norm.name}"` : `Đã thêm thành viên "${norm.name}"`,
+          isEn
+            ? `Added "${norm.name}" and sent email notification`
+            : `Đã thêm thành viên "${norm.name}" và gửi thông báo qua email`,
           'success'
         );
       }

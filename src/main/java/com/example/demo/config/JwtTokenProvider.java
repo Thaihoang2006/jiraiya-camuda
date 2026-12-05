@@ -25,8 +25,8 @@ public class JwtTokenProvider {
     // Khóa bí mật tối thiểu 256 bits cho thuật toán HMAC-SHA256
     private static final String JWT_SECRET = "TeamFlowSecureSecretKeyForJwtAuthentication2026AdvancedProgrammingCourseKeyMustBeAtLeast256Bits";
 
-    // Thời gian hết hạn của token: 24 giờ (tính bằng milliseconds)
-    private static final long JWT_EXPIRATION_MS = 24 * 60 * 60 * 1000L;
+    // Thời gian hết hạn của token: 30 ngày (tính bằng milliseconds)
+    private static final long JWT_EXPIRATION_MS = 30L * 24 * 60 * 60 * 1000L;
 
     private SecretKey getSigningKey() {
         return Keys.hmacShaKeyFor(JWT_SECRET.getBytes(StandardCharsets.UTF_8));
