@@ -17,6 +17,7 @@ import {
   DEFAULT_TASKS,
 } from '../data/seedData';
 import {
+  canUserTransitionTask,
   cleanSprintName,
   getWorkflowStageLabel,
   normalizeWorkflowStage,
@@ -933,6 +934,13 @@ export function AppProvider({ children }) {
       }
       if (validation.same) return false;
 
+      const targetProject = workspace.projects.find((p) => p.id === targetTask.projectId);
+      const perm = canUserTransitionTask(targetTask, targetStatusRaw, session, targetProject, isEn);
+      if (!perm.allowed) {
+        showToast(perm.reason, 'error');
+        return false;
+      }
+
       const fromStage = validation.current;
       const nextStatus = validation.target;
       const fromLabel = getWorkflowStageLabel(fromStage, isEn);
@@ -988,8 +996,17 @@ export function AppProvider({ children }) {
         } else {
           await api.updateTaskStatus(targetTask.dbId || targetTask.id, nextStatus);
         }
-      } catch {
-        // Optimistic update stays clean
+      } catch (err) {
+        if (err?.status === 400 || err?.status === 403) {
+          setWorkspace((prev) => ({
+            ...prev,
+            tasks: prev.tasks.map((t) =>
+              String(t.id) === String(targetTask.id) ? { ...t, status: fromStage } : t
+            ),
+          }));
+          showToast(err.message, 'error');
+          return false;
+        }
       }
 
       return true;

@@ -89,6 +89,82 @@ export function validateTaskStepTransition(taskOrStatus, targetRawStatus, isEn =
   return { allowed: false, current, target, nextExpected, reason };
 }
 
+export function isTaskAssignee(task, session) {
+  if (!task || !session) return false;
+  const assignee = String(task.assignee || task.assignedTo || '').trim().toLowerCase();
+  if (!assignee) return false;
+  const myEmail = String(session.email || '').trim().toLowerCase();
+  const myName = String(session.name || '').trim().toLowerCase();
+  return (Boolean(myEmail) && assignee === myEmail) || (Boolean(myName) && assignee === myName);
+}
+
+export function isProjectLeaderOrAssigner(task, session, project) {
+  if (!session) return false;
+  const role = String(session.role || '').toUpperCase();
+  if (role.includes('ADMIN')) return true;
+
+  const myEmail = String(session.email || '').trim().toLowerCase();
+  const myName = String(session.name || '').trim().toLowerCase();
+
+  if (project) {
+    if (String(project.myRole || '').toUpperCase() === 'LEADER') return true;
+    const leaderUser = String(project.leaderUsername || '').trim().toLowerCase();
+    if (myEmail && leaderUser && myEmail === leaderUser) return true;
+    if (Array.isArray(project.members)) {
+      const leaderMatch = project.members.some(
+        (m) =>
+          String(m.role || '').toUpperCase() === 'LEADER' &&
+          ((myEmail && String(m.email || '').trim().toLowerCase() === myEmail) ||
+            (myName && String(m.name || '').trim().toLowerCase() === myName))
+      );
+      if (leaderMatch) return true;
+    }
+  }
+
+  const assignedBy = String(task?.assignedBy || '').trim().toLowerCase();
+  if (assignedBy && ((myEmail && assignedBy === myEmail) || (myName && assignedBy === myName))) {
+    return true;
+  }
+  return false;
+}
+
+export function canUserTransitionTask(task, targetRawStatus, session, project, isEn = false) {
+  const current = normalizeWorkflowStage(task?.status);
+  const target = normalizeWorkflowStage(targetRawStatus);
+  if (current === target) return { allowed: true };
+
+  const role = String(session?.role || '').toUpperCase();
+  if (role.includes('ADMIN')) return { allowed: true };
+
+  const isExecutionStep =
+    (current === 'TODO' && target === 'DOING') ||
+    ((current === 'DOING' || current === 'REWORK' || current === 'BLOCKED') &&
+      (target === 'IN_REVIEW' || target === 'DOING' || target === 'TODO' || target === 'BLOCKED'));
+
+  if (isExecutionStep) {
+    if (isTaskAssignee(task, session)) return { allowed: true };
+    const who = task?.assignee || task?.assignedTo || '—';
+    return {
+      allowed: false,
+      reason: isEn
+        ? `Only the assignee (${who}) can move this task during execution.`
+        : `Chỉ người thực hiện (${who}) mới có quyền chuyển trạng thái từ Cần làm → Đang thực hiện → Chờ duyệt.`,
+    };
+  }
+
+  if (current === 'IN_REVIEW' || current === 'TESTING' || current === 'DONE') {
+    if (isProjectLeaderOrAssigner(task, session, project)) return { allowed: true };
+    return {
+      allowed: false,
+      reason: isEn
+        ? 'Only the project leader or assigner can review, test, and mark tasks as Done.'
+        : 'Chỉ chủ dự án hoặc người giao việc mới có quyền duyệt từ Chờ duyệt → Kiểm thử → Hoàn thành.',
+    };
+  }
+
+  return { allowed: true };
+}
+
 export function cleanSprintName(raw) {
   if (!raw) return 'Sprint';
   return raw.replace(/^.*?(Sprint\s*\d+).*$/i, '$1').trim() || raw;

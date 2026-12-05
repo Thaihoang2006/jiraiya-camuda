@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { getWorkflowStageLabel, normalizeWorkflowStage, STAGES } from '../utils/workflow';
+import { canUserTransitionTask, getWorkflowStageLabel, normalizeWorkflowStage, STAGES } from '../utils/workflow';
 
 export default function WorkflowPage() {
   const {
+    session,
+    activeProject,
     tasks,
     selectedProjectId,
     transitionTaskStatus,
@@ -226,18 +228,19 @@ export default function WorkflowPage() {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: 8 }}>
-                  {st === STAGES.TODO && (
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  {st === STAGES.TODO && canUserTransitionTask(task, STAGES.DOING, session, activeProject, isEn).allowed && (
                     <button type="button" className="btn btn-primary btn-sm" onClick={() => transitionTaskStatus(task.id, STAGES.DOING)}>
                       ▶ {t('btn_start_task')}
                     </button>
                   )}
-                  {(st === STAGES.DOING || st === STAGES.REWORK) && (
+                  {(st === STAGES.DOING || st === STAGES.REWORK) && canUserTransitionTask(task, STAGES.IN_REVIEW, session, activeProject, isEn).allowed && (
                     <button type="button" className="btn btn-primary btn-sm" onClick={() => transitionTaskStatus(task.id, STAGES.IN_REVIEW)}>
                       {t('btn_submit_review')}
                     </button>
                   )}
-                  {(st === STAGES.IN_REVIEW || st === STAGES.TESTING) && (
+                  {(st === STAGES.IN_REVIEW || st === STAGES.TESTING) &&
+                    canUserTransitionTask(task, st === STAGES.IN_REVIEW ? STAGES.TESTING : STAGES.DONE, session, activeProject, isEn).allowed && (
                     <>
                       <button
                         type="button"
