@@ -3,6 +3,8 @@ package com.example.demo.service;
 import com.example.demo.entity.Project;
 import com.example.demo.entity.ProjectMember;
 import com.example.demo.entity.TaskItem;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.security.core.Authentication;
@@ -22,6 +24,8 @@ import java.util.List;
  */
 @Service("projectSecurity")
 public class ProjectSecurityService {
+
+    private static final Logger logger = LoggerFactory.getLogger(ProjectSecurityService.class);
 
     @Autowired
     @Lazy
@@ -68,6 +72,8 @@ public class ProjectSecurityService {
                 return true;
             }
         }
+        logger.warn("isLeader DENIED: projectId='{}', authUser='{}', projectFound={}, leaderUsername='{}', memberCount={}",
+                projectId, username, p != null, p != null ? p.getLeaderUsername() : null, members.size());
         return false;
     }
 
