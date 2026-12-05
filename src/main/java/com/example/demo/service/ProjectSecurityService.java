@@ -117,8 +117,8 @@ public class ProjectSecurityService {
             return true;
         }
 
-        // Thành viên được giao nhiệm vụ này có quyền cập nhật tiến độ
-        if (sameUser(task.getAssignedTo(), username)) {
+        // Thành viên được giao nhiệm vụ hoặc người giao việc có quyền cập nhật tiến độ
+        if (sameUser(task.getAssignedTo(), username) || sameUser(task.getAssignedBy(), username)) {
             return true;
         }
 

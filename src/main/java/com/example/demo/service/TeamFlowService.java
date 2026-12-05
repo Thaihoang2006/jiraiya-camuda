@@ -890,7 +890,13 @@ public class TeamFlowService {
     }
 
     public TaskItem getTaskById(String taskId) {
-        return taskMap.get(taskId);
+        if (taskId == null) return null;
+        TaskItem direct = taskMap.get(taskId);
+        if (direct != null) return direct;
+        return taskMap.values().stream()
+                .filter(t -> taskId.equalsIgnoreCase(t.getIssueKey()))
+                .findFirst()
+                .orElse(null);
     }
 
     public TaskItem createTask(TaskWrapper wrapper, String currentUsername) {
