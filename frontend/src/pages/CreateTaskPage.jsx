@@ -20,7 +20,7 @@ export default function CreateTaskPage() {
     type: 'TASK',
     priority: 'Medium',
     storyPoints: 3,
-    assignee: members[0]?.name || 'Thái Hoàng Nguyễn',
+    assignee: members[0]?.email || members[0]?.name || '',
     sprintId: selectedSprintId,
     branchName: '',
     prUrl: '',

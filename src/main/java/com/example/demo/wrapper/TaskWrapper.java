@@ -1,5 +1,6 @@
 package com.example.demo.wrapper;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import java.io.Serializable;
@@ -22,6 +23,7 @@ public class TaskWrapper implements Serializable {
     private String description;
 
     @Schema(description = "Người phụ trách", example = "Nguyễn Minh Anh")
+    @JsonAlias("assignee")
     private String assignedTo;
 
     @Schema(description = "Người giao việc (Nhóm trưởng)", example = "Trần Văn Hùng")
