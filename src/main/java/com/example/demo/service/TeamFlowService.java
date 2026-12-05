@@ -664,13 +664,14 @@ public class TeamFlowService {
     }
 
     public ProjectMember addMember(String projectId, MemberWrapper wrapper) {
-        if (wrapper == null || wrapper.getUsername() == null) {
+        if (wrapper == null || wrapper.getUsername() == null || wrapper.getUsername().trim().isEmpty()) {
             throw new BusinessException("Tài khoản thành viên không hợp lệ!");
         }
+        String cleanUsername = wrapper.getUsername().trim();
 
         List<ProjectMember> members = memberMap.computeIfAbsent(projectId, k -> new ArrayList<>());
         for (ProjectMember m : members) {
-            if (m.getUsername().equalsIgnoreCase(wrapper.getUsername())) {
+            if (m.getUsername() != null && m.getUsername().trim().equalsIgnoreCase(cleanUsername)) {
                 throw new BusinessException("Thành viên này đã có trong nhóm dự án!");
             }
         }
@@ -679,10 +680,10 @@ public class TeamFlowService {
         ProjectMember member = new ProjectMember(
                 memberId,
                 projectId,
-                wrapper.getUsername(),
+                cleanUsername,
                 wrapper.getFullName() != null && !wrapper.getFullName().trim().isEmpty()
-                        ? wrapper.getFullName()
-                        : wrapper.getUsername(),
+                        ? wrapper.getFullName().trim()
+                        : cleanUsername,
                 wrapper.getStudentId() != null && !wrapper.getStudentId().trim().isEmpty()
                         ? wrapper.getStudentId()
                         : "SV" + (System.currentTimeMillis() % 10000),

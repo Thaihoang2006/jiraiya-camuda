@@ -44,10 +44,12 @@ public class ProjectSecurityService {
 
     private boolean sameUser(String stored, String authName) {
         if (stored == null || authName == null) return false;
-        if (stored.equalsIgnoreCase(authName)) return true;
+        String cleanStored = stored.trim();
+        String cleanAuth = authName.trim();
+        if (cleanStored.equalsIgnoreCase(cleanAuth)) return true;
         try {
-            String decoded = URLDecoder.decode(stored, StandardCharsets.UTF_8);
-            return decoded.equalsIgnoreCase(authName);
+            String decoded = URLDecoder.decode(cleanStored, StandardCharsets.UTF_8);
+            return decoded.trim().equalsIgnoreCase(cleanAuth);
         } catch (Exception ex) {
             return false;
         }
