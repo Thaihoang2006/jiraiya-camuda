@@ -85,6 +85,8 @@ public class EmailService {
     @Async
     public void sendWelcomeEmail(String toEmail, String fullName) {
         if (!isMailConfigured() || !isValidEmail(toEmail)) {
+            logger.info("Skipping welcome email to '{}': mailConfigured={}, validEmail={}",
+                    toEmail, isMailConfigured(), isValidEmail(toEmail));
             return;
         }
         String displayName = (fullName != null && !fullName.trim().isEmpty()) ? fullName.trim() : toEmail.trim();
@@ -107,6 +109,8 @@ public class EmailService {
     @Async
     public void sendProjectInviteEmail(String toEmail, String fullName, String projectName, String roleLabel, String projectId) {
         if (!isMailConfigured() || !isValidEmail(toEmail)) {
+            logger.info("Skipping project invite email to '{}': mailConfigured={}, validEmail={}",
+                    toEmail, isMailConfigured(), isValidEmail(toEmail));
             return;
         }
         String displayName = (fullName != null && !fullName.trim().isEmpty()) ? fullName.trim() : toEmail.trim();

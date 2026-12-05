@@ -9,6 +9,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
 
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -36,6 +38,17 @@ public class ProjectSecurityService {
         return false;
     }
 
+    private boolean sameUser(String stored, String authName) {
+        if (stored == null || authName == null) return false;
+        if (stored.equalsIgnoreCase(authName)) return true;
+        try {
+            String decoded = URLDecoder.decode(stored, StandardCharsets.UTF_8);
+            return decoded.equalsIgnoreCase(authName);
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
     /**
      * Kiểm tra user hiện tại có phải là Nhóm trưởng (Leader) của dự án hoặc Admin hệ thống hay không
      */
@@ -45,13 +58,13 @@ public class ProjectSecurityService {
 
         String username = auth.getName();
         Project p = teamFlowService.getProjectById(projectId);
-        if (p != null && username.equalsIgnoreCase(p.getLeaderUsername())) {
+        if (p != null && sameUser(p.getLeaderUsername(), username)) {
             return true;
         }
 
         List<ProjectMember> members = teamFlowService.getMembersByProjectId(projectId);
         for (ProjectMember m : members) {
-            if (m.getUsername().equalsIgnoreCase(username) && "LEADER".equalsIgnoreCase(m.getRoleInGroup())) {
+            if (sameUser(m.getUsername(), username) && "LEADER".equalsIgnoreCase(m.getRoleInGroup())) {
                 return true;
             }
         }
@@ -67,13 +80,13 @@ public class ProjectSecurityService {
 
         String username = auth.getName();
         Project p = teamFlowService.getProjectById(projectId);
-        if (p != null && username.equalsIgnoreCase(p.getLeaderUsername())) {
+        if (p != null && sameUser(p.getLeaderUsername(), username)) {
             return true;
         }
 
         List<ProjectMember> members = teamFlowService.getMembersByProjectId(projectId);
         for (ProjectMember m : members) {
-            if (m.getUsername().equalsIgnoreCase(username)) {
+            if (sameUser(m.getUsername(), username)) {
                 return true;
             }
         }
@@ -97,7 +110,7 @@ public class ProjectSecurityService {
         }
 
         // Thành viên được giao nhiệm vụ này có quyền cập nhật tiến độ
-        if (task.getAssignedTo() != null && task.getAssignedTo().equalsIgnoreCase(username)) {
+        if (sameUser(task.getAssignedTo(), username)) {
             return true;
         }
 
