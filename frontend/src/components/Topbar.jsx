@@ -37,6 +37,7 @@ export default function Topbar() {
     notifications,
     markNotificationRead,
     markAllNotificationsRead,
+    openNotificationTarget,
     setMobileSidebarOpen,
     openModal,
     openDrawer,
@@ -279,9 +280,8 @@ export default function Topbar() {
                     key={n.id}
                     className={`notif-popover-item ${n.unread ? 'unread' : ''}`}
                     onClick={() => {
-                      markNotificationRead(n.id);
                       setNotifOpen(false);
-                      if (n.targetId) openDrawer(n.targetId);
+                      openNotificationTarget(n);
                     }}
                   >
                     <div className="notif-popover-item-content">

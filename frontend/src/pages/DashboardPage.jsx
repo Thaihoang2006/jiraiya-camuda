@@ -17,6 +17,7 @@ export default function DashboardPage() {
     navigate,
     openDrawer,
     openModal,
+    openNotificationTarget,
   } = useApp();
   const { isEn, t } = useLanguage();
 
@@ -414,7 +415,7 @@ export default function DashboardPage() {
             {notifications.slice(0, 4).map((n) => (
               <div
                 key={n.id}
-                onClick={() => n.targetId && openDrawer(n.targetId)}
+                onClick={() => openNotificationTarget(n)}
                 style={{
                   padding: '8px 0',
                   borderBottom: '1px solid var(--border-subtle)',
