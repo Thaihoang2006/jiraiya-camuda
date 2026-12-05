@@ -1056,7 +1056,11 @@ export function AppProvider({ children }) {
       showToast(isEn ? `Created issue ${newTask.id}` : `Đã tạo công việc ${newTask.id}`, 'success');
 
       try {
-        await api.createTask(newTask);
+        await api.createTask({
+          ...newTask,
+          assignedTo: newTask.assignee,
+          assignedBy: session?.email || session?.name || '',
+        });
       } catch {
         // ignore
       }
@@ -1070,6 +1074,7 @@ export function AppProvider({ children }) {
       const normalizedPatch = {
         ...patch,
         ...(patch.prUrl !== undefined ? { prUrl: normalizeExternalUrl(patch.prUrl) } : {}),
+        ...(patch.assignee !== undefined ? { assignedTo: patch.assignee } : {}),
       };
       let targetDbId = taskId;
       setWorkspace((prev) => ({

@@ -334,7 +334,7 @@ function TaskFormModal({
     type: initialTask?.type || 'TASK',
     priority: initialTask?.priority || 'Medium',
     storyPoints: initialTask?.storyPoints || 3,
-    assignee: initialTask?.assignee || members[0]?.name || 'Thái Hoàng Nguyễn',
+    assignee: initialTask?.assignee || members[0]?.email || members[0]?.name || '',
     sprintId: initialTask?.sprintId ?? selectedSprintId ?? '',
     epicId: initialTask?.epicId || '',
     dueDate: initialTask?.dueDate || '2026-11-28',
@@ -456,11 +456,15 @@ function TaskFormModal({
                   value={form.assignee}
                   onChange={(e) => setForm({ ...form, assignee: e.target.value })}
                 >
-                  {members.map((m) => (
-                    <option key={m.id} value={m.name}>
-                      {m.name}
-                    </option>
-                  ))}
+                  {members.map((m) => {
+                    const val = m.email || m.name;
+                    const label = m.email && m.email !== m.name ? `${m.name} (${m.email})` : m.name;
+                    return (
+                      <option key={m.id} value={val}>
+                        {label}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
               <div>
