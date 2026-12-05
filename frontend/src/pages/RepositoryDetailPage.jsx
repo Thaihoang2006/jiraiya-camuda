@@ -10,6 +10,7 @@ export default function RepositoryDetailPage() {
     pullRequests,
     navigate,
     openDrawer,
+    openModal,
   } = useApp();
   const { isEn, t } = useLanguage();
 
@@ -33,10 +34,20 @@ export default function RepositoryDetailPage() {
           <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-title)', marginTop: 4 }}>
             {repo.name}
           </h1>
+          {repo.url && (
+            <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 2 }}>{repo.url}</div>
+          )}
         </div>
-        <a href={repo.url} target="_blank" rel="noreferrer" className="btn btn-primary btn-sm">
-          {isEn ? 'Open on GitHub ↗' : 'Mở trên GitHub ↗'}
-        </a>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => openModal('edit-repo', repo)}>
+            {isEn ? 'Edit URL' : 'Sửa liên kết'}
+          </button>
+          {repo.url && (
+            <a href={repo.url} target="_blank" rel="noreferrer" className="btn btn-primary btn-sm">
+              {isEn ? 'Open on GitHub ↗' : 'Mở trên GitHub ↗'}
+            </a>
+          )}
+        </div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>

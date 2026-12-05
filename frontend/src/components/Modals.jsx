@@ -29,6 +29,7 @@ export default function Modals() {
     addEpic,
     addInitiative,
     addRepository,
+    updateRepository,
   } = useApp();
   const { isEn, t } = useLanguage();
 
@@ -175,13 +176,21 @@ export default function Modals() {
     );
   }
 
-  if (type === 'link-repo') {
+  if (type === 'link-repo' || type === 'edit-repo') {
+    const isEditRepo = type === 'edit-repo';
     return (
       <RepoFormModal
         projects={projects}
-        selectedProjectId={selectedProjectId}
+        selectedProjectId={payload?.projectId || selectedProjectId}
+        initialRepo={isEditRepo ? payload : null}
         onClose={closeModal}
-        onSubmit={addRepository}
+        onSubmit={(form) => {
+          if (isEditRepo && payload?.id) {
+            updateRepository(payload.id, form);
+          } else {
+            addRepository(form);
+          }
+        }}
         isEn={isEn}
         t={t}
       />
@@ -517,7 +526,7 @@ function TaskFormModal({
             <div>
               <label className="form-label">{t('git_pull_request')} URL</label>
               <input
-                type="url"
+                type="text"
                 className="form-control"
                 value={form.prUrl}
                 onChange={(e) => setForm({ ...form, prUrl: e.target.value })}
@@ -1095,20 +1104,29 @@ function InitiativeFormModal({ projects, selectedProjectId, onClose, onSubmit, i
   );
 }
 
-function RepoFormModal({ projects, selectedProjectId, onClose, onSubmit, isEn, t }) {
+function RepoFormModal({ projects, selectedProjectId, initialRepo, onClose, onSubmit, isEn, t }) {
+  const isEdit = Boolean(initialRepo?.id);
   const [form, setForm] = useState({
-    projectId: selectedProjectId,
-    name: '',
-    provider: 'GitHub',
-    url: 'https://github.com/',
-    defaultBranch: 'main',
+    projectId: initialRepo?.projectId || selectedProjectId,
+    name: initialRepo?.name || '',
+    provider: initialRepo?.provider || 'GitHub',
+    url: initialRepo?.url || 'https://github.com/',
+    defaultBranch: initialRepo?.defaultBranch || 'main',
   });
 
   return (
     <div className="modal-overlay open" onClick={onClose}>
       <div className="modal-window" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3>{isEn ? 'Link Repository' : 'Liên kết kho mã nguồn'}</h3>
+          <h3>
+            {isEdit
+              ? isEn
+                ? 'Edit Repository'
+                : 'Chỉnh sửa kho mã nguồn'
+              : isEn
+                ? 'Link Repository'
+                : 'Liên kết kho mã nguồn'}
+          </h3>
           <button type="button" className="modal-close-btn" onClick={onClose}>
             ✕
           </button>
@@ -1127,6 +1145,7 @@ function RepoFormModal({ projects, selectedProjectId, onClose, onSubmit, isEn, t
               <select
                 className="form-control"
                 value={form.projectId}
+                disabled={isEdit}
                 onChange={(e) => setForm({ ...form, projectId: e.target.value })}
               >
                 {projects.map((p) => (
@@ -1136,25 +1155,38 @@ function RepoFormModal({ projects, selectedProjectId, onClose, onSubmit, isEn, t
                 ))}
               </select>
             </div>
-            <div>
-              <label className="form-label">{isEn ? 'Repository Name' : 'Tên kho mã nguồn'} *</label>
-              <input
-                type="text"
-                required
-                className="form-control"
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="thaihoang/bgo-microservices"
-              />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div>
+                <label className="form-label">{isEn ? 'Repository Name' : 'Tên kho mã nguồn'} *</label>
+                <input
+                  type="text"
+                  required
+                  className="form-control"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  placeholder="thaihoang/jiraiya"
+                />
+              </div>
+              <div>
+                <label className="form-label">{isEn ? 'Default Branch' : 'Nhánh mặc định'}</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={form.defaultBranch}
+                  onChange={(e) => setForm({ ...form, defaultBranch: e.target.value })}
+                  placeholder="main"
+                />
+              </div>
             </div>
             <div>
               <label className="form-label">URL *</label>
               <input
-                type="url"
+                type="text"
                 required
                 className="form-control"
                 value={form.url}
                 onChange={(e) => setForm({ ...form, url: e.target.value })}
+                placeholder="https://github.com/owner/repo"
               />
             </div>
           </div>

@@ -91,6 +91,15 @@ public class TaskItem implements Serializable {
     @Column(name = "LINKS_JSON", columnDefinition = "TEXT")
     private String linksJson; // [{"type":"blocks","targetKey":"TF-102"}]
 
+    @Column(name = "REPO_ID", length = 64)
+    private String repoId;
+
+    @Column(name = "BRANCH_NAME", length = 255)
+    private String branchName;
+
+    @Column(name = "PR_URL", length = 500)
+    private String prUrl;
+
     @Temporal(TemporalType.TIMESTAMP)
     @Column(name = "CREATED_AT")
     private Date createdAt = new Date();
@@ -186,6 +195,15 @@ public class TaskItem implements Serializable {
 
     public String getLinksJson() { return linksJson; }
     public void setLinksJson(String linksJson) { this.linksJson = linksJson; }
+
+    public String getRepoId() { return repoId; }
+    public void setRepoId(String repoId) { this.repoId = repoId; }
+
+    public String getBranchName() { return branchName; }
+    public void setBranchName(String branchName) { this.branchName = branchName; }
+
+    public String getPrUrl() { return prUrl; }
+    public void setPrUrl(String prUrl) { this.prUrl = prUrl; }
 
     public Date getCreatedAt() { return createdAt; }
     public void setCreatedAt(Date createdAt) { this.createdAt = createdAt; }

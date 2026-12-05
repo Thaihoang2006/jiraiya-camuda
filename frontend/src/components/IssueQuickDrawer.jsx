@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useApp } from '../context/AppContext';
+import { useApp, normalizeExternalUrl } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 import { getInitials, getWorkflowStageLabel, normalizeWorkflowStage } from '../utils/workflow';
 
@@ -366,7 +366,7 @@ export default function IssueQuickDrawer() {
                 <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>{t('git_pull_request')}</div>
                 {task.prUrl ? (
                   <a
-                    href={task.prUrl}
+                    href={normalizeExternalUrl(task.prUrl)}
                     target="_blank"
                     rel="noreferrer"
                     style={{ fontWeight: 600, color: 'var(--color-royal)', textDecoration: 'underline' }}

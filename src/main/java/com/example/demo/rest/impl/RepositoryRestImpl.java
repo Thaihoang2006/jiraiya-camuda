@@ -37,4 +37,19 @@ public class RepositoryRestImpl implements RepositoryRest {
         Repository created = teamFlowService.createRepository(repo);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
+
+    @Override
+    public ResponseEntity<Repository> updateRepository(String id, Repository repo) {
+        Repository updated = teamFlowService.updateRepository(id, repo);
+        return ResponseEntity.ok(updated);
+    }
+
+    @Override
+    public ResponseEntity<Void> deleteRepository(String id) {
+        boolean deleted = teamFlowService.deleteRepository(id);
+        if (!deleted) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.noContent().build();
+    }
 }

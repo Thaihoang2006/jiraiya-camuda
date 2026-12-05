@@ -1,5 +1,6 @@
 package com.example.demo.entity;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.persistence.*;
 import java.io.Serializable;
 import java.util.Date;
@@ -37,9 +38,11 @@ public class Repository implements Serializable {
     private String defaultBranch = "main";
 
     @Column(name = "CLONE_URL")
+    @JsonAlias("url")
     private String cloneUrl;
 
     @Column(name = "PROVIDER_TYPE", length = 30)
+    @JsonAlias("provider")
     private String providerType = "GIT"; // GITHUB, GITLAB, BITBUCKET, SELF_HOSTED
 
     @Column(name = "STARS_COUNT")
@@ -94,6 +97,9 @@ public class Repository implements Serializable {
 
     public String getCloneUrl() { return cloneUrl; }
     public void setCloneUrl(String cloneUrl) { this.cloneUrl = cloneUrl; }
+
+    public String getUrl() { return cloneUrl; }
+    public void setUrl(String url) { this.cloneUrl = url; }
 
     public String getProviderType() { return providerType; }
     public void setProviderType(String providerType) { this.providerType = providerType; }

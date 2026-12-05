@@ -121,6 +121,8 @@ class TeamFlowApiClient {
     return this.request(`/api/repositories${query}`);
   }
   createRepository(data) { return this.request('/api/repositories', { method: 'POST', body: JSON.stringify(data) }); }
+  updateRepository(id, data) { return this.request(`/api/repositories/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(data) }); }
+  deleteRepository(id) { return this.request(`/api/repositories/${encodeURIComponent(id)}`, { method: 'DELETE' }); }
 
   // Workflow endpoints (orchestrated silently on backend)
   submitTaskForApproval(taskId, submissionUrl = '', submissionNotes = '') {
