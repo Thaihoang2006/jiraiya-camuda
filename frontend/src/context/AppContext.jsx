@@ -147,14 +147,22 @@ function normalizeEpic(raw) {
   };
 }
 
+export function normalizeExternalUrl(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  if (!s) return '';
+  if (/^https?:\/\//i.test(s)) return s;
+  return `https://${s.replace(/^\/+/, '')}`;
+}
+
 function normalizeRepo(raw) {
+  const rawUrl = raw.url || raw.cloneUrl || '';
   return {
     ...raw,
     id: raw.id,
     projectId: raw.projectId || 'PRJ-01',
     name: raw.name,
     provider: raw.provider || raw.providerType || 'GitHub',
-    url: raw.url || raw.cloneUrl || 'https://github.com/Thaihoang2006/jiraiya-camuda',
+    url: normalizeExternalUrl(rawUrl),
     defaultBranch: raw.defaultBranch || 'main',
     lastSync: raw.lastSync || '2 giờ trước',
     openPrs: raw.openPrs ?? raw.pullRequestsCount ?? 1,
@@ -346,7 +354,7 @@ function normalizeTask(raw, fallback = null) {
               ? 'REPO-01'
               : ''),
     branchName: raw.branchName || raw.branch || base.branchName || base.branch || '',
-    prUrl: raw.prUrl || base.prUrl || defaultPr,
+    prUrl: normalizeExternalUrl(raw.prUrl || base.prUrl || defaultPr),
     acceptanceCriteria,
     comments: Array.isArray(raw.comments)
       ? raw.comments
@@ -1037,13 +1045,24 @@ export function AppProvider({ children }) {
 
   const updateTask = useCallback(
     async (taskId, patch) => {
+      const normalizedPatch = {
+        ...patch,
+        ...(patch.prUrl !== undefined ? { prUrl: normalizeExternalUrl(patch.prUrl) } : {}),
+      };
+      let targetDbId = taskId;
       setWorkspace((prev) => ({
         ...prev,
-        tasks: prev.tasks.map((t) => (String(t.id) === String(taskId) ? { ...t, ...patch } : t)),
+        tasks: prev.tasks.map((t) => {
+          if (String(t.id) === String(taskId)) {
+            targetDbId = t.dbId || t.id;
+            return { ...t, ...normalizedPatch };
+          }
+          return t;
+        }),
       }));
       showToast(isEn ? `Updated ${taskId}` : `Đã cập nhật ${taskId}`, 'success');
       try {
-        await api.updateTask(taskId, patch);
+        await api.updateTask(targetDbId, normalizedPatch);
       } catch {
         // ignore
       }
@@ -1406,13 +1425,14 @@ export function AppProvider({ children }) {
   );
 
   const addRepository = useCallback(
-    (repoInput) => {
+    async (repoInput) => {
+      const cleanUrl = normalizeExternalUrl(repoInput.url || repoInput.cloneUrl);
       const newRepo = normalizeRepo({
-        id: `REPO-${Date.now().toString().slice(-4)}`,
+        id: `REPO-${Date.now().toString().slice(-6)}`,
         projectId: repoInput.projectId || workspace.selectedProjectId,
-        name: repoInput.name,
+        name: repoInput.name?.trim(),
         provider: repoInput.provider || 'GitHub',
-        url: repoInput.url,
+        url: cleanUrl,
         defaultBranch: repoInput.defaultBranch || 'main',
         lastSync: isEn ? 'Just now' : 'Vừa xong',
         openPrs: 0,
@@ -1422,9 +1442,69 @@ export function AppProvider({ children }) {
         repositories: [newRepo, ...prev.repositories],
       }));
       showToast(isEn ? `Linked repository ${newRepo.name}` : `Đã liên kết kho mã nguồn ${newRepo.name}`, 'success');
+      try {
+        await api.createRepository({
+          id: newRepo.id,
+          projectId: newRepo.projectId,
+          name: newRepo.name,
+          cloneUrl: cleanUrl,
+          providerType: newRepo.provider,
+          defaultBranch: newRepo.defaultBranch,
+        });
+      } catch {
+        // ignore
+      }
       return newRepo;
     },
     [workspace.selectedProjectId, isEn, showToast]
+  );
+
+  const updateRepository = useCallback(
+    async (repoId, patch) => {
+      const cleanUrl = patch.url !== undefined || patch.cloneUrl !== undefined
+        ? normalizeExternalUrl(patch.url ?? patch.cloneUrl)
+        : undefined;
+      setWorkspace((prev) => ({
+        ...prev,
+        repositories: prev.repositories.map((r) =>
+          String(r.id) === String(repoId)
+            ? normalizeRepo({
+                ...r,
+                ...patch,
+                ...(cleanUrl !== undefined ? { url: cleanUrl, cloneUrl: cleanUrl } : {}),
+              })
+            : r
+        ),
+      }));
+      showToast(isEn ? 'Repository updated!' : 'Đã cập nhật kho mã nguồn!', 'success');
+      try {
+        await api.updateRepository(repoId, {
+          name: patch.name?.trim(),
+          ...(cleanUrl !== undefined ? { cloneUrl: cleanUrl } : {}),
+          ...(patch.defaultBranch !== undefined ? { defaultBranch: patch.defaultBranch } : {}),
+          ...(patch.provider !== undefined ? { providerType: patch.provider } : {}),
+        });
+      } catch {
+        // ignore
+      }
+    },
+    [isEn, showToast]
+  );
+
+  const deleteRepository = useCallback(
+    async (repoId) => {
+      setWorkspace((prev) => ({
+        ...prev,
+        repositories: prev.repositories.filter((r) => String(r.id) !== String(repoId)),
+      }));
+      showToast(isEn ? 'Repository removed' : 'Đã gỡ liên kết kho mã nguồn', 'info');
+      try {
+        await api.deleteRepository(repoId);
+      } catch {
+        // ignore
+      }
+    },
+    [isEn, showToast]
   );
 
   const markNotificationRead = useCallback((id) => {
@@ -1537,6 +1617,8 @@ export function AppProvider({ children }) {
     addInitiative,
     deleteInitiative,
     addRepository,
+    updateRepository,
+    deleteRepository,
     markNotificationRead,
     markAllNotificationsRead,
     openNotificationTarget,

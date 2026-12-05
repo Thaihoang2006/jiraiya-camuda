@@ -81,6 +81,15 @@ public class TaskWrapper implements Serializable {
     @Schema(description = "Chuỗi JSON liên kết Issue khác (blocks, relates to, duplicates)")
     private String linksJson;
 
+    @Schema(description = "ID kho mã nguồn liên kết")
+    private String repoId;
+
+    @Schema(description = "Tên nhánh Git")
+    private String branchName;
+
+    @Schema(description = "URL Pull Request")
+    private String prUrl;
+
     public TaskWrapper() {}
 
     public TaskWrapper(String projectId, String title, String assignedTo, String dueDate, String priority) {
@@ -162,4 +171,13 @@ public class TaskWrapper implements Serializable {
 
     public String getLinksJson() { return linksJson; }
     public void setLinksJson(String linksJson) { this.linksJson = linksJson; }
+
+    public String getRepoId() { return repoId; }
+    public void setRepoId(String repoId) { this.repoId = repoId; }
+
+    public String getBranchName() { return branchName; }
+    public void setBranchName(String branchName) { this.branchName = branchName; }
+
+    public String getPrUrl() { return prUrl; }
+    public void setPrUrl(String prUrl) { this.prUrl = prUrl; }
 }

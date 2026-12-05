@@ -144,25 +144,61 @@ export default function ProjectDetailPage() {
         </div>
 
         <div className="card" style={{ padding: 18 }}>
-          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>{t('nav_repositories')}</h3>
-          {projectRepos.map((repo) => (
-            <div
-              key={repo.id}
-              onClick={() => navigate('repo-detail', repo.id)}
-              style={{
-                padding: '10px 12px',
-                border: '1px solid var(--border-color)',
-                borderRadius: 8,
-                marginBottom: 8,
-                cursor: 'pointer',
-              }}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <h3 style={{ fontSize: 15, fontWeight: 700 }}>{t('nav_repositories')}</h3>
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              onClick={() => openModal('link-repo', { projectId: project.id })}
             >
-              <strong style={{ color: 'var(--color-royal)' }}>{repo.name}</strong>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                {repo.provider} · {repo.defaultBranch} · {repo.openPrs} PR
-              </div>
+              {t('repos_btn_link')}
+            </button>
+          </div>
+          {projectRepos.length === 0 ? (
+            <div style={{ fontSize: 13, color: 'var(--text-muted)', padding: '12px 0' }}>
+              {isEn ? 'No repositories linked yet.' : 'Chưa có kho mã nguồn nào được liên kết.'}
             </div>
-          ))}
+          ) : (
+            projectRepos.map((repo) => (
+              <div
+                key={repo.id}
+                onClick={() => navigate('repo-detail', repo.id)}
+                style={{
+                  padding: '10px 12px',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: 8,
+                  marginBottom: 8,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 10,
+                }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <strong style={{ color: 'var(--color-royal)' }}>{repo.name}</strong>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2, wordBreak: 'break-all' }}>
+                    {repo.provider} · {repo.defaultBranch}
+                    {repo.url ? ` · ${repo.url}` : ''}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
+                  {repo.url && (
+                    <a href={repo.url} target="_blank" rel="noreferrer" className="btn btn-sm btn-secondary">
+                      GitHub ↗
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-subtle"
+                    onClick={() => openModal('edit-repo', repo)}
+                  >
+                    {isEn ? 'Edit' : 'Sửa'}
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
 

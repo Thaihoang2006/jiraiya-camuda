@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useApp } from '../context/AppContext';
+import { useApp, normalizeExternalUrl } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 import { getWorkflowStageLabel, normalizeWorkflowStage, STAGES } from '../utils/workflow';
 
@@ -124,6 +124,19 @@ export default function IssueDetailPage() {
                 <div style={{ color: 'var(--text-muted)', fontSize: 11.5 }}>{t('git_branch')}</div>
                 <code>{task.branchName || '—'} ➔ main</code>
               </div>
+              {task.prUrl && (
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <div style={{ color: 'var(--text-muted)', fontSize: 11.5 }}>{t('git_pull_request')}</div>
+                  <a
+                    href={normalizeExternalUrl(task.prUrl)}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ fontWeight: 600, color: 'var(--color-royal)', textDecoration: 'underline', wordBreak: 'break-all' }}
+                  >
+                    {task.prUrl} ↗
+                  </a>
+                </div>
+              )}
             </div>
             {taskCommits.length > 0 && (
               <div style={{ marginTop: 12 }}>

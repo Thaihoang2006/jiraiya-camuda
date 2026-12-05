@@ -26,4 +26,12 @@ public interface RepositoryRest {
     @PostMapping
     @Operation(summary = "Tạo hoặc liên kết kho mã nguồn mới")
     ResponseEntity<Repository> createRepository(@RequestBody Repository repo);
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Cập nhật thông tin hoặc URL kho mã nguồn")
+    ResponseEntity<Repository> updateRepository(@PathVariable String id, @RequestBody Repository repo);
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Xóa liên kết kho mã nguồn")
+    ResponseEntity<Void> deleteRepository(@PathVariable String id);
 }

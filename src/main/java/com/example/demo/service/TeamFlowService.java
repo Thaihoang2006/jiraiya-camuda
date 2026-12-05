@@ -827,6 +827,9 @@ public class TeamFlowService {
         task.setReporter(wrapper.getReporter() != null ? wrapper.getReporter() : currentUsername);
         task.setResolution(wrapper.getResolution() != null ? wrapper.getResolution() : "UNRESOLVED");
         task.setLinksJson(wrapper.getLinksJson());
+        task.setRepoId(wrapper.getRepoId());
+        task.setBranchName(wrapper.getBranchName());
+        task.setPrUrl(wrapper.getPrUrl());
 
         taskMap.put(task.getId(), task);
 
@@ -860,6 +863,12 @@ public class TeamFlowService {
 
     public TaskItem updateTask(String id, TaskWrapper wrapper) {
         TaskItem existing = taskMap.get(id);
+        if (existing == null && id != null) {
+            existing = taskMap.values().stream()
+                    .filter(t -> id.equalsIgnoreCase(t.getIssueKey()))
+                    .findFirst()
+                    .orElse(null);
+        }
         if (existing == null) {
             throw new BusinessException("Không tìm thấy nhiệm vụ với mã: " + id);
         }
@@ -893,6 +902,9 @@ public class TeamFlowService {
         if (wrapper.getReporter() != null) existing.setReporter(wrapper.getReporter());
         if (wrapper.getResolution() != null) existing.setResolution(wrapper.getResolution());
         if (wrapper.getLinksJson() != null) existing.setLinksJson(wrapper.getLinksJson());
+        if (wrapper.getRepoId() != null) existing.setRepoId(wrapper.getRepoId());
+        if (wrapper.getBranchName() != null) existing.setBranchName(wrapper.getBranchName());
+        if (wrapper.getPrUrl() != null) existing.setPrUrl(wrapper.getPrUrl());
 
         if (entityManager != null) {
             try {
@@ -1160,10 +1172,67 @@ public class TeamFlowService {
             throw new BusinessException("Tên kho mã nguồn không được để trống!");
         }
         if (repo.getId() == null || repo.getId().trim().isEmpty()) {
-            repo.setId("REPO-0" + (repoMap.size() + 1));
+            repo.setId("REPO-" + System.currentTimeMillis() % 100000);
+        }
+        if (repo.getDefaultBranch() == null || repo.getDefaultBranch().trim().isEmpty()) {
+            repo.setDefaultBranch("main");
+        }
+        if (repo.getProviderType() == null || repo.getProviderType().trim().isEmpty()) {
+            repo.setProviderType("GitHub");
         }
         repoMap.put(repo.getId(), repo);
+        persistToDb(repo);
         return repo;
+    }
+
+    public Repository updateRepository(String id, Repository patch) {
+        Repository existing = repoMap.get(id);
+        if (existing == null) {
+            throw new BusinessException("Không tìm thấy kho mã nguồn với mã: " + id);
+        }
+        if (patch != null) {
+            if (patch.getName() != null && !patch.getName().trim().isEmpty()) {
+                existing.setName(patch.getName().trim());
+            }
+            if (patch.getCloneUrl() != null) {
+                existing.setCloneUrl(patch.getCloneUrl().trim());
+            }
+            if (patch.getDefaultBranch() != null && !patch.getDefaultBranch().trim().isEmpty()) {
+                existing.setDefaultBranch(patch.getDefaultBranch().trim());
+            }
+            if (patch.getProviderType() != null && !patch.getProviderType().trim().isEmpty()) {
+                existing.setProviderType(patch.getProviderType().trim());
+            }
+            if (patch.getDescription() != null) {
+                existing.setDescription(patch.getDescription());
+            }
+            if (patch.getVisibility() != null) {
+                existing.setVisibility(patch.getVisibility());
+            }
+            if (patch.getMainLanguage() != null) {
+                existing.setMainLanguage(patch.getMainLanguage());
+            }
+        }
+        mergeToDb(existing);
+        return existing;
+    }
+
+    public boolean deleteRepository(String id) {
+        Repository removed = repoMap.remove(id);
+        if (removed == null) {
+            return false;
+        }
+        if (entityManager != null) {
+            try {
+                Repository managed = entityManager.find(Repository.class, id);
+                if (managed != null) {
+                    entityManager.remove(managed);
+                }
+            } catch (Exception ex) {
+                logger.warn("Could not delete repository from DB: {}", ex.getMessage());
+            }
+        }
+        return true;
     }
 
     // ==========================================
