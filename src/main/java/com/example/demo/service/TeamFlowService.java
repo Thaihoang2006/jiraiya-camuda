@@ -35,6 +35,9 @@ public class TeamFlowService {
     @Autowired(required = false)
     private PlatformTransactionManager transactionManager;
 
+    @Autowired(required = false)
+    private NotificationService notificationService;
+
     private final Map<String, Project> projectMap = new ConcurrentHashMap<>();
     private final Map<String, List<ProjectMember>> memberMap = new ConcurrentHashMap<>();
     private final Map<String, TaskItem> taskMap = new ConcurrentHashMap<>();
@@ -452,6 +455,16 @@ public class TeamFlowService {
         }
     }
 
+    private void mergeToDb(Object entity) {
+        if (entityManager != null && entity != null) {
+            try {
+                entityManager.merge(entity);
+            } catch (Exception ex) {
+                logger.warn("Could not merge entity to DB: {}", ex.getMessage());
+            }
+        }
+    }
+
     private void loadDataFromDatabase() {
         if (entityManager == null) return;
         try {
@@ -672,6 +685,23 @@ public class TeamFlowService {
 
         members.add(member);
         persistToDb(member);
+        if (notificationService != null) {
+            Project proj = projectMap.get(projectId);
+            String projectName = proj != null && proj.getName() != null ? proj.getName() : projectId;
+            boolean isLeaderRole = "LEADER".equalsIgnoreCase(member.getRoleInGroup());
+            String roleVi = isLeaderRole ? "Trưởng nhóm" : "Thành viên";
+            String roleEn = isLeaderRole ? "Team Leader" : "Member";
+            notificationService.createNotification(
+                    member.getUsername(),
+                    "Bạn được thêm vào dự án mới",
+                    "Added to a new project",
+                    "Bạn đã được thêm vào dự án \"" + projectName + "\" với vai trò " + roleVi + ".",
+                    "You have been added to project \"" + projectName + "\" as " + roleEn + ".",
+                    "success",
+                    projectId,
+                    "PROJECT"
+            );
+        }
         return member;
     }
 
@@ -684,14 +714,14 @@ public class TeamFlowService {
         for (ProjectMember m : members) {
             if (m.getId().equals(memberId) || m.getUsername().equalsIgnoreCase(memberId)) {
                 m.setRoleInGroup(newRole.toUpperCase());
-                persistToDb(m);
+                mergeToDb(m);
                 // Nếu đổi thành LEADER, cập nhật luôn thông tin leader của dự án
                 if ("LEADER".equalsIgnoreCase(newRole)) {
                     Project p = projectMap.get(projectId);
                     if (p != null) {
                         p.setLeaderUsername(m.getUsername());
                         p.setLeaderName(m.getFullName());
-                        persistToDb(p);
+                        mergeToDb(p);
                     }
                 }
                 return m;
@@ -787,6 +817,23 @@ public class TeamFlowService {
             } catch (Exception ex) {
                 logger.warn("Could not persist task to DB: {}", ex.getMessage());
             }
+        }
+
+        if (notificationService != null
+                && task.getAssignedTo() != null
+                && !task.getAssignedTo().trim().isEmpty()
+                && !task.getAssignedTo().equalsIgnoreCase(currentUsername)) {
+            String key = task.getIssueKey() != null ? task.getIssueKey() : task.getId();
+            notificationService.createNotification(
+                    task.getAssignedTo(),
+                    "Bạn được giao công việc mới: " + key,
+                    "New task assigned: " + key,
+                    "Công việc \"" + task.getTitle() + "\" vừa được giao cho bạn.",
+                    "Task \"" + task.getTitle() + "\" was assigned to you.",
+                    "info",
+                    key,
+                    "TASK"
+            );
         }
 
         return task;

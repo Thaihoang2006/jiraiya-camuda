@@ -3,7 +3,7 @@ import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 
 export default function NotificationsPage() {
-  const { notifications, markNotificationRead, markAllNotificationsRead, openDrawer } = useApp();
+  const { notifications, markAllNotificationsRead, openNotificationTarget } = useApp();
   const { isEn, t } = useLanguage();
 
   return (
@@ -22,10 +22,7 @@ export default function NotificationsPage() {
           <div
             key={n.id}
             className={`notif-popover-item ${n.unread ? 'unread' : ''}`}
-            onClick={() => {
-              markNotificationRead(n.id);
-              if (n.targetId) openDrawer(n.targetId);
-            }}
+            onClick={() => openNotificationTarget(n)}
           >
             <div className="notif-popover-item-content">
               <div className="notif-popover-item-title">

@@ -160,6 +160,15 @@ class TeamFlowApiClient {
     const query = projectId ? `?projectId=${encodeURIComponent(projectId)}` : '';
     return this.request(`/api/events${query}`);
   }
+  getNotifications() {
+    return this.request('/api/notifications');
+  }
+  markNotificationRead(id) {
+    return this.request(`/api/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH' });
+  }
+  markAllNotificationsRead() {
+    return this.request('/api/notifications/read-all', { method: 'PATCH' });
+  }
   getChatMessages(projectId) { return this.request(`/api/chat/${encodeURIComponent(projectId)}`); }
   sendChatMessage(projectId, msg) {
     return this.request(`/api/chat/${encodeURIComponent(projectId)}`, { method: 'POST', body: JSON.stringify(msg) });

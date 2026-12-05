@@ -47,6 +47,9 @@ public class WorkflowService {
     @Autowired
     private TeamFlowService teamFlowService;
 
+    @Autowired(required = false)
+    private NotificationService notificationService;
+
     /**
      * Khởi chạy quy trình nghiệm thu nhiệm vụ đồ án
      */
@@ -127,6 +130,8 @@ public class WorkflowService {
         }
 
         String taskId = (String) taskService.getVariable(camundaTaskId, "taskId");
+        String taskTitle = (String) taskService.getVariable(camundaTaskId, "taskTitle");
+        String memberAssignee = (String) taskService.getVariable(camundaTaskId, "memberAssignee");
 
         Map<String, Object> variables = new HashMap<>();
         variables.put("approved", request.getApproved());
@@ -143,6 +148,28 @@ public class WorkflowService {
             } else {
                 teamFlowService.updateTaskStatus(taskId, "REWORK");
             }
+        }
+
+        if (notificationService != null && memberAssignee != null && !memberAssignee.equalsIgnoreCase(leaderUsername)) {
+            String label = taskTitle != null && !taskTitle.isEmpty() ? taskTitle : taskId;
+            boolean approved = Boolean.TRUE.equals(request.getApproved());
+            String feedback = request.getFeedbackComment() != null && !request.getFeedbackComment().trim().isEmpty()
+                    ? " (" + request.getFeedbackComment().trim() + ")"
+                    : "";
+            notificationService.createNotification(
+                    memberAssignee,
+                    approved ? "Công việc đã được duyệt" : "Công việc cần chỉnh sửa lại",
+                    approved ? "Task approved for QA" : "Task returned for rework",
+                    approved
+                            ? "\"" + label + "\" đã được duyệt và chuyển sang Kiểm thử."
+                            : "\"" + label + "\" bị từ chối và yêu cầu sửa lại" + feedback + ".",
+                    approved
+                            ? "\"" + label + "\" was approved and moved to QA Testing."
+                            : "\"" + label + "\" was returned for rework" + feedback + ".",
+                    approved ? "success" : "warning",
+                    taskId,
+                    "TASK"
+            );
         }
     }
 
@@ -169,6 +196,8 @@ public class WorkflowService {
         }
 
         String taskId = (String) taskService.getVariable(camundaTaskId, "taskId");
+        String taskTitle = (String) taskService.getVariable(camundaTaskId, "taskTitle");
+        String memberAssignee = (String) taskService.getVariable(camundaTaskId, "memberAssignee");
         boolean passed = Boolean.TRUE.equals(request.getApproved());
 
         Map<String, Object> variables = new HashMap<>();
@@ -182,6 +211,27 @@ public class WorkflowService {
 
         if (!passed && taskId != null) {
             teamFlowService.updateTaskStatus(taskId, "REWORK");
+        }
+
+        if (notificationService != null && memberAssignee != null && !memberAssignee.equalsIgnoreCase(qaUsername)) {
+            String label = taskTitle != null && !taskTitle.isEmpty() ? taskTitle : taskId;
+            String feedback = request.getFeedbackComment() != null && !request.getFeedbackComment().trim().isEmpty()
+                    ? " (" + request.getFeedbackComment().trim() + ")"
+                    : "";
+            notificationService.createNotification(
+                    memberAssignee,
+                    passed ? "Công việc đã hoàn thành" : "Kiểm thử phát hiện lỗi",
+                    passed ? "Task passed QA" : "QA found issues",
+                    passed
+                            ? "\"" + label + "\" đã vượt qua kiểm thử và chuyển sang Hoàn thành."
+                            : "\"" + label + "\" cần sửa lại sau kiểm thử" + feedback + ".",
+                    passed
+                            ? "\"" + label + "\" passed QA and is now Done."
+                            : "\"" + label + "\" requires fixes after QA" + feedback + ".",
+                    passed ? "success" : "warning",
+                    taskId,
+                    "TASK"
+            );
         }
     }
 

@@ -229,10 +229,27 @@ const NOTIF_TIME_EN_MAP = {
   'Hôm qua': 'Yesterday',
 };
 
+function formatRelativeTime(createdAt) {
+  const diffSec = Math.max(0, Math.floor((Date.now() - Number(createdAt)) / 1000));
+  if (diffSec < 60) return { vi: 'Vừa xong', en: 'Just now' };
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return { vi: `${diffMin} phút trước`, en: `${diffMin} mins ago` };
+  const diffHour = Math.floor(diffMin / 60);
+  if (diffHour < 24) return { vi: `${diffHour} giờ trước`, en: `${diffHour} hours ago` };
+  const diffDay = Math.floor(diffHour / 24);
+  if (diffDay === 1) return { vi: 'Hôm qua', en: 'Yesterday' };
+  return { vi: `${diffDay} ngày trước`, en: `${diffDay} days ago` };
+}
+
 function normalizeNotification(raw) {
   const seedMatch = DEFAULT_NOTIFICATIONS.find((n) => n.id === raw.id);
-  const viTime = raw.time || seedMatch?.time || 'Vừa xong';
-  const enTime = raw.timeEn || seedMatch?.timeEn || NOTIF_TIME_EN_MAP[viTime] || viTime;
+  let viTime = raw.time || seedMatch?.time || 'Vừa xong';
+  let enTime = raw.timeEn || seedMatch?.timeEn || NOTIF_TIME_EN_MAP[viTime] || viTime;
+  if (typeof raw.createdAt === 'number' && !Number.isNaN(raw.createdAt)) {
+    const formatted = formatRelativeTime(raw.createdAt);
+    viTime = formatted.vi;
+    enTime = formatted.en;
+  }
   return {
     ...raw,
     id: raw.id,
@@ -243,6 +260,7 @@ function normalizeNotification(raw) {
     time: viTime,
     timeEn: enTime,
     targetId: raw.targetId || raw.issueKey || seedMatch?.issueKey || null,
+    targetType: raw.targetType || 'TASK',
   };
 }
 
@@ -595,13 +613,18 @@ export function AppProvider({ children }) {
     let cancelled = false;
     async function hydrateFromBackend() {
       try {
-        const [projectsRes, tasksRes, sprintsRes, reposRes] = await Promise.all([
+        const [projectsRes, tasksRes, sprintsRes, reposRes, notifsRes] = await Promise.all([
           api.getProjects(),
           api.getTasks(),
           api.getSprints(),
           api.getRepositories(),
+          api.getNotifications().catch(() => []),
         ]);
         if (cancelled) return;
+
+        const remoteNotifications = Array.isArray(notifsRes)
+          ? notifsRes.map(normalizeNotification)
+          : [];
 
         const backendProjects = Array.isArray(projectsRes) ? projectsRes : [];
         const memberEntries = await Promise.all(
@@ -693,7 +716,7 @@ export function AppProvider({ children }) {
               messages: Array.isArray(prev.messages)
                 ? prev.messages.filter((m) => allowedProjectIds.has(m.projectId))
                 : [],
-              notifications: Array.isArray(prev.notifications) ? prev.notifications : [],
+              notifications: remoteNotifications,
               events: Array.isArray(prev.events) ? prev.events : [],
               selectedProjectId,
               selectedSprintId: nextSprints.find((s) => s.projectId === selectedProjectId)?.id || '',
@@ -764,6 +787,12 @@ export function AppProvider({ children }) {
             next.repositories = Array.from(byId.values());
           }
 
+          if (remoteNotifications.length > 0) {
+            const seenIds = new Set(prev.notifications.map((n) => n.id));
+            const fresh = remoteNotifications.filter((n) => !seenIds.has(n.id));
+            next.notifications = [...fresh, ...prev.notifications];
+          }
+
           return next;
         });
       } catch {
@@ -773,6 +802,43 @@ export function AppProvider({ children }) {
     hydrateFromBackend();
     return () => {
       cancelled = true;
+    };
+  }, [session]);
+
+  // Poll backend notifications every 30s so cross-user project invites appear live
+  useEffect(() => {
+    if (!session) return;
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const list = await api.getNotifications();
+        if (cancelled || !Array.isArray(list) || list.length === 0) return;
+        const normalized = list.map(normalizeNotification);
+        setWorkspace((prev) => {
+          const existingMap = new Map(prev.notifications.map((n) => [n.id, n]));
+          let changed = false;
+          normalized.forEach((rn) => {
+            const old = existingMap.get(rn.id);
+            if (!old || old.unread !== rn.unread) {
+              changed = true;
+            }
+          });
+          if (!changed) return prev;
+          const mergedIds = new Set(normalized.map((n) => n.id));
+          const localOnly = prev.notifications.filter((n) => !mergedIds.has(n.id));
+          return {
+            ...prev,
+            notifications: [...normalized, ...localOnly],
+          };
+        });
+      } catch {
+        // ignore transient errors
+      }
+    };
+    const timer = window.setInterval(poll, 30000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
     };
   }, [session]);
 
@@ -1354,6 +1420,7 @@ export function AppProvider({ children }) {
       ...prev,
       notifications: prev.notifications.map((n) => (n.id === id ? { ...n, unread: false } : n)),
     }));
+    api.markNotificationRead(id).catch(() => {});
   }, []);
 
   const markAllNotificationsRead = useCallback(() => {
@@ -1361,8 +1428,23 @@ export function AppProvider({ children }) {
       ...prev,
       notifications: prev.notifications.map((n) => ({ ...n, unread: false })),
     }));
+    api.markAllNotificationsRead().catch(() => {});
     showToast(isEn ? 'Marked all as read' : 'Đã đánh dấu tất cả đã đọc', 'info');
   }, [isEn, showToast]);
+
+  const openNotificationTarget = useCallback(
+    (notif) => {
+      if (!notif) return;
+      if (notif.id) markNotificationRead(notif.id);
+      if (notif.targetType === 'PROJECT' && notif.targetId) {
+        setSelectedProjectId(notif.targetId);
+        navigate('project-detail', notif.targetId);
+      } else if (notif.targetId) {
+        openDrawer(notif.targetId);
+      }
+    },
+    [markNotificationRead, setSelectedProjectId, navigate, openDrawer]
+  );
 
   const sendChatMessage = useCallback(
     (text) => {
@@ -1445,6 +1527,7 @@ export function AppProvider({ children }) {
     addRepository,
     markNotificationRead,
     markAllNotificationsRead,
+    openNotificationTarget,
     sendChatMessage,
     updateProjectSettings,
   };
