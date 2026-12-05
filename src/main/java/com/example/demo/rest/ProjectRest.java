@@ -13,9 +13,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @Tag(name = "2. Projects & Groups (Quản lý Đồ án & Nhóm)", description = "REST APIs quản lý đề tài nhóm, thành viên và phân quyền Leader/Member")
 @SecurityRequirement(name = "bearerAuth")
@@ -76,4 +78,16 @@ public interface ProjectRest {
                description = "Chỉ Nhóm trưởng (LEADER) hoặc Quản trị viên có quyền xóa thành viên.")
     @PreAuthorize("@projectSecurity.isLeader(#id, authentication) or hasRole('ADMIN')")
     ResponseEntity<String> removeMember(@PathVariable String id, @PathVariable String memberId);
+
+    @GetMapping("/invitations")
+    @Operation(summary = "Lấy danh sách lời mời tham gia dự án đang chờ xác nhận của người dùng hiện tại")
+    ResponseEntity<List<Map<String, Object>>> getPendingInvitations(Authentication authentication);
+
+    @PostMapping("/{id}/members/{memberId}/respond")
+    @Operation(summary = "Thành viên đồng ý hoặc từ chối lời mời tham gia dự án")
+    ResponseEntity<Map<String, Object>> respondToInvitation(
+            @PathVariable String id,
+            @PathVariable String memberId,
+            @RequestParam boolean accept,
+            Authentication authentication);
 }

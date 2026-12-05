@@ -8,6 +8,8 @@ export default function ProjectsPage() {
     projects,
     courses,
     tasks,
+    invitations = [],
+    respondToInvitation,
     setSelectedProjectId,
     navigate,
     openModal,
@@ -58,6 +60,54 @@ export default function ProjectsPage() {
       </div>
 
       {/* Filter Toolbar matching original */}
+      {invitations.length > 0 && (
+        <div className="card" style={{ padding: 16, marginBottom: 18, border: '1px solid rgba(37,99,235,0.28)' }}>
+          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>
+            {isEn ? 'Pending Project Invitations' : 'Lời mời tham gia dự án đang chờ'} ({invitations.length})
+          </h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {invitations.map((inv) => (
+              <div
+                key={`proj-inv-${inv.projectId}-${inv.memberId}`}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 10,
+                  padding: '10px 12px',
+                  borderRadius: 8,
+                  border: '1px solid var(--border-color)',
+                }}
+              >
+                <div>
+                  <strong style={{ color: 'var(--color-royal)' }}>{inv.projectName}</strong>
+                  <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 2 }}>
+                    {isEn ? 'Leader' : 'Trưởng nhóm'}: {inv.leaderName || inv.leaderUsername}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => respondToInvitation(inv.projectId, inv.memberId, true)}
+                  >
+                    {isEn ? 'Accept' : 'Đồng ý'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => respondToInvitation(inv.projectId, inv.memberId, false)}
+                  >
+                    {isEn ? 'Decline' : 'Từ chối'}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div
         className="card"
         style={{

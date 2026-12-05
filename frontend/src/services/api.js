@@ -96,6 +96,15 @@ class TeamFlowApiClient {
       { method: 'DELETE' }
     );
   }
+  getPendingInvitations() {
+    return this.request('/api/projects/invitations');
+  }
+  respondToInvitation(projectId, memberId, accept) {
+    return this.request(
+      `/api/projects/${encodeURIComponent(projectId)}/members/${encodeURIComponent(memberId)}/respond?accept=${Boolean(accept)}`,
+      { method: 'POST' }
+    );
+  }
 
   getTasks(projectId = '') {
     const query = projectId ? `?projectId=${encodeURIComponent(projectId)}` : '';

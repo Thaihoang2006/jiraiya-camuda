@@ -692,6 +692,11 @@ public class TeamFlowService {
                         : "MEMBER"
         );
 
+        String status = wrapper.getStatus() != null && !wrapper.getStatus().trim().isEmpty()
+                ? wrapper.getStatus().trim().toUpperCase()
+                : "ACTIVE";
+        member.setStatus(status);
+
         members.add(member);
         persistToDb(member);
         if (notificationService != null || emailService != null) {
@@ -772,6 +777,97 @@ public class TeamFlowService {
             }
         }
         return true;
+    }
+
+    public List<Map<String, Object>> getPendingInvitationsForUser(String username) {
+        if (username == null || username.trim().isEmpty()) {
+            return Collections.emptyList();
+        }
+        String cleanUser = username.trim().toLowerCase();
+        List<Map<String, Object>> invites = new ArrayList<>();
+        for (Map.Entry<String, List<ProjectMember>> entry : memberMap.entrySet()) {
+            String projId = entry.getKey();
+            Project proj = projectMap.get(projId);
+            for (ProjectMember m : entry.getValue()) {
+                if (m.getUsername() != null
+                        && m.getUsername().trim().equalsIgnoreCase(cleanUser)
+                        && "PENDING".equalsIgnoreCase(m.getStatus())) {
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("id", m.getId());
+                    item.put("memberId", m.getId());
+                    item.put("projectId", projId);
+                    item.put("projectName", proj != null ? proj.getName() : projId);
+                    item.put("courseCode", proj != null ? proj.getCode() : "");
+                    item.put("courseName", proj != null ? proj.getCourseName() : "");
+                    item.put("leaderName", proj != null ? proj.getLeaderName() : "");
+                    item.put("leaderUsername", proj != null ? proj.getLeaderUsername() : "");
+                    item.put("roleInGroup", m.getRoleInGroup());
+                    item.put("status", m.getStatus());
+                    invites.add(item);
+                }
+            }
+        }
+        return invites;
+    }
+
+    public Map<String, Object> respondToInvitation(String projectId, String memberId, String currentUsername, boolean accept) {
+        List<ProjectMember> members = memberMap.get(projectId);
+        if (members == null) {
+            throw new BusinessException("Không tìm thấy dự án!");
+        }
+        ProjectMember target = members.stream()
+                .filter(m -> m.getId().equals(memberId)
+                        || (currentUsername != null && m.getUsername() != null && m.getUsername().trim().equalsIgnoreCase(currentUsername.trim())))
+                .findFirst()
+                .orElseThrow(() -> new BusinessException("Không tìm thấy lời mời tham gia dự án!"));
+
+        if (currentUsername != null && target.getUsername() != null
+                && !target.getUsername().trim().equalsIgnoreCase(currentUsername.trim())) {
+            throw new BusinessException("Bạn không có quyền phản hồi lời mời của người khác!");
+        }
+
+        Project proj = projectMap.get(projectId);
+        String projectName = proj != null && proj.getName() != null ? proj.getName() : projectId;
+        String displayName = target.getFullName() != null ? target.getFullName() : target.getUsername();
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("projectId", projectId);
+        result.put("memberId", target.getId());
+        result.put("accepted", accept);
+
+        if (accept) {
+            target.setStatus("ACTIVE");
+            mergeToDb(target);
+            result.put("status", "ACTIVE");
+            if (notificationService != null && proj != null && proj.getLeaderUsername() != null) {
+                notificationService.createNotification(
+                        proj.getLeaderUsername(),
+                        "Thành viên đã đồng ý tham gia dự án",
+                        "Member accepted project invitation",
+                        displayName + " đã đồng ý tham gia dự án \"" + projectName + "\".",
+                        displayName + " accepted the invitation to \"" + projectName + "\".",
+                        "success",
+                        projectId,
+                        "PROJECT"
+                );
+            }
+        } else {
+            removeMember(projectId, target.getId());
+            result.put("status", "DECLINED");
+            if (notificationService != null && proj != null && proj.getLeaderUsername() != null) {
+                notificationService.createNotification(
+                        proj.getLeaderUsername(),
+                        "Thành viên đã từ chối lời mời",
+                        "Member declined project invitation",
+                        displayName + " đã từ chối lời mời tham gia dự án \"" + projectName + "\".",
+                        displayName + " declined the invitation to \"" + projectName + "\".",
+                        "warning",
+                        projectId,
+                        "PROJECT"
+                );
+            }
+        }
+        return result;
     }
 
     // ==========================================
@@ -1003,6 +1099,12 @@ public class TeamFlowService {
 
     public TaskItem updateTaskStatus(String id, String status) {
         TaskItem existing = taskMap.get(id);
+        if (existing == null && id != null) {
+            existing = taskMap.values().stream()
+                    .filter(t -> id.equalsIgnoreCase(t.getIssueKey()))
+                    .findFirst()
+                    .orElse(null);
+        }
         if (existing == null) {
             throw new BusinessException("Không tìm thấy nhiệm vụ với mã: " + id);
         }

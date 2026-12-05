@@ -21,6 +21,9 @@ public class MemberWrapper implements Serializable {
     @Schema(description = "Vai trò: LEADER (Nhóm trưởng) hoặc MEMBER (Thành viên)", example = "MEMBER")
     private String roleInGroup;
 
+    @Schema(description = "Trạng thái thành viên: ACTIVE hoặc PENDING", example = "PENDING")
+    private String status;
+
     public MemberWrapper() {}
 
     public MemberWrapper(String username, String fullName, String studentId, String roleInGroup) {
@@ -41,4 +44,7 @@ public class MemberWrapper implements Serializable {
 
     public String getRoleInGroup() { return roleInGroup; }
     public void setRoleInGroup(String roleInGroup) { this.roleInGroup = roleInGroup; }
+
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
 }
