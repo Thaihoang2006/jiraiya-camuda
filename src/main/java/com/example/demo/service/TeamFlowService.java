@@ -38,6 +38,9 @@ public class TeamFlowService {
     @Autowired(required = false)
     private NotificationService notificationService;
 
+    @Autowired(required = false)
+    private EmailService emailService;
+
     private final Map<String, Project> projectMap = new ConcurrentHashMap<>();
     private final Map<String, List<ProjectMember>> memberMap = new ConcurrentHashMap<>();
     private final Map<String, TaskItem> taskMap = new ConcurrentHashMap<>();
@@ -685,22 +688,33 @@ public class TeamFlowService {
 
         members.add(member);
         persistToDb(member);
-        if (notificationService != null) {
+        if (notificationService != null || emailService != null) {
             Project proj = projectMap.get(projectId);
             String projectName = proj != null && proj.getName() != null ? proj.getName() : projectId;
             boolean isLeaderRole = "LEADER".equalsIgnoreCase(member.getRoleInGroup());
             String roleVi = isLeaderRole ? "Trưởng nhóm" : "Thành viên";
             String roleEn = isLeaderRole ? "Team Leader" : "Member";
-            notificationService.createNotification(
-                    member.getUsername(),
-                    "Bạn được thêm vào dự án mới",
-                    "Added to a new project",
-                    "Bạn đã được thêm vào dự án \"" + projectName + "\" với vai trò " + roleVi + ".",
-                    "You have been added to project \"" + projectName + "\" as " + roleEn + ".",
-                    "success",
-                    projectId,
-                    "PROJECT"
-            );
+            if (notificationService != null) {
+                notificationService.createNotification(
+                        member.getUsername(),
+                        "Bạn được thêm vào dự án mới",
+                        "Added to a new project",
+                        "Bạn đã được thêm vào dự án \"" + projectName + "\" với vai trò " + roleVi + ".",
+                        "You have been added to project \"" + projectName + "\" as " + roleEn + ".",
+                        "success",
+                        projectId,
+                        "PROJECT"
+                );
+            }
+            if (emailService != null) {
+                emailService.sendProjectInviteEmail(
+                        member.getUsername(),
+                        member.getFullName(),
+                        projectName,
+                        roleVi,
+                        projectId
+                );
+            }
         }
         return member;
     }

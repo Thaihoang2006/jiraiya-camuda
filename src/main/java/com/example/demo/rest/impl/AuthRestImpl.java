@@ -4,6 +4,7 @@ import com.example.demo.config.JwtTokenProvider;
 import com.example.demo.exception.ValidationException;
 import com.example.demo.rest.AuthRest;
 import com.example.demo.service.CustomUserDetailsService;
+import com.example.demo.service.EmailService;
 import com.example.demo.wrapper.AuthRequest;
 import com.example.demo.wrapper.AuthResponse;
 import com.example.demo.wrapper.RegisterRequest;
@@ -39,6 +40,9 @@ public class AuthRestImpl implements AuthRest {
 
     @Autowired
     private JwtTokenProvider jwtTokenProvider;
+
+    @Autowired(required = false)
+    private EmailService emailService;
 
     @Override
     @PostMapping("/login")
@@ -86,6 +90,10 @@ public class AuthRestImpl implements AuthRest {
                 request.getStudentId(),
                 request.getDepartment()
         );
+
+        if (emailService != null) {
+            emailService.sendWelcomeEmail(username, request.getFullName());
+        }
 
         String token = jwtTokenProvider.generateToken(username, role, request.getFullName(), request.getStudentId());
         logger.info("Đăng ký thành công tài khoản mới: {} với vai trò {}", username, role);
