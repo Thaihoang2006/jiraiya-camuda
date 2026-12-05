@@ -15,9 +15,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.Set;
 
 /**
- * Service gửi email bất đồng bộ cho 2 sự kiện chính:
+ * Service gửi email HTML bất đồng bộ với giao diện chuẩn SaaS cho 2 sự kiện:
  * 1. Chào mừng người dùng đăng nhập / đăng ký lần đầu
- * 2. Thông báo khi người dùng được thêm vào một dự án mới
+ * 2. Thông báo khi người dùng được thêm vào dự án mới
  */
 @Service
 public class EmailService {
@@ -82,6 +82,47 @@ public class EmailService {
         return trimmed.endsWith("/") ? trimmed.substring(0, trimmed.length() - 1) : trimmed;
     }
 
+    private String buildEmailShell(
+            String badgeText,
+            String heading,
+            String bodyHtml,
+            String ctaLabel,
+            String ctaUrl,
+            String footerNote) {
+        String safeBadge = escapeHtml(badgeText);
+        String safeHeading = escapeHtml(heading);
+        String safeCtaLabel = escapeHtml(ctaLabel);
+        String safeCtaUrl = escapeHtml(ctaUrl);
+        String safeFooter = escapeHtml(footerNote);
+
+        return "<!DOCTYPE html><html><body style=\"margin:0;padding:0;background-color:#F4F7FB;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;\">"
+                + "<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"background-color:#F4F7FB;padding:28px 14px;\">"
+                + "<tr><td align=\"center\">"
+                + "<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"max-width:580px;background-color:#FFFFFF;border:1px solid #E2E8F0;border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(37,59,115,0.06);\">"
+                + "<tr><td style=\"background:linear-gradient(135deg,#253B73 0%,#3E5693 100%);padding:26px 32px;color:#FFFFFF;\">"
+                + "<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\"><tr>"
+                + "<td style=\"font-size:24px;font-weight:800;letter-spacing:-0.4px;\"><span style=\"color:#FFFFFF;\">Jirai</span><span style=\"color:#93C5FD;\">ya</span></td>"
+                + "<td align=\"right\"><span style=\"display:inline-block;padding:4px 11px;border-radius:999px;background-color:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.28);color:#FFFFFF;font-size:11px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;\">" + safeBadge + "</span></td>"
+                + "</tr></table>"
+                + "<h1 style=\"margin:16px 0 0;font-size:21px;line-height:1.35;font-weight:700;color:#FFFFFF;\">" + safeHeading + "</h1>"
+                + "</td></tr>"
+                + "<tr><td style=\"padding:28px 32px;color:#334155;font-size:14.5px;line-height:1.65;\">"
+                + bodyHtml
+                + "<table role=\"presentation\" cellspacing=\"0\" cellpadding=\"0\" style=\"margin:24px 0 18px;\"><tr>"
+                + "<td style=\"border-radius:8px;background-color:#253B73;\">"
+                + "<a href=\"" + safeCtaUrl + "\" target=\"_blank\" style=\"display:inline-block;padding:12px 24px;color:#FFFFFF;font-size:14px;font-weight:700;text-decoration:none;border-radius:8px;\">" + safeCtaLabel + "</a>"
+                + "</td></tr></table>"
+                + "<p style=\"margin:0;font-size:12px;color:#64748B;line-height:1.5;\">Nếu nút phía trên không hoạt động, bạn có thể mở trực tiếp liên kết sau:<br>"
+                + "<a href=\"" + safeCtaUrl + "\" style=\"color:#536DA8;word-break:break-all;\">" + safeCtaUrl + "</a></p>"
+                + "</td></tr>"
+                + "<tr><td style=\"background-color:#F8FAFC;border-top:1px solid #E2E8F0;padding:18px 32px;font-size:12px;color:#64748B;line-height:1.5;\">"
+                + "<div style=\"margin-bottom:4px;\">" + safeFooter + "</div>"
+                + "<div style=\"color:#94A3B8;\">© 2026 Jiraiya · Nền tảng Quản lý Dự án Agile &amp; Quy trình 5 bước</div>"
+                + "</td></tr>"
+                + "</table>"
+                + "</td></tr></table></body></html>";
+    }
+
     @Async
     public void sendWelcomeEmail(String toEmail, String fullName) {
         if (!isMailConfigured() || !isValidEmail(toEmail)) {
@@ -90,18 +131,27 @@ public class EmailService {
             return;
         }
         String displayName = (fullName != null && !fullName.trim().isEmpty()) ? fullName.trim() : toEmail.trim();
-        String baseUrl = cleanBaseUrl();
-        String subject = "Chào mừng bạn đến với Jiraiya";
-        String html = "<div style=\"font-family:Segoe UI,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #E2E8F0;border-radius:10px;background:#FFFFFF;color:#0F172A;\">"
-                + "<h2 style=\"margin:0 0 12px;color:#253B73;\">Chào mừng " + escapeHtml(displayName) + " đến với Jiraiya!</h2>"
-                + "<p style=\"font-size:14px;line-height:1.6;color:#334155;\">"
-                + "Tài khoản của bạn đã được kích hoạt thành công. Bạn có thể tạo dự án mới, lập chu kỳ Sprint, phân công công việc và theo dõi quy trình 5 bước ngay bây giờ."
-                + "</p>"
-                + "<p style=\"margin:20px 0;\">"
-                + "<a href=\"" + escapeHtml(baseUrl) + "/#/dashboard\" style=\"display:inline-block;padding:10px 20px;background:#536DA8;color:#FFFFFF;text-decoration:none;border-radius:6px;font-weight:600;font-size:14px;\">Mở không gian làm việc</a>"
-                + "</p>"
-                + "<p style=\"font-size:12px;color:#64748B;margin:0;\">Email này được gửi tự động khi tài khoản đăng nhập lần đầu vào hệ thống Jiraiya.</p>"
-                + "</div>";
+        String dashboardUrl = cleanBaseUrl() + "/#/dashboard";
+        String subject = "Chào mừng " + displayName + " đến với Jiraiya!";
+
+        String bodyHtml = "<p style=\"margin:0 0 14px;\">Xin chào <strong style=\"color:#0F172A;\">" + escapeHtml(displayName) + "</strong>,</p>"
+                + "<p style=\"margin:0 0 18px;\">Tài khoản Jiraiya của bạn đã được kích hoạt thành công. Không gian làm việc mới đã sẵn sàng để bạn tổ chức dự án nhóm và kiểm soát tiến độ từng bước.</p>"
+                + "<div style=\"background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:16px 18px;margin-bottom:8px;\">"
+                + "<div style=\"font-size:12px;font-weight:700;color:#253B73;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:10px;\">3 bước bắt đầu nhanh</div>"
+                + "<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"font-size:13.5px;color:#334155;\">"
+                + "<tr><td style=\"padding:4px 0;\"><strong style=\"color:#536DA8;\">1.</strong> Tạo môn học và dự án đầu tiên của bạn.</td></tr>"
+                + "<tr><td style=\"padding:4px 0;\"><strong style=\"color:#536DA8;\">2.</strong> Lập Sprint và theo dõi công việc qua quy trình 5 bước tuần tự.</td></tr>"
+                + "<tr><td style=\"padding:4px 0;\"><strong style=\"color:#536DA8;\">3.</strong> Mời thành viên vào nhóm và liên kết kho mã nguồn Git.</td></tr>"
+                + "</table></div>";
+
+        String html = buildEmailShell(
+                "Tài khoản mới",
+                "Chào mừng bạn đến với Jiraiya",
+                bodyHtml,
+                "Mở không gian làm việc",
+                dashboardUrl,
+                "Email này được gửi tự động một lần duy nhất khi tài khoản đăng nhập lần đầu vào hệ thống."
+        );
 
         sendHtml(toEmail.trim(), subject, html);
     }
@@ -120,17 +170,23 @@ public class EmailService {
                 + URLEncoder.encode(projectId != null ? projectId : "", StandardCharsets.UTF_8);
 
         String subject = "Bạn vừa được thêm vào dự án \"" + safeProject + "\" trên Jiraiya";
-        String html = "<div style=\"font-family:Segoe UI,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #E2E8F0;border-radius:10px;background:#FFFFFF;color:#0F172A;\">"
-                + "<h2 style=\"margin:0 0 12px;color:#253B73;\">Lời mời tham gia dự án mới</h2>"
-                + "<p style=\"font-size:14px;line-height:1.6;color:#334155;\">Xin chào <strong>" + escapeHtml(displayName) + "</strong>,</p>"
-                + "<p style=\"font-size:14px;line-height:1.6;color:#334155;\">"
-                + "Bạn vừa được thêm vào dự án <strong>" + escapeHtml(safeProject) + "</strong> với vai trò <strong>" + escapeHtml(safeRole) + "</strong>."
-                + "</p>"
-                + "<p style=\"margin:20px 0;\">"
-                + "<a href=\"" + escapeHtml(projectLink) + "\" style=\"display:inline-block;padding:10px 20px;background:#536DA8;color:#FFFFFF;text-decoration:none;border-radius:6px;font-weight:600;font-size:14px;\">Xem dự án ngay</a>"
-                + "</p>"
-                + "<p style=\"font-size:12px;color:#64748B;margin:0;\">Email thông báo tự động từ hệ thống quản lý dự án Jiraiya.</p>"
-                + "</div>";
+        String bodyHtml = "<p style=\"margin:0 0 14px;\">Xin chào <strong style=\"color:#0F172A;\">" + escapeHtml(displayName) + "</strong>,</p>"
+                + "<p style=\"margin:0 0 18px;\">Bạn vừa được mời tham gia vào một dự án trên hệ thống quản lý công việc <strong>Jiraiya</strong>. Dưới đây là thông tin tham gia của bạn:</p>"
+                + "<div style=\"background-color:#F8FAFC;border:1px solid #E2E8F0;border-left:4px solid #536DA8;border-radius:8px;padding:16px 18px;margin-bottom:8px;\">"
+                + "<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"font-size:13.5px;color:#334155;\">"
+                + "<tr><td style=\"padding:5px 0;width:135px;color:#64748B;\">Dự án:</td><td style=\"padding:5px 0;font-weight:700;color:#0F172A;\">" + escapeHtml(safeProject) + "</td></tr>"
+                + "<tr><td style=\"padding:5px 0;color:#64748B;\">Vai trò:</td><td style=\"padding:5px 0;\"><span style=\"display:inline-block;padding:2px 10px;border-radius:999px;background-color:#E0E7FF;color:#253B73;font-size:12px;font-weight:700;\">" + escapeHtml(safeRole) + "</span></td></tr>"
+                + "<tr><td style=\"padding:5px 0;color:#64748B;\">Tài khoản nhận:</td><td style=\"padding:5px 0;color:#334155;\">" + escapeHtml(toEmail.trim()) + "</td></tr>"
+                + "</table></div>";
+
+        String html = buildEmailShell(
+                "Lời mời dự án",
+                "Bạn đã được thêm vào dự án mới",
+                bodyHtml,
+                "Truy cập dự án ngay",
+                projectLink,
+                "Email thông báo tự động khi bạn được Trưởng nhóm phân công vào dự án trên Jiraiya."
+        );
 
         sendHtml(toEmail.trim(), subject, html);
     }
@@ -139,7 +195,7 @@ public class EmailService {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, "UTF-8");
-            helper.setFrom(fromEmail.trim());
+            helper.setFrom(fromEmail.trim(), "Jiraiya Platform");
             helper.setTo(to);
             helper.setSubject(subject);
             helper.setText(htmlBody, true);
