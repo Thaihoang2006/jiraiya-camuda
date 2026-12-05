@@ -387,6 +387,19 @@ function buildSeedWorkspace() {
   };
 }
 
+function safeDecodeParam(val) {
+  if (!val) return '';
+  const str = String(val);
+  try {
+    if (str.includes('%40') || str.includes('%20') || str.includes('%2B') || str.includes('%25')) {
+      return decodeURIComponent(str.replace(/\+/g, ' '));
+    }
+  } catch {
+    // ignore
+  }
+  return str;
+}
+
 function parseHashRoute() {
   const rawHash = window.location.hash || '';
   const searchParams = new URLSearchParams(window.location.search || '');
@@ -400,9 +413,9 @@ function parseHashRoute() {
     return {
       isAuthCallback: true,
       token: oauthToken || '',
-      email: hashParams.get('email') || searchParams.get('email') || 'thaihoang2006@gmail.com',
-      name: hashParams.get('name') || searchParams.get('name') || 'Thái Hoàng Nguyễn',
-      role: hashParams.get('role') || searchParams.get('role') || 'LEADER',
+      email: safeDecodeParam(hashParams.get('email') || searchParams.get('email') || 'thaihoang2006@gmail.com'),
+      name: safeDecodeParam(hashParams.get('name') || searchParams.get('name') || 'Thái Hoàng Nguyễn'),
+      role: safeDecodeParam(hashParams.get('role') || searchParams.get('role') || 'LEADER'),
       tab: 'dashboard',
       param: null,
     };
@@ -1215,7 +1228,6 @@ export function AppProvider({ children }) {
         await api.createProject({
           ...newProj,
           code: newProj.courseCode,
-          leaderUsername: session?.email || '',
         });
         if (Array.isArray(projInput.initialMembers) && projInput.initialMembers.length > 0) {
           for (const m of projInput.initialMembers) {

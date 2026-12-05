@@ -15,7 +15,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.io.IOException;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -95,11 +94,13 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
                 + ((request.getServerPort() == 80 || request.getServerPort() == 443) ? "" : ":" + request.getServerPort());
         String targetUrl = UriComponentsBuilder.fromUriString(baseOrigin + "/#/auth-callback")
                 .queryParam("token", token)
-                .queryParam("email", URLEncoder.encode(email, StandardCharsets.UTF_8))
-                .queryParam("name", URLEncoder.encode(name, StandardCharsets.UTF_8))
-                .queryParam("role", URLEncoder.encode(role, StandardCharsets.UTF_8))
-                .queryParam("picture", picture != null ? URLEncoder.encode(picture, StandardCharsets.UTF_8) : "")
-                .build().toUriString();
+                .queryParam("email", email)
+                .queryParam("name", name)
+                .queryParam("role", role)
+                .queryParam("picture", picture != null ? picture : "")
+                .encode(StandardCharsets.UTF_8)
+                .build()
+                .toUriString();
 
         getRedirectStrategy().sendRedirect(request, response, targetUrl);
     }

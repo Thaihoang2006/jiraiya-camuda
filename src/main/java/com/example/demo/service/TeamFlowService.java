@@ -551,8 +551,13 @@ public class TeamFlowService {
             id = "PRJ-" + String.format("%02d", projectMap.size() + 1);
         }
 
-        String leaderUser = wrapper.getLeaderUsername() != null ? wrapper.getLeaderUsername() : currentUsername;
-        String leaderName = wrapper.getLeaderName() != null ? wrapper.getLeaderName() : currentFullName;
+        String rawLeaderUser = wrapper.getLeaderUsername();
+        String leaderUser = (rawLeaderUser != null && !rawLeaderUser.trim().isEmpty() && !rawLeaderUser.contains("%40"))
+                ? rawLeaderUser.trim()
+                : currentUsername;
+        String leaderName = wrapper.getLeaderName() != null && !wrapper.getLeaderName().trim().isEmpty()
+                ? wrapper.getLeaderName().trim()
+                : currentFullName;
 
         Project project = new Project(
                 id,
