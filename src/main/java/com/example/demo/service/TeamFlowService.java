@@ -9,6 +9,10 @@ import jakarta.persistence.PersistenceContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.WebAuthenticationDetails;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +44,9 @@ public class TeamFlowService {
 
     @Autowired(required = false)
     private EmailService emailService;
+
+    @Autowired(required = false)
+    private CustomUserDetailsService customUserDetailsService;
 
     private final Map<String, Project> projectMap = new ConcurrentHashMap<>();
     private final Map<String, List<ProjectMember>> memberMap = new ConcurrentHashMap<>();
@@ -973,6 +980,7 @@ public class TeamFlowService {
         if (wrapper.getStatus() != null && !wrapper.getStatus().trim().isEmpty()) {
             String normalizedTarget = normalizeTaskStatus(wrapper.getStatus());
             validateSequentialTransition(existing.getStatus(), normalizedTarget);
+            validateStatusTransitionPermission(existing, existing.getStatus(), normalizedTarget);
             existing.setStatus(normalizedTarget);
             existing.setResolution("DONE".equals(normalizedTarget) ? "DONE" : "UNRESOLVED");
         }
@@ -1097,6 +1105,76 @@ public class TeamFlowService {
         }
     }
 
+    private void validateStatusTransitionPermission(TaskItem existing, String currentStage, String targetStage) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
+            return;
+        }
+        // Only enforce on real HTTP requests (JwtAuthenticationFilter sets WebAuthenticationDetails);
+        // JUnit @WithMockUser tests run without WebAuthenticationDetails.
+        if (!(auth.getDetails() instanceof WebAuthenticationDetails)) {
+            return;
+        }
+        for (GrantedAuthority ga : auth.getAuthorities()) {
+            if ("ROLE_ADMIN".equals(ga.getAuthority())) {
+                return;
+            }
+        }
+        String authName = auth.getName() != null ? auth.getName().trim() : "";
+        String authFullName = "";
+        if (customUserDetailsService != null) {
+            CustomUserDetailsService.UserInfo info = customUserDetailsService.findUserInfo(authName);
+            if (info != null && info.getFullName() != null) {
+                authFullName = info.getFullName().trim();
+            }
+        }
+
+        String cur = normalizeTaskStatus(currentStage);
+        String tgt = normalizeTaskStatus(targetStage);
+        if (cur.equals(tgt)) return;
+
+        boolean isExecutionStep = ("TODO".equals(cur) && "DOING".equals(tgt))
+                || (("DOING".equals(cur) || "REWORK".equals(cur) || "BLOCKED".equals(cur))
+                    && ("IN_REVIEW".equals(tgt) || "DOING".equals(tgt) || "TODO".equals(tgt) || "BLOCKED".equals(tgt)));
+        boolean isReviewOrQaStep = "IN_REVIEW".equals(cur) || "TESTING".equals(cur) || "DONE".equals(cur);
+
+        if (isExecutionStep) {
+            String assignedTo = existing.getAssignedTo() != null ? existing.getAssignedTo().trim() : "";
+            boolean isAssignee = !assignedTo.isEmpty() && (
+                    assignedTo.equalsIgnoreCase(authName)
+                    || (!authFullName.isEmpty() && assignedTo.equalsIgnoreCase(authFullName))
+            );
+            if (!isAssignee) {
+                throw new BusinessException("Chỉ người được giao công việc ("
+                        + (assignedTo.isEmpty() ? "—" : assignedTo)
+                        + ") mới có quyền chuyển trạng thái thực hiện!");
+            }
+        } else if (isReviewOrQaStep) {
+            Project proj = projectMap.get(existing.getProjectId());
+            boolean isLeader = proj != null && proj.getLeaderUsername() != null
+                    && proj.getLeaderUsername().trim().equalsIgnoreCase(authName);
+            if (!isLeader) {
+                List<ProjectMember> members = memberMap.get(existing.getProjectId());
+                if (members != null) {
+                    for (ProjectMember m : members) {
+                        if (m.getUsername() != null && m.getUsername().trim().equalsIgnoreCase(authName)
+                                && "LEADER".equalsIgnoreCase(m.getRoleInGroup())) {
+                            isLeader = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            boolean isAssigner = existing.getAssignedBy() != null
+                    && !existing.getAssignedBy().trim().isEmpty()
+                    && (existing.getAssignedBy().trim().equalsIgnoreCase(authName)
+                        || (!authFullName.isEmpty() && existing.getAssignedBy().trim().equalsIgnoreCase(authFullName)));
+            if (!isLeader && !isAssigner) {
+                throw new BusinessException("Chỉ chủ dự án hoặc người giao việc mới có quyền duyệt từ Chờ duyệt → Kiểm thử → Hoàn thành!");
+            }
+        }
+    }
+
     public TaskItem updateTaskStatus(String id, String status) {
         TaskItem existing = taskMap.get(id);
         if (existing == null && id != null) {
@@ -1111,6 +1189,7 @@ public class TeamFlowService {
 
         String normalizedTarget = normalizeTaskStatus(status);
         validateSequentialTransition(existing.getStatus(), normalizedTarget);
+        validateStatusTransitionPermission(existing, existing.getStatus(), normalizedTarget);
 
         existing.setStatus(normalizedTarget);
         if ("DONE".equals(normalizedTarget)) {

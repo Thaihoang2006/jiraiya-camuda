@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { useApp, normalizeExternalUrl } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { getWorkflowStageLabel, normalizeWorkflowStage, STAGES } from '../utils/workflow';
+import { canUserTransitionTask, getWorkflowStageLabel, normalizeWorkflowStage, STAGES } from '../utils/workflow';
 
 const STEP_LIST = [STAGES.TODO, STAGES.DOING, STAGES.IN_REVIEW, STAGES.TESTING, STAGES.DONE];
 
 export default function IssueDetailPage() {
   const {
+    session,
     route,
     tasks,
     projects,
@@ -215,52 +216,76 @@ export default function IssueDetailPage() {
             )}
 
             {stage === STAGES.TODO && (
-              <button type="button" className="btn btn-primary" onClick={() => transitionTaskStatus(task.id, STAGES.DOING)}>
-                ▶ {t('btn_start_task')}
-              </button>
+              canUserTransitionTask(task, STAGES.DOING, session, project, isEn).allowed ? (
+                <button type="button" className="btn btn-primary" onClick={() => transitionTaskStatus(task.id, STAGES.DOING)}>
+                  ▶ {t('btn_start_task')}
+                </button>
+              ) : (
+                <span className="badge badge-gray" style={{ whiteSpace: 'normal', textAlign: 'left', padding: '6px 10px' }}>
+                  {isEn ? `Assignee only (${task.assignee || '—'})` : `Chỉ người thực hiện (${task.assignee || '—'})`}
+                </span>
+              )
             )}
             {stage === STAGES.DOING && (
-              <button type="button" className="btn btn-primary" onClick={() => transitionTaskStatus(task.id, STAGES.IN_REVIEW)}>
-                {t('btn_submit_review')}
-              </button>
+              canUserTransitionTask(task, STAGES.IN_REVIEW, session, project, isEn).allowed ? (
+                <button type="button" className="btn btn-primary" onClick={() => transitionTaskStatus(task.id, STAGES.IN_REVIEW)}>
+                  {t('btn_submit_review')}
+                </button>
+              ) : (
+                <span className="badge badge-gray" style={{ whiteSpace: 'normal', textAlign: 'left', padding: '6px 10px' }}>
+                  {isEn ? `Assignee only (${task.assignee || '—'})` : `Chỉ người thực hiện (${task.assignee || '—'})`}
+                </span>
+              )
             )}
             {stage === STAGES.IN_REVIEW && (
-              <>
-                <button
-                  type="button"
-                  className="btn"
-                  style={{ background: '#16A34A', color: '#FFFFFF', border: 'none' }}
-                  onClick={() => transitionTaskStatus(task.id, STAGES.TESTING, note)}
-                >
-                  ✓ {t('btn_approve_review')}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-danger"
-                  onClick={() => transitionTaskStatus(task.id, STAGES.DOING, note)}
-                >
-                  ✕ {t('btn_reject_review')}
-                </button>
-              </>
+              canUserTransitionTask(task, STAGES.TESTING, session, project, isEn).allowed ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ background: '#16A34A', color: '#FFFFFF', border: 'none' }}
+                    onClick={() => transitionTaskStatus(task.id, STAGES.TESTING, note)}
+                  >
+                    ✓ {t('btn_approve_review')}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    onClick={() => transitionTaskStatus(task.id, STAGES.DOING, note)}
+                  >
+                    ✕ {t('btn_reject_review')}
+                  </button>
+                </>
+              ) : (
+                <span className="badge badge-gray" style={{ whiteSpace: 'normal', textAlign: 'left', padding: '6px 10px' }}>
+                  {isEn ? 'Leader / Assigner review only' : 'Chỉ chủ dự án / người giao việc duyệt'}
+                </span>
+              )
             )}
             {stage === STAGES.TESTING && (
-              <>
-                <button
-                  type="button"
-                  className="btn"
-                  style={{ background: '#16A34A', color: '#FFFFFF', border: 'none' }}
-                  onClick={() => transitionTaskStatus(task.id, STAGES.DONE, note)}
-                >
-                  ✓ {t('btn_qa_pass')}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-danger"
-                  onClick={() => transitionTaskStatus(task.id, STAGES.DOING, note)}
-                >
-                  ✕ {t('btn_qa_fail')}
-                </button>
-              </>
+              canUserTransitionTask(task, STAGES.DONE, session, project, isEn).allowed ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ background: '#16A34A', color: '#FFFFFF', border: 'none' }}
+                    onClick={() => transitionTaskStatus(task.id, STAGES.DONE, note)}
+                  >
+                    ✓ {t('btn_qa_pass')}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    onClick={() => transitionTaskStatus(task.id, STAGES.DOING, note)}
+                  >
+                    ✕ {t('btn_qa_fail')}
+                  </button>
+                </>
+              ) : (
+                <span className="badge badge-gray" style={{ whiteSpace: 'normal', textAlign: 'left', padding: '6px 10px' }}>
+                  {isEn ? 'Leader / Assigner QA only' : 'Chỉ chủ dự án / người giao việc nghiệm thu'}
+                </span>
+              )
             )}
             {stage === STAGES.DONE && (
               <span className="badge badge-green">✓ {getWorkflowStageLabel(STAGES.DONE, isEn)}</span>
