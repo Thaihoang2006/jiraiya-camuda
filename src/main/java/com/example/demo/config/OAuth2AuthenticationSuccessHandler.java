@@ -1,6 +1,7 @@
 package com.example.demo.config;
 
 import com.example.demo.service.CustomUserDetailsService;
+import com.example.demo.service.EmailService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -38,6 +39,9 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
     @Autowired(required = false)
     private com.example.demo.service.TeamFlowService teamFlowService;
 
+    @Autowired(required = false)
+    private EmailService emailService;
+
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
                                         Authentication authentication) throws IOException, ServletException {
@@ -72,6 +76,9 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
                     "Google User"
             );
             logger.info("Tự động tạo tài khoản mới cho Google User: {}", email);
+            if (emailService != null) {
+                emailService.sendWelcomeEmail(email, name);
+            }
         } else {
             CustomUserDetailsService.UserInfo info = userDetailsService.findUserInfo(email);
             if (info != null && info.getRole() != null) {
