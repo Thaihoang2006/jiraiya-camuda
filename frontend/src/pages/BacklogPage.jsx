@@ -48,7 +48,7 @@ export default function BacklogPage() {
     })),
     {
       id: '',
-      title: isEn ? 'Product Backlog' : 'Danh sách chờ',
+      title: isEn ? 'Unscheduled Backlog' : 'Công việc chưa vào Sprint',
       status: 'BACKLOG',
       dates: '',
       items: projectTasks.filter((item) => !item.sprintId),
@@ -148,7 +148,17 @@ export default function BacklogPage() {
                 </div>
                 <div className="sprint-header-right">
                   <span className={`badge ${bucket.status === 'ACTIVE' ? 'badge-green' : 'badge-blue'}`}>
-                    {bucket.status}
+                    {bucket.status === 'ACTIVE'
+                      ? isEn
+                        ? 'Active'
+                        : 'Đang diễn ra'
+                      : bucket.status === 'BACKLOG'
+                        ? isEn
+                          ? 'Backlog'
+                          : 'Chưa vào Sprint'
+                        : isEn
+                          ? 'Planned'
+                          : 'Kế hoạch'}
                   </span>
                 </div>
               </div>
@@ -167,7 +177,17 @@ export default function BacklogPage() {
                       </div>
 
                       <div className="backlog-row-right">
-                        <span className="badge badge-blue">{getWorkflowStageLabel(stage, isEn)}</span>
+                        <span
+                          className={`badge ${
+                            stage === 'DONE'
+                              ? 'badge-green'
+                              : stage === 'REWORK' || stage === 'BLOCKED'
+                                ? 'badge-red'
+                                : 'badge-blue'
+                          }`}
+                        >
+                          {getWorkflowStageLabel(stage, isEn)}
+                        </span>
                         <select
                           className="form-control"
                           value={item.sprintId || ''}
@@ -175,7 +195,7 @@ export default function BacklogPage() {
                           style={{ width: 130, fontSize: 12, padding: '4px 8px' }}
                           aria-label="Move to sprint"
                         >
-                          <option value="">Backlog</option>
+                          <option value="">{isEn ? 'No Sprint' : 'Chưa vào Sprint'}</option>
                           {projectSprints.map((s) => (
                             <option key={s.id} value={s.id}>
                               {s.name}
