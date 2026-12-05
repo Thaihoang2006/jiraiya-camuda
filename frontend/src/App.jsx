@@ -1,5 +1,5 @@
 import React from 'react';
-import { LanguageProvider } from './context/LanguageContext';
+import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { AppProvider, useApp } from './context/AppContext';
 import AmbientCanvas from './components/AmbientCanvas';
@@ -29,7 +29,8 @@ import NotificationsPage from './pages/NotificationsPage';
 import SettingsPage from './pages/SettingsPage';
 
 function WorkspaceRouter() {
-  const { session, route, sidebarCollapsed } = useApp();
+  const { session, route, sidebarCollapsed, invitations = [], respondToInvitation } = useApp();
+  const { isEn } = useLanguage();
 
   if (!session || route.tab === 'login') {
     return <LoginPage />;
@@ -83,7 +84,63 @@ function WorkspaceRouter() {
       <Sidebar />
       <div className="app-main">
         <Topbar />
-        <main className="app-content">{renderPage()}</main>
+        <main className="app-content">
+          {invitations.length > 0 && (
+            <div
+              className="card"
+              style={{
+                padding: '12px 16px',
+                marginBottom: 16,
+                border: '1px solid rgba(37, 99, 235, 0.35)',
+                background: 'rgba(37, 99, 235, 0.05)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+              }}
+            >
+              {invitations.map((inv) => (
+                <div
+                  key={`banner-inv-${inv.projectId}-${inv.memberId}`}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: 10,
+                  }}
+                >
+                  <div style={{ fontSize: 13.5 }}>
+                    <strong>
+                      {isEn
+                        ? `Project invitation: ${inv.projectName}`
+                        : `Bạn được mời tham gia dự án: ${inv.projectName}`}
+                    </strong>
+                    <span style={{ color: 'var(--text-muted)', marginLeft: 8, fontSize: 12.5 }}>
+                      ({isEn ? 'Leader' : 'Trưởng nhóm'}: {inv.leaderName || inv.leaderUsername})
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => respondToInvitation(inv.projectId, inv.memberId, true)}
+                    >
+                      {isEn ? 'Accept' : 'Đồng ý'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => respondToInvitation(inv.projectId, inv.memberId, false)}
+                    >
+                      {isEn ? 'Decline' : 'Từ chối'}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {renderPage()}
+        </main>
       </div>
       <IssueQuickDrawer />
       <Modals />

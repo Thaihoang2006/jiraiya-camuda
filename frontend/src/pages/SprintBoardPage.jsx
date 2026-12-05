@@ -56,12 +56,17 @@ export default function SprintBoardPage() {
 
   const boardTasks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const myName = (session?.name || '').toLowerCase();
+    const myEmail = (session?.email || '').trim().toLowerCase();
+    const myName = (session?.name || '').trim().toLowerCase();
     return tasks.filter((item) => {
       if (item.projectId !== selectedProjectId) return false;
       if (currentSprint && item.sprintId !== currentSprint.id) return false;
-      if (scope === 'mine' && myName && !(item.assignee || '').toLowerCase().includes(myName)) {
-        return false;
+      if (scope === 'mine') {
+        const assignee = (item.assignee || '').trim().toLowerCase();
+        const isMine =
+          (Boolean(myEmail) && assignee === myEmail) ||
+          (Boolean(myName) && assignee.includes(myName));
+        if (!isMine) return false;
       }
       if (assigneeFilter !== 'ALL' && item.assignee !== assigneeFilter) return false;
       if (

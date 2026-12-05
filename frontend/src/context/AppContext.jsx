@@ -1229,6 +1229,7 @@ export function AppProvider({ children }) {
       await api.respondToInvitation(projectId, memberId, accept);
       setWorkspace((prev) => ({
         ...prev,
+        ...(accept ? { selectedProjectId: projectId } : {}),
         invitations: (prev.invitations || []).filter(
           (inv) => !(inv.projectId === projectId && inv.memberId === memberId)
         ),
