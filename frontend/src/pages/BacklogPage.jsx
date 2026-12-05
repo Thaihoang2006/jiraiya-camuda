@@ -5,6 +5,8 @@ import { getWorkflowStageLabel, normalizeWorkflowStage } from '../utils/workflow
 
 export default function BacklogPage() {
   const {
+    session,
+    activeProject,
     sprints,
     epics,
     tasks,
@@ -17,6 +19,25 @@ export default function BacklogPage() {
 
   const [selectedEpicId, setSelectedEpicId] = useState('ALL');
   const [search, setSearch] = useState('');
+  const [leaderScope, setLeaderScope] = useState('MINE');
+
+  const isProjectLeader = useMemo(() => {
+    if (!activeProject) return false;
+    if (String(activeProject.myRole || '').toUpperCase() === 'LEADER') return true;
+    const email = String(session?.email || '').trim().toLowerCase();
+    const leaderUser = String(activeProject.leaderUsername || '').trim().toLowerCase();
+    if (email && leaderUser && email === leaderUser) return true;
+    return (activeProject.members || []).some(
+      (m) => String(m.email || '').trim().toLowerCase() === email && String(m.role || '').toUpperCase() === 'LEADER'
+    );
+  }, [activeProject, session]);
+
+  const isAssignedToMe = (item) => {
+    const assignee = String(item.assignee || '').trim().toLowerCase();
+    const myEmail = String(session?.email || '').trim().toLowerCase();
+    const myName = String(session?.name || '').trim().toLowerCase();
+    return Boolean(assignee && ((myEmail && assignee === myEmail) || (myName && assignee === myName)));
+  };
 
   const projectEpics = useMemo(
     () => epics.filter((e) => e.projectId === selectedProjectId),
@@ -28,7 +49,7 @@ export default function BacklogPage() {
     [sprints, selectedProjectId]
   );
 
-  const projectTasks = useMemo(() => {
+  const baseProjectTasks = useMemo(() => {
     const q = search.trim().toLowerCase();
     return tasks.filter((item) => {
       if (item.projectId !== selectedProjectId) return false;
@@ -37,6 +58,19 @@ export default function BacklogPage() {
       return true;
     });
   }, [tasks, selectedProjectId, selectedEpicId, search]);
+
+  const personalCount = useMemo(
+    () => baseProjectTasks.filter(isAssignedToMe).length,
+    [baseProjectTasks, session]
+  );
+  const teamCount = baseProjectTasks.length - personalCount;
+
+  const projectTasks = useMemo(() => {
+    if (!isProjectLeader) return baseProjectTasks;
+    if (leaderScope === 'MINE') return baseProjectTasks.filter(isAssignedToMe);
+    if (leaderScope === 'TEAM') return baseProjectTasks.filter((item) => !isAssignedToMe(item));
+    return baseProjectTasks;
+  }, [baseProjectTasks, isProjectLeader, leaderScope, session]);
 
   const buckets = [
     ...projectSprints.map((s) => ({
@@ -77,7 +111,7 @@ export default function BacklogPage() {
         </div>
       </div>
 
-      <div className="backlog-toolbar-container" style={{ marginBottom: 16 }}>
+      <div className="backlog-toolbar-container" style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <div className="backlog-primary-toolbar">
           <div className="backlog-search-wrap">
             <span className="backlog-search-icon" style={{ display: 'inline-flex', alignItems: 'center' }}>
@@ -94,6 +128,32 @@ export default function BacklogPage() {
             />
           </div>
         </div>
+
+        {isProjectLeader && (
+          <div className="table-tabs" style={{ display: 'flex', gap: 6 }}>
+            <button
+              type="button"
+              className={`tab-btn ${leaderScope === 'MINE' ? 'active' : ''}`}
+              onClick={() => setLeaderScope('MINE')}
+            >
+              {isEn ? `My Tasks (${personalCount})` : `Công việc cá nhân (${personalCount})`}
+            </button>
+            <button
+              type="button"
+              className={`tab-btn ${leaderScope === 'TEAM' ? 'active' : ''}`}
+              onClick={() => setLeaderScope('TEAM')}
+            >
+              {isEn ? `Team Tasks (${teamCount})` : `Công việc của các thành viên (${teamCount})`}
+            </button>
+            <button
+              type="button"
+              className={`tab-btn ${leaderScope === 'ALL' ? 'active' : ''}`}
+              onClick={() => setLeaderScope('ALL')}
+            >
+              {isEn ? `All (${baseProjectTasks.length})` : `Tất cả (${baseProjectTasks.length})`}
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="backlog-layout">

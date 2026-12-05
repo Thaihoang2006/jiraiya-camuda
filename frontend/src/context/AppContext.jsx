@@ -91,7 +91,7 @@ function normalizeMember(raw) {
     role: isLeader ? 'LEADER' : 'MEMBER',
     specialty: raw.studentId || raw.specialty || raw.title || (isLeader ? 'Trưởng nhóm' : 'Thành viên'),
     avatar: raw.avatar || avatar,
-    status: raw.status || 'active',
+    status: String(raw.status || 'ACTIVE').toUpperCase(),
   };
 }
 
@@ -628,248 +628,246 @@ export function AppProvider({ children }) {
     [applyLocalAuthResponse, isEn, showToast]
   );
 
-  // Merge remote MySQL rows cleanly WITHOUT erasing seed sprintIds, issueKeys, or Git links
-  useEffect(() => {
+  const syncFromBackend = useCallback(async ({ silentAuthError = false } = {}) => {
     if (!session) return;
-    let cancelled = false;
-    async function hydrateFromBackend() {
-      try {
-        const [projectsRes, tasksRes, sprintsRes, reposRes, notifsRes] = await Promise.all([
-          api.getProjects(),
-          api.getTasks(),
-          api.getSprints(),
-          api.getRepositories(),
-          api.getNotifications().catch(() => []),
-        ]);
-        if (cancelled) return;
+    try {
+      const [projectsRes, tasksRes, sprintsRes, reposRes, notifsRes, invitesRes] = await Promise.all([
+        api.getProjects(),
+        api.getTasks(),
+        api.getSprints(),
+        api.getRepositories(),
+        api.getNotifications().catch(() => []),
+        api.getPendingInvitations().catch(() => []),
+      ]);
 
-        const remoteNotifications = Array.isArray(notifsRes)
-          ? notifsRes.map(normalizeNotification)
-          : [];
+      const remoteNotifications = Array.isArray(notifsRes)
+        ? notifsRes.map(normalizeNotification)
+        : [];
+      const remoteInvitations = Array.isArray(invitesRes) ? invitesRes : [];
 
-        const backendProjects = Array.isArray(projectsRes) ? projectsRes : [];
-        const memberEntries = await Promise.all(
-          backendProjects.map(async (rp) => {
-            try {
-              const list = await api.getProjectMembers(rp.id);
-              return [rp.id, Array.isArray(list) ? list.map(normalizeMember) : []];
-            } catch {
-              return [rp.id, []];
-            }
-          })
-        );
-        if (cancelled) return;
-        const membersByProjectId = new Map(memberEntries);
-
-        const isCustomUser = Boolean(
-          session?.email &&
-          !SEEDED_USERNAMES.has(String(session.email).toLowerCase())
-        );
-
-        setWorkspace((prev) => {
-          if (isCustomUser) {
-            const selfMember = buildSelfMember(session);
-            const existingProjectsById = new Map(
-              (Array.isArray(prev.projects) ? prev.projects : [])
-                .filter((p) => !['PRJ-01', 'PRJ-02', 'PRJ-03'].includes(p.id))
-                .map((p) => [p.id, p])
-            );
-            backendProjects.forEach((rp) => {
-              const norm = normalizeProject(rp);
-              const prevProj = existingProjectsById.get(norm.id);
-              const remoteMembers = membersByProjectId.get(norm.id) || [];
-              const mergedMembers =
-                remoteMembers.length > 0
-                  ? remoteMembers
-                  : Array.isArray(prevProj?.members) && prevProj.members.length > 0
-                    ? prevProj.members
-                    : [selfMember];
-              existingProjectsById.set(norm.id, {
-                ...(prevProj || {}),
-                ...norm,
-                leaderName: norm.leaderName || prevProj?.leaderName || session?.name || session?.email || '',
-                members: mergedMembers,
-                memberCount: mergedMembers.length,
-              });
-            });
-            const nextProjects = Array.from(existingProjectsById.values());
-            const allowedProjectIds = new Set(nextProjects.map((p) => p.id));
-
-            const nextSprints = Array.isArray(sprintsRes)
-              ? sprintsRes
-                  .filter((rs) => allowedProjectIds.has(rs.projectId))
-                  .map((rs) => ({ ...rs, name: cleanSprintName(rs.name) }))
-              : [];
-
-            const nextTasks = Array.isArray(tasksRes)
-              ? tasksRes
-                  .filter((rt) => allowedProjectIds.has(rt.projectId))
-                  .map((rt) => normalizeTask(rt))
-              : [];
-
-            const nextRepos = Array.isArray(reposRes)
-              ? reposRes
-                  .filter((rr) => allowedProjectIds.has(rr.projectId))
-                  .map((rr) => normalizeRepo(rr))
-              : [];
-
-            const selectedProjectId = allowedProjectIds.has(prev.selectedProjectId)
-              ? prev.selectedProjectId
-              : nextProjects[0]?.id || '';
-            const activeMembers =
-              nextProjects.find((p) => p.id === selectedProjectId)?.members || [selfMember];
-
-            return {
-              ...prev,
-              projects: nextProjects,
-              courses: Array.isArray(prev.courses)
-                ? prev.courses.filter((c) => !['CRS-01', 'CRS-02', 'CRS-03'].includes(c.id))
-                : [],
-              sprints: nextSprints,
-              tasks: nextTasks,
-              repositories: nextRepos,
-              members: activeMembers,
-              initiatives: Array.isArray(prev.initiatives)
-                ? prev.initiatives.filter((i) => allowedProjectIds.has(i.projectId))
-                : [],
-              commits: [],
-              pullRequests: [],
-              messages: Array.isArray(prev.messages)
-                ? prev.messages.filter((m) => allowedProjectIds.has(m.projectId))
-                : [],
-              notifications: remoteNotifications,
-              events: Array.isArray(prev.events) ? prev.events : [],
-              selectedProjectId,
-              selectedSprintId: nextSprints.find((s) => s.projectId === selectedProjectId)?.id || '',
-            };
+      const backendProjects = Array.isArray(projectsRes) ? projectsRes : [];
+      const memberEntries = await Promise.all(
+        backendProjects.map(async (rp) => {
+          try {
+            const list = await api.getProjectMembers(rp.id);
+            return [rp.id, Array.isArray(list) ? list.map(normalizeMember) : []];
+          } catch {
+            return [rp.id, []];
           }
+        })
+      );
+      const membersByProjectId = new Map(memberEntries);
 
-          const next = { ...prev };
+      const currentEmail = String(session?.email || '').trim().toLowerCase();
+      const isCustomUser = Boolean(currentEmail && !SEEDED_USERNAMES.has(currentEmail));
 
-          if (Array.isArray(projectsRes) && projectsRes.length > 0) {
-            const byId = new Map(prev.projects.map((p) => [p.id, p]));
-            projectsRes.forEach((rp) => {
-              const norm = normalizeProject(rp);
-              const remoteMembers = membersByProjectId.get(norm.id) || [];
-              if (byId.has(norm.id)) {
-                const existing = byId.get(norm.id);
-                const mergedMembers = remoteMembers.length > 0 ? remoteMembers : existing.members;
-                byId.set(norm.id, {
-                  ...existing,
-                  ...norm,
-                  members: mergedMembers,
-                  memberCount: Array.isArray(mergedMembers) && mergedMembers.length ? mergedMembers.length : norm.memberCount,
-                });
-              } else {
-                byId.set(norm.id, {
-                  ...norm,
-                  members: remoteMembers,
-                  memberCount: remoteMembers.length || norm.memberCount,
-                });
-              }
-            });
-            next.projects = Array.from(byId.values());
-            if (!next.selectedProjectId && next.projects[0]) {
-              next.selectedProjectId = next.projects[0].id;
-            }
-          }
-
-          if (Array.isArray(sprintsRes) && sprintsRes.length > 0) {
-            const byId = new Map(prev.sprints.map((s) => [s.id, s]));
-            sprintsRes.forEach((rs) => {
-              if (byId.has(rs.id)) {
-                byId.set(rs.id, { ...byId.get(rs.id), ...rs, name: cleanSprintName(rs.name) });
-              } else {
-                byId.set(rs.id, { ...rs, name: cleanSprintName(rs.name) });
-              }
-            });
-            next.sprints = Array.from(byId.values());
-          }
-
-          if (Array.isArray(tasksRes) && tasksRes.length > 0) {
-            const byKey = new Map(prev.tasks.map((t) => [t.issueKey || t.id, t]));
-            tasksRes.forEach((rt) => {
-              const match =
-                byKey.get(rt.issueKey) ||
-                byKey.get(rt.id) ||
-                prev.tasks.find((seed) => seed.dbId === rt.id || seed.title === rt.title);
-              const merged = normalizeTask(rt, match);
-              byKey.set(merged.id, merged);
-            });
-            next.tasks = Array.from(byKey.values());
-          }
-
-          if (Array.isArray(reposRes) && reposRes.length > 0) {
-            const byId = new Map(prev.repositories.map((r) => [r.id, r]));
-            reposRes.forEach((rr) => {
-              const norm = normalizeRepo(rr);
-              byId.set(norm.id, { ...(byId.get(norm.id) || {}), ...norm });
-            });
-            next.repositories = Array.from(byId.values());
-          }
-
-          if (remoteNotifications.length > 0) {
-            const seenIds = new Set(prev.notifications.map((n) => n.id));
-            const fresh = remoteNotifications.filter((n) => !seenIds.has(n.id));
-            next.notifications = [...fresh, ...prev.notifications];
-          }
-
-          return next;
-        });
-      } catch (err) {
-        if (err?.status === 401 || err?.status === 403) {
-          showToast(
-            isEn ? 'Session expired. Please sign in again.' : 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.',
-            'error'
+      setWorkspace((prev) => {
+        if (isCustomUser) {
+          const selfMember = buildSelfMember(session);
+          const existingProjectsById = new Map(
+            (Array.isArray(prev.projects) ? prev.projects : [])
+              .filter((p) => !['PRJ-01', 'PRJ-02', 'PRJ-03'].includes(p.id))
+              .map((p) => [p.id, p])
           );
-          api.setToken('');
-          setSession(null);
-          navigate('login');
-        }
-      }
-    }
-    hydrateFromBackend();
-    return () => {
-      cancelled = true;
-    };
-  }, [session]);
-
-  // Poll backend notifications every 30s so cross-user project invites appear live
-  useEffect(() => {
-    if (!session) return;
-    let cancelled = false;
-    const poll = async () => {
-      try {
-        const list = await api.getNotifications();
-        if (cancelled || !Array.isArray(list) || list.length === 0) return;
-        const normalized = list.map(normalizeNotification);
-        setWorkspace((prev) => {
-          const existingMap = new Map(prev.notifications.map((n) => [n.id, n]));
-          let changed = false;
-          normalized.forEach((rn) => {
-            const old = existingMap.get(rn.id);
-            if (!old || old.unread !== rn.unread) {
-              changed = true;
+          backendProjects.forEach((rp) => {
+            const norm = normalizeProject(rp);
+            const prevProj = existingProjectsById.get(norm.id);
+            const remoteMembers = membersByProjectId.get(norm.id) || [];
+            const myRemoteMember = remoteMembers.find(
+              (m) => String(m.email || '').trim().toLowerCase() === currentEmail
+            );
+            if (myRemoteMember && String(myRemoteMember.status).toUpperCase() === 'PENDING') {
+              existingProjectsById.delete(norm.id);
+              return;
             }
+            const mergedMembers =
+              remoteMembers.length > 0
+                ? remoteMembers
+                : Array.isArray(prevProj?.members) && prevProj.members.length > 0
+                  ? prevProj.members
+                  : [selfMember];
+            const myRole =
+              myRemoteMember?.role ||
+              (String(norm.leaderUsername || '').trim().toLowerCase() === currentEmail ? 'LEADER' : norm.myRole || 'MEMBER');
+            existingProjectsById.set(norm.id, {
+              ...(prevProj || {}),
+              ...norm,
+              myRole,
+              leaderName: norm.leaderName || prevProj?.leaderName || session?.name || session?.email || '',
+              members: mergedMembers,
+              memberCount: mergedMembers.length,
+            });
           });
-          if (!changed) return prev;
-          const mergedIds = new Set(normalized.map((n) => n.id));
-          const localOnly = prev.notifications.filter((n) => !mergedIds.has(n.id));
+          const nextProjects = Array.from(existingProjectsById.values());
+          const allowedProjectIds = new Set(nextProjects.map((p) => p.id));
+
+          const nextSprints = Array.isArray(sprintsRes)
+            ? sprintsRes
+                .filter((rs) => allowedProjectIds.has(rs.projectId))
+                .map((rs) => ({ ...rs, name: cleanSprintName(rs.name) }))
+            : [];
+
+          const nextTasks = Array.isArray(tasksRes)
+            ? tasksRes
+                .filter((rt) => allowedProjectIds.has(rt.projectId))
+                .map((rt) => normalizeTask(rt))
+            : [];
+
+          const nextRepos = Array.isArray(reposRes)
+            ? reposRes
+                .filter((rr) => allowedProjectIds.has(rr.projectId))
+                .map((rr) => normalizeRepo(rr))
+            : [];
+
+          const selectedProjectId = allowedProjectIds.has(prev.selectedProjectId)
+            ? prev.selectedProjectId
+            : nextProjects[0]?.id || '';
+          const activeMembers =
+            nextProjects.find((p) => p.id === selectedProjectId)?.members || [selfMember];
+
+          const mergedIds = new Set(remoteNotifications.map((n) => n.id));
+          const localOnlyNotifs = (prev.notifications || []).filter((n) => !mergedIds.has(n.id));
+
           return {
             ...prev,
-            notifications: [...normalized, ...localOnly],
+            projects: nextProjects,
+            courses: Array.isArray(prev.courses)
+              ? prev.courses.filter((c) => !['CRS-01', 'CRS-02', 'CRS-03'].includes(c.id))
+              : [],
+            sprints: nextSprints,
+            tasks: nextTasks,
+            repositories: nextRepos,
+            members: activeMembers,
+            invitations: remoteInvitations,
+            initiatives: Array.isArray(prev.initiatives)
+              ? prev.initiatives.filter((i) => allowedProjectIds.has(i.projectId))
+              : [],
+            commits: [],
+            pullRequests: [],
+            messages: Array.isArray(prev.messages)
+              ? prev.messages.filter((m) => allowedProjectIds.has(m.projectId))
+              : [],
+            notifications: [...remoteNotifications, ...localOnlyNotifs],
+            events: Array.isArray(prev.events) ? prev.events : [],
+            selectedProjectId,
+            selectedSprintId:
+              prev.selectedSprintId && nextSprints.some((s) => s.id === prev.selectedSprintId)
+                ? prev.selectedSprintId
+                : nextSprints.find((s) => s.projectId === selectedProjectId)?.id || '',
           };
-        });
-      } catch {
-        // ignore transient errors
+        }
+
+        const next = { ...prev, invitations: remoteInvitations };
+
+        if (backendProjects.length > 0) {
+          const byId = new Map(prev.projects.map((p) => [p.id, p]));
+          backendProjects.forEach((rp) => {
+            const norm = normalizeProject(rp);
+            const remoteMembers = membersByProjectId.get(norm.id) || [];
+            if (byId.has(norm.id)) {
+              const existing = byId.get(norm.id);
+              const mergedMembers = remoteMembers.length > 0 ? remoteMembers : existing.members;
+              byId.set(norm.id, {
+                ...existing,
+                ...norm,
+                members: mergedMembers,
+                memberCount: Array.isArray(mergedMembers) && mergedMembers.length ? mergedMembers.length : norm.memberCount,
+              });
+            } else {
+              byId.set(norm.id, {
+                ...norm,
+                members: remoteMembers,
+                memberCount: remoteMembers.length || norm.memberCount,
+              });
+            }
+          });
+          next.projects = Array.from(byId.values());
+          if (!next.selectedProjectId && next.projects[0]) {
+            next.selectedProjectId = next.projects[0].id;
+          }
+          const activeProj = next.projects.find((p) => p.id === next.selectedProjectId);
+          if (activeProj?.members?.length) {
+            next.members = activeProj.members;
+          }
+        }
+
+        if (Array.isArray(sprintsRes) && sprintsRes.length > 0) {
+          const byId = new Map(prev.sprints.map((s) => [s.id, s]));
+          sprintsRes.forEach((rs) => {
+            if (byId.has(rs.id)) {
+              byId.set(rs.id, { ...byId.get(rs.id), ...rs, name: cleanSprintName(rs.name) });
+            } else {
+              byId.set(rs.id, { ...rs, name: cleanSprintName(rs.name) });
+            }
+          });
+          next.sprints = Array.from(byId.values());
+        }
+
+        if (Array.isArray(tasksRes) && tasksRes.length > 0) {
+          const byKey = new Map(prev.tasks.map((t) => [t.issueKey || t.id, t]));
+          tasksRes.forEach((rt) => {
+            const match =
+              byKey.get(rt.issueKey) ||
+              byKey.get(rt.id) ||
+              prev.tasks.find((seed) => seed.dbId === rt.id || seed.title === rt.title);
+            const merged = normalizeTask(rt, match);
+            byKey.set(merged.id, merged);
+          });
+          next.tasks = Array.from(byKey.values());
+        }
+
+        if (Array.isArray(reposRes) && reposRes.length > 0) {
+          const byId = new Map(prev.repositories.map((r) => [r.id, r]));
+          reposRes.forEach((rr) => {
+            const norm = normalizeRepo(rr);
+            byId.set(norm.id, { ...(byId.get(norm.id) || {}), ...norm });
+          });
+          next.repositories = Array.from(byId.values());
+        }
+
+        if (remoteNotifications.length > 0) {
+          const seenIds = new Set(remoteNotifications.map((n) => n.id));
+          const localOnly = prev.notifications.filter((n) => !seenIds.has(n.id));
+          next.notifications = [...remoteNotifications, ...localOnly];
+        }
+
+        return next;
+      });
+    } catch (err) {
+      if (!silentAuthError && (err?.status === 401 || err?.status === 403)) {
+        showToast(
+          isEn ? 'Session expired. Please sign in again.' : 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.',
+          'error'
+        );
+        api.setToken('');
+        setSession(null);
+        navigate('login');
+      }
+    }
+  }, [session, isEn, showToast, navigate]);
+
+  // Initial hydrate + realtime 4s polling + window focus sync
+  useEffect(() => {
+    if (!session) return;
+    syncFromBackend({ silentAuthError: false });
+    const onFocus = () => {
+      if (document.visibilityState === 'visible') {
+        syncFromBackend({ silentAuthError: true });
       }
     };
-    const timer = window.setInterval(poll, 30000);
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        syncFromBackend({ silentAuthError: true });
+      }
+    }, 4000);
     return () => {
-      cancelled = true;
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
       window.clearInterval(timer);
     };
-  }, [session]);
+  }, [session, syncFromBackend]);
 
   const setSelectedProjectId = useCallback((projectId) => {
     setWorkspace((prev) => {
@@ -987,9 +985,8 @@ export function AppProvider({ children }) {
           } else if (fromStage === 'TESTING' && nextStatus === 'DOING') {
             await api.qaTestTask(targetTask.camundaTaskId, false, note || 'QA Failed');
           }
-        }
-        if (targetTask.dbId && !String(targetTask.dbId).startsWith('TASK-')) {
-          await api.updateTaskStatus(targetTask.dbId, nextStatus);
+        } else {
+          await api.updateTaskStatus(targetTask.dbId || targetTask.id, nextStatus);
         }
       } catch {
         // Optimistic update stays clean
@@ -1149,6 +1146,7 @@ export function AppProvider({ children }) {
         fullName: String(memberInput?.fullName || '').trim() || cleanUsername,
         studentId: String(memberInput?.studentId || '').trim(),
         roleInGroup: String(memberInput?.roleInGroup || 'MEMBER').toUpperCase(),
+        status: memberInput?.status || 'PENDING',
       };
 
       const created = await api.addProjectMember(targetProjId, payload);
@@ -1202,6 +1200,30 @@ export function AppProvider({ children }) {
       return norm;
     },
     [workspace.projects, workspace.selectedProjectId, isEn, showToast]
+  );
+
+  const respondToInvitation = useCallback(
+    async (projectId, memberId, accept) => {
+      await api.respondToInvitation(projectId, memberId, accept);
+      setWorkspace((prev) => ({
+        ...prev,
+        invitations: (prev.invitations || []).filter(
+          (inv) => !(inv.projectId === projectId && inv.memberId === memberId)
+        ),
+      }));
+      showToast(
+        accept
+          ? isEn
+            ? 'Joined project!'
+            : 'Đã đồng ý tham gia dự án!'
+          : isEn
+            ? 'Declined project invitation.'
+            : 'Đã từ chối lời mời tham gia dự án.',
+        accept ? 'success' : 'info'
+      );
+      await syncFromBackend({ silentAuthError: true });
+    },
+    [isEn, showToast, syncFromBackend]
   );
 
   const removeProjectMember = useCallback(
@@ -1633,6 +1655,7 @@ export function AppProvider({ children }) {
     updateProject,
     deleteProject,
     addProjectMember,
+    respondToInvitation,
     removeProjectMember,
     addCourse,
     addSprint,

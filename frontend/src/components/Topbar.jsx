@@ -35,6 +35,8 @@ export default function Topbar() {
     selectedProjectId,
     setSelectedProjectId,
     notifications,
+    invitations = [],
+    respondToInvitation,
     markNotificationRead,
     markAllNotificationsRead,
     openNotificationTarget,
@@ -70,7 +72,7 @@ export default function Topbar() {
     };
   }, [openModal]);
 
-  const unreadCount = notifications.filter((n) => n.unread).length;
+  const unreadCount = notifications.filter((n) => n.unread).length + invitations.length;
   const pageTitle = t(TAB_TITLE_KEYS[route.tab] || 'nav_dashboard');
   const userName = session?.name || 'Thái Hoàng Nguyễn';
   const shortName = userName.split(/\s+/).slice(-2).join(' ');
@@ -275,6 +277,44 @@ export default function Topbar() {
               </div>
 
               <div className="notif-popover-list">
+                {invitations.map((inv) => (
+                  <div key={`inv-${inv.projectId}-${inv.memberId}`} className="notif-popover-item unread" style={{ cursor: 'default' }}>
+                    <div className="notif-popover-item-content">
+                      <div className="notif-popover-item-title">
+                        {isEn ? `Project invitation: ${inv.projectName}` : `Lời mời vào dự án: ${inv.projectName}`}
+                      </div>
+                      <div className="notif-popover-item-desc">
+                        {isEn
+                          ? `Leader: ${inv.leaderName || inv.leaderUsername}`
+                          : `Trưởng nhóm: ${inv.leaderName || inv.leaderUsername}`}
+                      </div>
+                      <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          style={{ padding: '3px 10px', fontSize: 11.5 }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            respondToInvitation(inv.projectId, inv.memberId, true);
+                          }}
+                        >
+                          {isEn ? 'Accept' : 'Đồng ý'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          style={{ padding: '3px 10px', fontSize: 11.5 }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            respondToInvitation(inv.projectId, inv.memberId, false);
+                          }}
+                        >
+                          {isEn ? 'Decline' : 'Từ chối'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
                 {notifications.slice(0, 6).map((n) => (
                   <div
                     key={n.id}
@@ -295,7 +335,7 @@ export default function Topbar() {
                     </div>
                   </div>
                 ))}
-                {notifications.length === 0 && (
+                {notifications.length === 0 && invitations.length === 0 && (
                   <div style={{ padding: 18, textAlign: 'center', fontSize: 12.5, color: 'var(--text-muted)' }}>
                     {t('empty_notifications')}
                   </div>

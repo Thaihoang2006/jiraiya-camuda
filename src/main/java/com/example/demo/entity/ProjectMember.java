@@ -35,6 +35,9 @@ public class ProjectMember implements Serializable {
     @Column(name = "ROLE_IN_GROUP", length = 30)
     private String roleInGroup = "MEMBER"; // "LEADER", "MEMBER", "OBSERVER"
 
+    @Column(name = "STATUS", length = 30)
+    private String status = "ACTIVE"; // "ACTIVE", "PENDING", "DECLINED"
+
     @Temporal(TemporalType.TIMESTAMP)
     @Column(name = "JOINED_AT")
     private Date joinedAt = new Date();
@@ -68,6 +71,9 @@ public class ProjectMember implements Serializable {
 
     public String getRoleInGroup() { return roleInGroup; }
     public void setRoleInGroup(String roleInGroup) { this.roleInGroup = roleInGroup; }
+
+    public String getStatus() { return status != null ? status : "ACTIVE"; }
+    public void setStatus(String status) { this.status = status; }
 
     public Date getJoinedAt() { return joinedAt; }
     public void setJoinedAt(Date joinedAt) { this.joinedAt = joinedAt; }

@@ -123,6 +123,11 @@ export default function ProjectDetailPage() {
                   <strong>{m.name}</strong> <span style={{ color: 'var(--text-muted)' }}>({m.email})</span>
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  {String(m.status || '').toUpperCase() === 'PENDING' && (
+                    <span className="badge badge-yellow">
+                      {isEn ? 'Pending' : 'Chờ xác nhận'}
+                    </span>
+                  )}
                   <span className={`badge ${m.role === 'LEADER' ? 'badge-blue' : 'badge-gray'}`}>
                     {m.role === 'LEADER' ? t('role_leader') : t('role_member')}
                   </span>

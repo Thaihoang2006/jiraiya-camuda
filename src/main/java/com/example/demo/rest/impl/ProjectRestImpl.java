@@ -18,6 +18,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Controller quản lý Dự án / Đồ án nhóm (Projects) và Thành viên nhóm (Project Members).
@@ -124,5 +125,23 @@ public class ProjectRestImpl implements ProjectRest {
             throw new BusinessException("Không tìm thấy thành viên để xóa khỏi nhóm!");
         }
         return ResponseEntity.ok("Đã xóa thành viên khỏi nhóm thành công!");
+    }
+
+    @Override
+    @GetMapping("/invitations")
+    public ResponseEntity<List<Map<String, Object>>> getPendingInvitations(Authentication authentication) {
+        String username = authentication != null ? authentication.getName() : null;
+        return ResponseEntity.ok(teamFlowService.getPendingInvitationsForUser(username));
+    }
+
+    @Override
+    @PostMapping("/{id}/members/{memberId}/respond")
+    public ResponseEntity<Map<String, Object>> respondToInvitation(
+            @PathVariable String id,
+            @PathVariable String memberId,
+            @RequestParam boolean accept,
+            Authentication authentication) {
+        String username = authentication != null ? authentication.getName() : null;
+        return ResponseEntity.ok(teamFlowService.respondToInvitation(id, memberId, username, accept));
     }
 }
