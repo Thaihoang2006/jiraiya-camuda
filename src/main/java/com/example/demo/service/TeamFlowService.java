@@ -644,12 +644,18 @@ public class TeamFlowService {
         }
         projectMap.remove(id);
         memberMap.remove(id);
+        sprintMap.values().removeIf(s -> id.equals(s.getProjectId()));
+        repoMap.values().removeIf(r -> id.equals(r.getProjectId()));
         taskMap.values().removeIf(t -> id.equals(t.getProjectId()));
         eventMap.values().removeIf(e -> id.equals(e.getProjectId()));
         chatMap.remove(id);
 
         if (entityManager != null) {
             try {
+                entityManager.createQuery("DELETE FROM TaskItem t WHERE t.projectId = :pid").setParameter("pid", id).executeUpdate();
+                entityManager.createQuery("DELETE FROM Sprint s WHERE s.projectId = :pid").setParameter("pid", id).executeUpdate();
+                entityManager.createQuery("DELETE FROM Repository r WHERE r.projectId = :pid").setParameter("pid", id).executeUpdate();
+                entityManager.createQuery("DELETE FROM ProjectMember m WHERE m.projectId = :pid").setParameter("pid", id).executeUpdate();
                 Project managed = entityManager.find(Project.class, id);
                 if (managed != null) {
                     entityManager.remove(managed);
