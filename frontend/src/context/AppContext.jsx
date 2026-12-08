@@ -1099,12 +1099,22 @@ export function AppProvider({ children }) {
 
   const deleteTask = useCallback(
     async (taskId) => {
-      setWorkspace((prev) => ({
-        ...prev,
-        tasks: prev.tasks.filter((t) => String(t.id) !== String(taskId)),
-      }));
+      let targetDbId = taskId;
+      setWorkspace((prev) => {
+        const found = prev.tasks.find((t) => String(t.id) === String(taskId));
+        if (found) targetDbId = found.dbId || found.id;
+        return {
+          ...prev,
+          tasks: prev.tasks.filter((t) => String(t.id) !== String(taskId)),
+        };
+      });
       if (drawerTaskId === taskId) setDrawerTaskId(null);
       showToast(isEn ? `Deleted ${taskId}` : `Đã xóa công việc ${taskId}`, 'info');
+      try {
+        await api.deleteTask(targetDbId);
+      } catch {
+        // ignore
+      }
     },
     [drawerTaskId, isEn, showToast]
   );
@@ -1336,28 +1346,51 @@ export function AppProvider({ children }) {
   );
 
   const updateProject = useCallback(
-    (projectId, patch) => {
+    async (projectId, patch) => {
       setWorkspace((prev) => ({
         ...prev,
         projects: prev.projects.map((p) => (p.id === projectId ? normalizeProject({ ...p, ...patch }) : p)),
       }));
       showToast(isEn ? 'Project updated' : 'Đã cập nhật dự án', 'success');
+      try {
+        await api.updateProject(projectId, {
+          ...patch,
+          ...(patch.courseCode !== undefined ? { code: patch.courseCode } : {}),
+        });
+      } catch {
+        // ignore
+      }
     },
     [isEn, showToast]
   );
 
   const deleteProject = useCallback(
-    (projectId) => {
+    async (projectId) => {
+      try {
+        await api.deleteProject(projectId);
+      } catch (err) {
+        if (err?.status === 403 || err?.status === 401) {
+          showToast(
+            err.message || (isEn ? 'Only project leader can delete this project.' : 'Chỉ chủ dự án mới có quyền xóa dự án này!'),
+            'error'
+          );
+          return false;
+        }
+      }
       setWorkspace((prev) => {
         const remaining = prev.projects.filter((p) => p.id !== projectId);
         return {
           ...prev,
           projects: remaining,
+          tasks: prev.tasks.filter((t) => t.projectId !== projectId),
+          sprints: prev.sprints.filter((s) => s.projectId !== projectId),
+          repositories: prev.repositories.filter((r) => r.projectId !== projectId),
           selectedProjectId:
             prev.selectedProjectId === projectId ? remaining[0]?.id || '' : prev.selectedProjectId,
         };
       });
       showToast(isEn ? 'Project deleted' : 'Đã xóa dự án', 'info');
+      return true;
     },
     [isEn, showToast]
   );
