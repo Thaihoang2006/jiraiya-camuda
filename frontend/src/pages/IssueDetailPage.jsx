@@ -118,12 +118,12 @@ export default function IssueDetailPage() {
             <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>{t('git_source_panel_title')}</h3>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, fontSize: 13 }}>
               <div>
-                <div style={{ color: 'var(--text-muted)', fontSize: 11.5 }}>Repository</div>
+                <div style={{ color: 'var(--text-muted)', fontSize: 11.5 }}>{isEn ? 'Resource' : 'Tài nguyên'}</div>
                 <strong>{repo ? repo.name : '—'}</strong>
               </div>
               <div>
                 <div style={{ color: 'var(--text-muted)', fontSize: 11.5 }}>{t('git_branch')}</div>
-                <code>{task.branchName || '—'} ➔ main</code>
+                <code>{task.branchName || '—'}</code>
               </div>
               {task.prUrl && (
                 <div style={{ gridColumn: '1 / -1' }}>

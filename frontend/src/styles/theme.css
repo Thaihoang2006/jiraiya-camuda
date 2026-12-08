@@ -4664,9 +4664,16 @@ html[data-theme="jiraiya"] .nav-item.active {
     justify-content: center !important;
 }
 
+.app-container.sidebar-collapsed .sidebar-footer {
+    padding: 10px 8px 14px 8px !important;
+}
+
 .app-container.sidebar-collapsed .sidebar-user-card {
+    flex-direction: column !important;
     justify-content: center !important;
-    padding: 10px 0 !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding: 8px 0 !important;
 }
 
 .app-container.sidebar-collapsed .sidebar-settings-link {

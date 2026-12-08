@@ -44,7 +44,7 @@ export default function RepositoryDetailPage() {
           </button>
           {repo.url && (
             <a href={repo.url} target="_blank" rel="noreferrer" className="btn btn-primary btn-sm">
-              {isEn ? 'Open on GitHub ↗' : 'Mở trên GitHub ↗'}
+              {isEn ? 'Open Link ↗' : 'Mở liên kết ↗'}
             </a>
           )}
         </div>

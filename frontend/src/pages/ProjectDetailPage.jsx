@@ -71,8 +71,8 @@ export default function ProjectDetailPage() {
 
       <div className="stats-row" style={{ marginBottom: 20 }}>
         <div className="stat-box">
-          <div className="stat-box-title">{isEn ? 'Course' : 'Môn học'}</div>
-          <div style={{ fontSize: 15, fontWeight: 700, marginTop: 6 }}>{project.courseName}</div>
+          <div className="stat-box-title">{isEn ? 'Category' : 'Lĩnh vực / Danh mục'}</div>
+          <div style={{ fontSize: 15, fontWeight: 700, marginTop: 6 }}>{project.courseName || '—'}</div>
         </div>
         <div className="stat-box">
           <div className="stat-box-title">{t('role_leader')}</div>
@@ -190,7 +190,7 @@ export default function ProjectDetailPage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
                   {repo.url && (
                     <a href={repo.url} target="_blank" rel="noreferrer" className="btn btn-sm btn-secondary">
-                      GitHub ↗
+                      {isEn ? 'Open ↗' : 'Mở link ↗'}
                     </a>
                   )}
                   <button

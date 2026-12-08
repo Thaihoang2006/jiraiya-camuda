@@ -45,8 +45,8 @@ export default function RepositoriesPage() {
         }}
       >
         {isEn
-          ? 'Integration note: Repository stats, feature branches, and Pull Requests are synchronized per project workspace.'
-          : 'Lưu ý tích hợp: Các thông số kho mã nguồn, nhánh tính năng và yêu cầu gộp nhánh được quản lý đồng bộ theo phạm vi từng dự án Jiraiya.'}
+          ? 'Shared links, documents, designs, reports, or repositories are organized per project workspace for any team or industry.'
+          : 'Mọi liên kết tài liệu (Google Drive, Figma, Notion, Canva, GitHub, Website...) được quản lý đồng bộ theo từng dự án cho mọi ngành nghề.'}
       </div>
 
       <div className="courses-grid">
@@ -99,15 +99,14 @@ export default function RepositoriesPage() {
 
                 <div className="course-meta" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
                   <span>
-                    Branch: <code>{repo.defaultBranch}</code>
+                    {isEn ? 'Tag:' : 'Nhãn:'} <code>{repo.defaultBranch || 'general'}</code>
                   </span>
-                  <span>{repoCommits.length || repo.commitsCount || 0} commits</span>
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                   {repo.url ? (
                     <a href={repo.url} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">
-                      GitHub ↗
+                      {isEn ? 'Open Link ↗' : 'Mở liên kết ↗'}
                     </a>
                   ) : (
                     <button
@@ -123,7 +122,7 @@ export default function RepositoriesPage() {
                     className="btn btn-primary btn-sm"
                     onClick={() => navigate('repo-detail', repo.id)}
                   >
-                    {isEn ? 'Inspect PR & Commits →' : 'Xem PR & Commit →'}
+                    {isEn ? 'Details →' : 'Chi tiết →'}
                   </button>
                 </div>
               </div>

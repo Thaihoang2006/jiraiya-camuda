@@ -507,17 +507,17 @@ function TaskFormModal({
                   className="form-control"
                   value={form.branchName}
                   onChange={(e) => setForm({ ...form, branchName: e.target.value })}
-                  placeholder="feat/my-branch"
+                  placeholder={isEn ? 'e.g. Design, Report, Draft' : 'VD: Thiết kế, Báo cáo, Nội dung'}
                 />
               </div>
               <div>
-                <label className="form-label">Repository</label>
+                <label className="form-label">{isEn ? 'Linked Resource' : 'Tài nguyên liên kết'}</label>
                 <select
                   className="form-control"
                   value={form.repoId}
                   onChange={(e) => setForm({ ...form, repoId: e.target.value })}
                 >
-                  <option value="">{isEn ? 'Auto project repo' : 'Kho mặc định dự án'}</option>
+                  <option value="">{isEn ? 'Default project resource' : 'Tài nguyên mặc định dự án'}</option>
                   {projectRepos.map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name}
@@ -534,7 +534,7 @@ function TaskFormModal({
                 className="form-control"
                 value={form.prUrl}
                 onChange={(e) => setForm({ ...form, prUrl: e.target.value })}
-                placeholder="https://github.com/..."
+                placeholder="https://..."
               />
             </div>
 
@@ -636,46 +636,28 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, onS
               />
             </div>
 
-            {courses.length > 0 ? (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 12 }}>
               <div>
-                <label className="form-label">{isEn ? 'Course' : 'Môn học'}</label>
-                <select
+                <label className="form-label">{isEn ? 'Project Code' : 'Mã dự án'}</label>
+                <input
+                  type="text"
                   className="form-control"
+                  placeholder={isEn ? 'e.g. MKT01' : 'VD: MKT01'}
                   value={form.courseCode}
-                  onChange={(e) => handleCourseChange(e.target.value)}
-                >
-                  <option value="">{isEn ? 'No course selected' : 'Chưa gắn môn học'}</option>
-                  {courses.map((c) => (
-                    <option key={c.id} value={c.code}>
-                      {c.code} · {c.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(e) => setForm({ ...form, courseCode: e.target.value })}
+                />
               </div>
-            ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 12 }}>
-                <div>
-                  <label className="form-label">{isEn ? 'Course Code' : 'Mã môn học'}</label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    placeholder={isEn ? 'Optional' : 'Tùy chọn'}
-                    value={form.courseCode}
-                    onChange={(e) => setForm({ ...form, courseCode: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="form-label">{isEn ? 'Course Name' : 'Tên môn học'}</label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    placeholder={isEn ? 'Optional' : 'Tùy chọn'}
-                    value={form.courseName}
-                    onChange={(e) => setForm({ ...form, courseName: e.target.value })}
-                  />
-                </div>
+              <div>
+                <label className="form-label">{isEn ? 'Category / Industry' : 'Lĩnh vực / Danh mục'}</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  placeholder={isEn ? 'e.g. Marketing, Design, IT, Sales...' : 'VD: Marketing, Thiết kế, Phần mềm, Vận hành...'}
+                  value={form.courseName}
+                  onChange={(e) => setForm({ ...form, courseName: e.target.value })}
+                />
               </div>
-            )}
+            </div>
 
             {mode === 'create-project' && (
               <div>
@@ -1113,9 +1095,9 @@ function RepoFormModal({ projects, selectedProjectId, initialRepo, onClose, onSu
   const [form, setForm] = useState({
     projectId: initialRepo?.projectId || selectedProjectId,
     name: initialRepo?.name || '',
-    provider: initialRepo?.provider || 'GitHub',
-    url: initialRepo?.url || 'https://github.com/',
-    defaultBranch: initialRepo?.defaultBranch || 'main',
+    provider: initialRepo?.provider || 'Google Drive',
+    url: initialRepo?.url || 'https://',
+    defaultBranch: initialRepo?.defaultBranch || 'Tài liệu',
   });
 
   return (
@@ -1125,11 +1107,11 @@ function RepoFormModal({ projects, selectedProjectId, initialRepo, onClose, onSu
           <h3>
             {isEdit
               ? isEn
-                ? 'Edit Repository'
-                : 'Chỉnh sửa kho mã nguồn'
+                ? 'Edit Resource Link'
+                : 'Chỉnh sửa liên kết'
               : isEn
-                ? 'Link Repository'
-                : 'Liên kết kho mã nguồn'}
+                ? 'Add Resource Link'
+                : 'Thêm liên kết / tài nguyên'}
           </h3>
           <button type="button" className="modal-close-btn" onClick={onClose}>
             ✕
@@ -1144,41 +1126,59 @@ function RepoFormModal({ projects, selectedProjectId, initialRepo, onClose, onSu
           }}
         >
           <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
-            <div>
-              <label className="form-label">{isEn ? 'Project' : 'Dự án'}</label>
-              <select
-                className="form-control"
-                value={form.projectId}
-                disabled={isEdit}
-                onChange={(e) => setForm({ ...form, projectId: e.target.value })}
-              >
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div>
+                <label className="form-label">{isEn ? 'Project' : 'Dự án'}</label>
+                <select
+                  className="form-control"
+                  value={form.projectId}
+                  disabled={isEdit}
+                  onChange={(e) => setForm({ ...form, projectId: e.target.value })}
+                >
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="form-label">{isEn ? 'Platform / Type' : 'Nền tảng / Loại'}</label>
+                <select
+                  className="form-control"
+                  value={form.provider}
+                  onChange={(e) => setForm({ ...form, provider: e.target.value })}
+                >
+                  <option value="Google Drive">Google Drive</option>
+                  <option value="Figma">Figma</option>
+                  <option value="Notion">Notion</option>
+                  <option value="Canva">Canva</option>
+                  <option value="Docs / Sheet">Docs / Sheet</option>
+                  <option value="GitHub / GitLab">GitHub / GitLab</option>
+                  <option value="Link">{isEn ? 'Website / Other' : 'Website / Khác'}</option>
+                </select>
+              </div>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div>
-                <label className="form-label">{isEn ? 'Repository Name' : 'Tên kho mã nguồn'} *</label>
+                <label className="form-label">{isEn ? 'Resource Name' : 'Tên tài nguyên / liên kết'} *</label>
                 <input
                   type="text"
                   required
                   className="form-control"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="thaihoang/jiraiya"
+                  placeholder={isEn ? 'e.g. Brand Assets, Report...' : 'VD: Tài liệu thiết kế, Báo cáo...'}
                 />
               </div>
               <div>
-                <label className="form-label">{isEn ? 'Default Branch' : 'Nhánh mặc định'}</label>
+                <label className="form-label">{isEn ? 'Tag / Section' : 'Nhãn / Phân mục'}</label>
                 <input
                   type="text"
                   className="form-control"
                   value={form.defaultBranch}
                   onChange={(e) => setForm({ ...form, defaultBranch: e.target.value })}
-                  placeholder="main"
+                  placeholder={isEn ? 'e.g. Design, Docs, Code' : 'VD: Thiết kế, Tài liệu, Chung'}
                 />
               </div>
             </div>
@@ -1190,7 +1190,7 @@ function RepoFormModal({ projects, selectedProjectId, initialRepo, onClose, onSu
                 className="form-control"
                 value={form.url}
                 onChange={(e) => setForm({ ...form, url: e.target.value })}
-                placeholder="https://github.com/owner/repo"
+                placeholder="https://..."
               />
             </div>
           </div>

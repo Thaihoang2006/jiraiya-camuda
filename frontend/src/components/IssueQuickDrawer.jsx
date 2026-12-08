@@ -358,7 +358,7 @@ export default function IssueQuickDrawer() {
               <div>
                 <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>{t('git_branch')}</div>
                 <code style={{ fontWeight: 600, color: 'var(--color-royal)' }}>
-                  {task.branchName || (isEn ? 'Not linked' : 'Chưa gắn nhánh')} ➔ main
+                  {task.branchName || '—'}
                 </code>
               </div>
 
@@ -371,7 +371,7 @@ export default function IssueQuickDrawer() {
                     rel="noreferrer"
                     style={{ fontWeight: 600, color: 'var(--color-royal)', textDecoration: 'underline' }}
                   >
-                    {relatedPr ? `#${relatedPr.number} · ${relatedPr.status}` : 'Pull Request ↗'}
+                    {relatedPr ? `#${relatedPr.number} · ${relatedPr.status}` : (isEn ? 'Open Link ↗' : 'Mở link ↗')}
                   </a>
                 ) : (
                   <span style={{ color: 'var(--text-muted)' }}>—</span>
