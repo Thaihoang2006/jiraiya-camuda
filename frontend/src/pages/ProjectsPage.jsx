@@ -50,9 +50,6 @@ export default function ProjectsPage() {
         </div>
 
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-secondary" onClick={() => openModal('create-course')}>
-            {t('btn_add_course')}
-          </button>
           <button type="button" className="btn btn-primary" onClick={() => openModal('create-project')}>
             {t('btn_create_project_new')}
           </button>
@@ -236,47 +233,6 @@ export default function ProjectsPage() {
         })}
       </div>
       )}
-
-      {/* Courses List */}
-      <div className="card" style={{ padding: 20 }}>
-        <h3 style={{ fontSize: 15.5, fontWeight: 700, color: 'var(--text-heading)', marginBottom: 12 }}>
-          {isEn ? 'Academic Courses' : 'Danh sách môn học'} ({courses.length})
-        </h3>
-        {courses.length === 0 ? (
-          <p style={{ fontSize: 13.5, color: 'var(--text-muted)', margin: 0 }}>
-            {isEn
-              ? 'No courses yet. Click "+ Add Course" to create one.'
-              : 'Chưa có môn học nào. Nhấn "+ Thêm môn học" để tạo mới.'}
-          </p>
-        ) : (
-        <div className="table-responsive">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>{isEn ? 'Code' : 'Mã môn'}</th>
-                <th>{isEn ? 'Course Name' : 'Tên môn học'}</th>
-                <th>{isEn ? 'Instructor' : 'Giảng viên'}</th>
-                <th>{isEn ? 'Semester' : 'Học kỳ'}</th>
-                <th>{isEn ? 'Credits' : 'Tín chỉ'}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {courses.map((c) => (
-                <tr key={c.id}>
-                  <td>
-                    <span className="issue-key">{c.code}</span>
-                  </td>
-                  <td style={{ fontWeight: 600 }}>{c.name}</td>
-                  <td>{c.teacher || c.instructor}</td>
-                  <td>{c.semester}</td>
-                  <td>{c.credits}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        )}
-      </div>
     </section>
   );
 }
