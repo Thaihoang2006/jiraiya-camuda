@@ -357,17 +357,19 @@ function normalizeTask(raw, fallback = null) {
     branchName: raw.branchName || raw.branch || base.branchName || base.branch || '',
     prUrl: normalizeExternalUrl(raw.prUrl || base.prUrl || defaultPr),
     acceptanceCriteria,
-    comments: Array.isArray(raw.comments)
-      ? raw.comments
-      : Array.isArray(base.comments)
-        ? base.comments
-        : [
-            {
-              author: 'Lê Thu Hà',
-              text: 'Đã cập nhật nhánh mã nguồn và checklist nghiệm thu.',
-              time: 'Hôm nay 09:15',
-            },
-          ],
+    comments: (() => {
+      if (Array.isArray(raw.comments)) return raw.comments;
+      if (typeof raw.commentsJson === 'string' && raw.commentsJson.trim()) {
+        try {
+          const parsed = JSON.parse(raw.commentsJson);
+          if (Array.isArray(parsed)) return parsed;
+        } catch {
+          // ignore malformed commentsJson
+        }
+      }
+      if (Array.isArray(base.comments)) return base.comments;
+      return [];
+    })(),
   };
 }
 
@@ -1135,25 +1137,37 @@ export function AppProvider({ children }) {
   }, []);
 
   const addTaskComment = useCallback(
-    (taskId, text) => {
+    async (taskId, text) => {
       if (!text || !text.trim()) return;
-      const author = session?.name || 'Thái Hoàng Nguyễn';
+      const author = session?.name || session?.username || 'Thành viên';
       const newComment = {
         author,
         text: text.trim(),
         time: isEn ? 'Just now' : 'Vừa xong',
       };
+      const targetTask = workspace.tasks.find((t) => String(t.id) === String(taskId));
+      const nextComments = [...(targetTask?.comments || []), newComment];
       setWorkspace((prev) => ({
         ...prev,
         tasks: prev.tasks.map((t) =>
           String(t.id) === String(taskId)
-            ? { ...t, comments: [...(t.comments || []), newComment] }
+            ? { ...t, comments: nextComments }
             : t
         ),
       }));
+      if (targetTask) {
+        try {
+          await api.updateTask(targetTask.dbId || targetTask.id, {
+            commentsJson: JSON.stringify(nextComments),
+            commentsCount: nextComments.length,
+          });
+        } catch {
+          // Keep optimistic comment if offline
+        }
+      }
       showToast(isEn ? 'Comment added' : 'Đã gửi bình luận', 'success');
     },
-    [session, isEn, showToast]
+    [session, workspace.tasks, isEn, showToast]
   );
 
   const addProjectMember = useCallback(

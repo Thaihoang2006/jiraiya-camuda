@@ -946,6 +946,10 @@ public class TeamFlowService {
         task.setRepoId(wrapper.getRepoId());
         task.setBranchName(wrapper.getBranchName());
         task.setPrUrl(wrapper.getPrUrl());
+        task.setCommentsJson(wrapper.getCommentsJson());
+        if (wrapper.getCommentsCount() != null) {
+            task.setCommentsCount(wrapper.getCommentsCount());
+        }
 
         taskMap.put(task.getId(), task);
 
@@ -957,21 +961,40 @@ public class TeamFlowService {
             }
         }
 
-        if (notificationService != null
-                && task.getAssignedTo() != null
-                && !task.getAssignedTo().trim().isEmpty()
-                && !task.getAssignedTo().equalsIgnoreCase(currentUsername)) {
+        if (notificationService != null) {
             String key = task.getIssueKey() != null ? task.getIssueKey() : task.getId();
-            notificationService.createNotification(
-                    task.getAssignedTo(),
-                    "Bạn được giao công việc mới: " + key,
-                    "New task assigned: " + key,
-                    "Công việc \"" + task.getTitle() + "\" vừa được giao cho bạn.",
-                    "Task \"" + task.getTitle() + "\" was assigned to you.",
-                    "info",
-                    key,
-                    "TASK"
-            );
+            String assigneeRaw = task.getAssignedTo() != null ? task.getAssignedTo().trim() : "";
+            String assigneeUsername = !assigneeRaw.isEmpty() && customUserDetailsService != null
+                    ? customUserDetailsService.resolveUsername(assigneeRaw)
+                    : assigneeRaw;
+            if (assigneeUsername != null && !assigneeUsername.isEmpty()
+                    && !assigneeUsername.equalsIgnoreCase(currentUsername)) {
+                notificationService.createNotification(
+                        assigneeUsername,
+                        "Bạn được giao công việc mới: " + key,
+                        "New task assigned: " + key,
+                        "Công việc \"" + task.getTitle() + "\" vừa được giao cho bạn.",
+                        "Task \"" + task.getTitle() + "\" was assigned to you.",
+                        "info",
+                        key,
+                        "TASK"
+                );
+            }
+            Project project = task.getProjectId() != null ? projectMap.get(task.getProjectId()) : null;
+            String leader = project != null && project.getLeaderUsername() != null
+                    ? project.getLeaderUsername().trim()
+                    : "";
+            if (!leader.isEmpty() && !leader.equalsIgnoreCase(currentUsername) && !assigneeRaw.isEmpty()) {
+                notificationService.upsertTaskNotification(
+                        leader,
+                        "Đã giao việc cho " + assigneeRaw + ": " + key,
+                        "Assigned to " + assigneeRaw + ": " + key,
+                        "\"" + task.getTitle() + "\" đã được giao cho " + assigneeRaw + ".",
+                        "\"" + task.getTitle() + "\" was assigned to " + assigneeRaw + ".",
+                        "info",
+                        key
+                );
+            }
         }
 
         return task;
@@ -1024,6 +1047,8 @@ public class TeamFlowService {
         if (wrapper.getRepoId() != null) existing.setRepoId(wrapper.getRepoId());
         if (wrapper.getBranchName() != null) existing.setBranchName(wrapper.getBranchName());
         if (wrapper.getPrUrl() != null) existing.setPrUrl(wrapper.getPrUrl());
+        if (wrapper.getCommentsJson() != null) existing.setCommentsJson(wrapper.getCommentsJson());
+        if (wrapper.getCommentsCount() != null) existing.setCommentsCount(wrapper.getCommentsCount());
 
         if (entityManager != null) {
             try {
@@ -1236,72 +1261,115 @@ public class TeamFlowService {
         if (notificationService == null || task == null || previousStatus.equals(nextStatus)) {
             return;
         }
-        String rawAssignee = task.getAssignedTo();
-        if (rawAssignee == null || rawAssignee.trim().isEmpty()) {
-            return;
-        }
-        String recipient = customUserDetailsService != null
-                ? customUserDetailsService.resolveUsername(rawAssignee)
-                : rawAssignee.trim();
-        if (recipient == null || recipient.isEmpty()) {
-            return;
-        }
-
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         String actor = (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal()))
                 ? auth.getName()
                 : "";
-        if (!actor.isEmpty() && recipient.equalsIgnoreCase(actor)) {
-            return;
-        }
 
         String key = task.getIssueKey() != null && !task.getIssueKey().isEmpty() ? task.getIssueKey() : task.getId();
         String label = task.getTitle() != null && !task.getTitle().isEmpty() ? task.getTitle() : key;
+        String rawAssignee = task.getAssignedTo() != null ? task.getAssignedTo().trim() : "";
+        String recipient = !rawAssignee.isEmpty() && customUserDetailsService != null
+                ? customUserDetailsService.resolveUsername(rawAssignee)
+                : rawAssignee;
 
-        if ("TESTING".equals(previousStatus) && "IN_PROGRESS".equals(nextStatus)) {
-            notificationService.createNotification(
-                    recipient,
-                    "Kiểm thử phát hiện lỗi: " + key,
-                    "QA found issues: " + key,
-                    "\"" + label + "\" cần sửa lại sau kiểm thử.",
-                    "\"" + label + "\" requires fixes after QA.",
-                    "warning",
-                    key,
-                    "TASK"
-            );
-        } else if ("IN_REVIEW".equals(previousStatus) && "IN_PROGRESS".equals(nextStatus)) {
-            notificationService.createNotification(
-                    recipient,
-                    "Công việc cần chỉnh sửa lại: " + key,
-                    "Task returned for rework: " + key,
-                    "\"" + label + "\" bị từ chối và chuyển về Đang làm.",
-                    "\"" + label + "\" was returned to In Progress.",
-                    "warning",
-                    key,
-                    "TASK"
-            );
-        } else if ("TESTING".equals(previousStatus) && "DONE".equals(nextStatus)) {
-            notificationService.createNotification(
-                    recipient,
-                    "Công việc đã hoàn thành: " + key,
-                    "Task passed QA: " + key,
-                    "\"" + label + "\" đã vượt qua kiểm thử và chuyển sang Hoàn thành.",
-                    "\"" + label + "\" passed QA and is now Done.",
-                    "success",
-                    key,
-                    "TASK"
-            );
-        } else if ("IN_REVIEW".equals(previousStatus) && "TESTING".equals(nextStatus)) {
-            notificationService.createNotification(
-                    recipient,
-                    "Công việc đã được duyệt: " + key,
-                    "Task approved for QA: " + key,
-                    "\"" + label + "\" đã được duyệt và chuyển sang Kiểm thử.",
-                    "\"" + label + "\" was approved and moved to QA Testing.",
-                    "success",
-                    key,
-                    "TASK"
-            );
+        // 1. Thông báo cho thành viên phụ trách (4 sự kiện chính)
+        if (recipient != null && !recipient.isEmpty() && (actor.isEmpty() || !recipient.equalsIgnoreCase(actor))) {
+            if ("TESTING".equals(previousStatus) && "IN_PROGRESS".equals(nextStatus)) {
+                notificationService.createNotification(
+                        recipient,
+                        "Kiểm thử phát hiện lỗi: " + key,
+                        "QA found issues: " + key,
+                        "\"" + label + "\" cần sửa lại sau kiểm thử.",
+                        "\"" + label + "\" requires fixes after QA.",
+                        "warning",
+                        key,
+                        "TASK"
+                );
+            } else if ("IN_REVIEW".equals(previousStatus) && "IN_PROGRESS".equals(nextStatus)) {
+                notificationService.createNotification(
+                        recipient,
+                        "Công việc cần chỉnh sửa lại: " + key,
+                        "Task returned for rework: " + key,
+                        "\"" + label + "\" bị từ chối và chuyển về Đang làm.",
+                        "\"" + label + "\" was returned to In Progress.",
+                        "warning",
+                        key,
+                        "TASK"
+                );
+            } else if ("TESTING".equals(previousStatus) && "DONE".equals(nextStatus)) {
+                notificationService.createNotification(
+                        recipient,
+                        "Công việc đã hoàn thành: " + key,
+                        "Task passed QA: " + key,
+                        "\"" + label + "\" đã vượt qua kiểm thử và chuyển sang Hoàn thành.",
+                        "\"" + label + "\" passed QA and is now Done.",
+                        "success",
+                        key,
+                        "TASK"
+                );
+            } else if ("IN_REVIEW".equals(previousStatus) && "TESTING".equals(nextStatus)) {
+                notificationService.createNotification(
+                        recipient,
+                        "Công việc đã được duyệt: " + key,
+                        "Task approved for QA: " + key,
+                        "\"" + label + "\" đã được duyệt và chuyển sang Kiểm thử.",
+                        "\"" + label + "\" was approved and moved to QA Testing.",
+                        "success",
+                        key,
+                        "TASK"
+                );
+            }
+        }
+
+        // 2. Thông báo cho chủ dự án (gom nhóm theo task để tránh spam)
+        Project project = task.getProjectId() != null ? projectMap.get(task.getProjectId()) : null;
+        String leader = project != null && project.getLeaderUsername() != null
+                ? project.getLeaderUsername().trim()
+                : "";
+        if (!leader.isEmpty() && (actor.isEmpty() || !leader.equalsIgnoreCase(actor))) {
+            String actorDisplay = !rawAssignee.isEmpty() ? rawAssignee : (!actor.isEmpty() ? actor : "Thành viên");
+            if ("TODO".equals(previousStatus) && "IN_PROGRESS".equals(nextStatus)) {
+                notificationService.upsertTaskNotification(
+                        leader,
+                        actorDisplay + " đã chuyển sang Đang làm: " + key,
+                        actorDisplay + " moved to In Progress: " + key,
+                        "\"" + label + "\" đang được thực hiện.",
+                        "\"" + label + "\" is now In Progress.",
+                        "info",
+                        key
+                );
+            } else if ("IN_PROGRESS".equals(previousStatus) && "IN_REVIEW".equals(nextStatus)) {
+                notificationService.upsertTaskNotification(
+                        leader,
+                        actorDisplay + " đang chờ được duyệt: " + key,
+                        actorDisplay + " requested review: " + key,
+                        "\"" + label + "\" đang chờ bạn duyệt.",
+                        "\"" + label + "\" is waiting for your review.",
+                        "warning",
+                        key
+                );
+            } else if ("TESTING".equals(previousStatus) && "IN_PROGRESS".equals(nextStatus)) {
+                notificationService.upsertTaskNotification(
+                        leader,
+                        "Kiểm thử lỗi, quay lại Đang làm: " + key,
+                        "QA failed, returned to In Progress: " + key,
+                        "\"" + label + "\" đã quay lại Đang làm để sửa lỗi.",
+                        "\"" + label + "\" returned to In Progress for fixes.",
+                        "warning",
+                        key
+                );
+            } else if ("TESTING".equals(previousStatus) && "DONE".equals(nextStatus)) {
+                notificationService.upsertTaskNotification(
+                        leader,
+                        "Công việc đã hoàn thành: " + key,
+                        "Task completed: " + key,
+                        "\"" + label + "\" đã hoàn thành.",
+                        "\"" + label + "\" is now Done.",
+                        "success",
+                        key
+                );
+            }
         }
     }
 

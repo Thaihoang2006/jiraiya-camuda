@@ -49,6 +49,9 @@ public class TaskItem implements Serializable {
     @Column(name = "COMMENTS_COUNT")
     private Integer commentsCount = 0;
 
+    @Column(name = "COMMENTS_JSON", columnDefinition = "TEXT")
+    private String commentsJson;
+
     @Column(name = "ISSUE_KEY", length = 30)
     private String issueKey; // TF-101
 
@@ -153,6 +156,9 @@ public class TaskItem implements Serializable {
 
     public Integer getCommentsCount() { return commentsCount; }
     public void setCommentsCount(Integer commentsCount) { this.commentsCount = commentsCount; }
+
+    public String getCommentsJson() { return commentsJson; }
+    public void setCommentsJson(String commentsJson) { this.commentsJson = commentsJson; }
 
     public String getIssueKey() { return issueKey != null ? issueKey : id; }
     public void setIssueKey(String issueKey) { this.issueKey = issueKey; }

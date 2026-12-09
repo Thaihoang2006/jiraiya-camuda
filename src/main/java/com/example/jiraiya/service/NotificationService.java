@@ -74,6 +74,50 @@ public class NotificationService {
         return notification;
     }
 
+    /**
+     * Tạo hoặc gộp thông báo chưa đọc cùng task (tránh spam thông báo cho chủ dự án khi 1 task đổi trạng thái nhiều lần).
+     */
+    public AppNotification upsertTaskNotification(
+            String recipientUsername,
+            String title,
+            String titleEn,
+            String message,
+            String messageEn,
+            String type,
+            String targetId) {
+        if (recipientUsername == null || recipientUsername.trim().isEmpty()) {
+            return null;
+        }
+        String key = recipientUsername.trim().toLowerCase();
+        if (targetId != null && !targetId.isEmpty()) {
+            List<AppNotification> current = getNotificationsForUser(key);
+            for (AppNotification existing : current) {
+                if (existing.isUnread()
+                        && "TASK".equalsIgnoreCase(existing.getTargetType())
+                        && targetId.equalsIgnoreCase(existing.getTargetId())) {
+                    long now = System.currentTimeMillis();
+                    existing.setTitle(title);
+                    existing.setTitleEn(titleEn != null ? titleEn : title);
+                    existing.setMessage(message);
+                    existing.setMessageEn(messageEn != null ? messageEn : message);
+                    existing.setType(type != null ? type : "info");
+                    existing.setCreatedAt(now);
+                    if (entityManager != null && transactionManager != null) {
+                        try {
+                            new TransactionTemplate(transactionManager).executeWithoutResult(status ->
+                                    entityManager.merge(existing)
+                            );
+                        } catch (Exception ex) {
+                            logger.warn("Could not merge upserted notification '{}': {}", existing.getId(), ex.getMessage());
+                        }
+                    }
+                    return existing;
+                }
+            }
+        }
+        return createNotification(key, title, titleEn, message, messageEn, type, targetId, "TASK");
+    }
+
     public List<AppNotification> getNotificationsForUser(String username) {
         if (username == null || username.trim().isEmpty()) {
             return Collections.emptyList();

@@ -41,6 +41,12 @@ public class TaskWrapper implements Serializable {
     @Schema(description = "Chuỗi JSON danh sách checklist việc nhỏ")
     private String checklistJson;
 
+    @Schema(description = "Chuỗi JSON danh sách bình luận trao đổi")
+    private String commentsJson;
+
+    @Schema(description = "Số lượng bình luận")
+    private Integer commentsCount;
+
     @Schema(description = "Mã định danh Issue theo chuẩn Jira", example = "TF-101")
     private String issueKey;
 
@@ -131,6 +137,12 @@ public class TaskWrapper implements Serializable {
 
     public String getChecklistJson() { return checklistJson; }
     public void setChecklistJson(String checklistJson) { this.checklistJson = checklistJson; }
+
+    public String getCommentsJson() { return commentsJson; }
+    public void setCommentsJson(String commentsJson) { this.commentsJson = commentsJson; }
+
+    public Integer getCommentsCount() { return commentsCount; }
+    public void setCommentsCount(Integer commentsCount) { this.commentsCount = commentsCount; }
 
     public String getIssueKey() { return issueKey; }
     public void setIssueKey(String issueKey) { this.issueKey = issueKey; }
