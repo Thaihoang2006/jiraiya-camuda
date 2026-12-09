@@ -22,14 +22,14 @@ const THEME_CONFIGS = {
     hasWindStreaks: false
   },
   green: {
-    kind: 'leaf',
-    count: 20,
-    colors: ['#16A34A', '#22C55E', '#4ADE80', '#86EFAC'],
-    speedY: [0.6, 1.4],
-    speedX: [0.6, 1.7],
-    size: [6, 12],
+    kind: 'xianxia',
+    count: 34,
+    colors: ['#0F766E', '#10B981', '#34D399', '#5EEAD4', '#FBBF24'],
+    speedY: [0.45, 1.15],
+    speedX: [0.45, 1.35],
+    size: [5, 12],
     hasWindStreaks: true,
-    windColor: 'rgba(34, 197, 94, 0.18)'
+    windColor: 'rgba(20, 184, 166, 0.26)'
   },
   cherry: {
     kind: 'sparkle',
@@ -102,11 +102,14 @@ function drawSnowflakeCrystal(ctx, radius) {
 }
 
 function createParticle(cfg, w, h, randomY) {
-  const goingUp = cfg.speedY[0] < 0 && cfg.speedY[1] < 0;
+  const goingUpDefault = cfg.speedY[0] < 0 && cfg.speedY[1] < 0;
   let variant = 'default';
   let color = pick(cfg.colors);
   let size = rand(cfg.size[0], cfg.size[1]);
   let alpha = rand(0.32, 0.68);
+  let vx = rand(cfg.speedX[0], cfg.speedX[1]);
+  let vy = rand(cfg.speedY[0], cfg.speedY[1]);
+
   if (cfg.kind === 'christmas') {
     const roll = Math.random();
     if (roll < 0.34) {
@@ -125,12 +128,38 @@ function createParticle(cfg, w, h, randomY) {
       size = rand(3.5, 6.5);
       alpha = rand(0.45, 0.78);
     }
+  } else if (cfg.kind === 'xianxia') {
+    const roll = Math.random();
+    if (roll < 0.56) {
+      variant = 'bamboo';
+      color = pick(['#0F766E', '#15803D', '#10B981', '#34D399']);
+      size = rand(7, 14);
+      alpha = rand(0.42, 0.76);
+      vx = rand(0.5, 1.35);
+      vy = rand(0.45, 1.15);
+    } else if (roll < 0.88) {
+      variant = 'qi';
+      color = pick(['#5EEAD4', '#2DD4BF', '#99F6E4']);
+      size = rand(2.2, 4.8);
+      alpha = rand(0.45, 0.82);
+      vx = rand(-0.22, 0.35);
+      vy = rand(-0.85, -0.3);
+    } else {
+      variant = 'goldqi';
+      color = pick(['#FBBF24', '#FDE68A']);
+      size = rand(3.5, 6.5);
+      alpha = rand(0.45, 0.8);
+      vx = rand(-0.2, 0.3);
+      vy = rand(-0.65, -0.25);
+    }
   }
+
+  const goingUp = goingUpDefault || vy < 0;
   return {
     x: rand(0, w),
     y: randomY ? rand(0, h) : (goingUp ? h + rand(5, 40) : -rand(10, 50)),
-    vx: rand(cfg.speedX[0], cfg.speedX[1]),
-    vy: rand(cfg.speedY[0], cfg.speedY[1]),
+    vx,
+    vy,
     size,
     color,
     alpha,
@@ -221,7 +250,7 @@ export default function AmbientCanvas() {
           p.y += p.vy;
           p.angle += p.spin;
 
-          const goUp = cfg.speedY[0] < 0 && cfg.speedY[1] < 0;
+          const goUp = p.vy < 0;
           if ((!goUp && (p.y > h + 25 || p.x > w + 50 || p.x < -50)) || (goUp && p.y < -25)) {
             particles[i] = createParticle(cfg, w, h, false);
             return;
@@ -233,7 +262,37 @@ export default function AmbientCanvas() {
           ctx.globalAlpha = p.alpha;
           ctx.fillStyle = p.color;
 
-          if (cfg.kind === 'christmas') {
+          if (cfg.kind === 'xianxia') {
+            if (p.variant === 'bamboo') {
+              ctx.beginPath();
+              ctx.moveTo(0, -p.size * 0.85);
+              ctx.quadraticCurveTo(p.size * 0.34, 0, 0, p.size * 0.85);
+              ctx.quadraticCurveTo(-p.size * 0.34, 0, 0, -p.size * 0.85);
+              ctx.fill();
+            } else if (p.variant === 'goldqi') {
+              const r = p.size * (0.75 + 0.3 * Math.sin(ts * 0.004 + p.swayPhase));
+              ctx.shadowColor = '#FBBF24';
+              ctx.shadowBlur = 8;
+              ctx.beginPath();
+              ctx.moveTo(0, -r);
+              ctx.lineTo(r * 0.28, -r * 0.28);
+              ctx.lineTo(r, 0);
+              ctx.lineTo(r * 0.28, r * 0.28);
+              ctx.lineTo(0, r);
+              ctx.lineTo(-r * 0.28, r * 0.28);
+              ctx.lineTo(-r, 0);
+              ctx.lineTo(-r * 0.28, -r * 0.28);
+              ctx.closePath();
+              ctx.fill();
+            } else {
+              ctx.globalAlpha = p.alpha * (0.65 + 0.35 * Math.sin(ts * 0.003 + p.swayPhase));
+              ctx.shadowColor = p.color;
+              ctx.shadowBlur = 9;
+              ctx.beginPath();
+              ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else if (cfg.kind === 'christmas') {
             if (p.variant === 'crystal') {
               ctx.strokeStyle = p.color;
               ctx.shadowColor = 'rgba(147, 197, 253, 0.55)';
@@ -307,11 +366,62 @@ export default function AmbientCanvas() {
   }, [theme, ambientEnabled]);
 
   const showChristmasDecor = theme === 'christmas' && ambientEnabled;
+  const showXianxiaDecor = theme === 'green' && ambientEnabled;
   const bulbColors = ['#EF4444', '#FBBF24', '#22C55E', '#38BDF8'];
 
   return (
     <>
       <canvas id="tf-theme-ambient-canvas" ref={canvasRef} aria-hidden="true" />
+      {showXianxiaDecor && (
+        <div className="xianxia-corner-scene" aria-hidden="true">
+          <svg viewBox="0 0 340 210" width="340" height="210" fill="none">
+            <defs>
+              <linearGradient id="xianxiaMt1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#0F766E" stopOpacity="0.34" />
+                <stop offset="100%" stopColor="#134E4A" stopOpacity="0.06" />
+              </linearGradient>
+              <linearGradient id="xianxiaMt2" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#14B8A6" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="#0F766E" stopOpacity="0.02" />
+              </linearGradient>
+            </defs>
+
+            {/* Linh trận Bát Quái xoay chậm sau đỉnh núi */}
+            <g transform="translate(232, 92)">
+              <g className="xianxia-formation-ring">
+                <circle cx="0" cy="0" r="64" stroke="#0F766E" strokeWidth="1.2" strokeDasharray="6 4" strokeOpacity="0.55" />
+                <circle cx="0" cy="0" r="52" stroke="#D4AF37" strokeWidth="1" strokeOpacity="0.5" />
+                <circle cx="0" cy="0" r="36" stroke="#14B8A6" strokeWidth="1" strokeDasharray="3 5" strokeOpacity="0.55" />
+                <polygon
+                  points="0,-58 41,-41 58,0 41,41 0,58 -41,41 -58,0 -41,-41"
+                  stroke="#0F766E"
+                  strokeWidth="1"
+                  strokeOpacity="0.45"
+                  fill="none"
+                />
+                <polygon points="0,-42 36,21 -36,21" stroke="#D4AF37" strokeWidth="0.9" strokeOpacity="0.45" fill="none" />
+                <polygon points="0,42 36,-21 -36,-21" stroke="#0F766E" strokeWidth="0.9" strokeOpacity="0.45" fill="none" />
+              </g>
+            </g>
+
+            {/* Sơn thủy mực tàu mờ sương */}
+            <path d="M18,210 Q75,132 135,165 T245,112 T340,148 L340,210 Z" fill="url(#xianxiaMt2)" />
+            <path d="M85,210 Q150,118 215,152 T340,95 L340,210 Z" fill="url(#xianxiaMt1)" />
+
+            {/* Trúc lâm thanh tao */}
+            <g className="xianxia-bamboo-grove" stroke="#0F3D2E" strokeLinecap="round">
+              <path d="M276,210 Q272,140 282,42" strokeWidth="3.2" strokeOpacity="0.65" />
+              <path d="M298,210 Q302,148 292,58" strokeWidth="2.6" strokeOpacity="0.55" />
+              <path d="M316,210 Q320,165 314,82" strokeWidth="2.2" strokeOpacity="0.45" />
+              <ellipse cx="268" cy="76" rx="13" ry="3.2" transform="rotate(-24 268 76)" fill="#0F766E" fillOpacity="0.55" stroke="none" />
+              <ellipse cx="294" cy="92" rx="14" ry="3.2" transform="rotate(20 294 92)" fill="#15803D" fillOpacity="0.5" stroke="none" />
+              <ellipse cx="272" cy="118" rx="12" ry="3" transform="rotate(-18 272 118)" fill="#0D9488" fillOpacity="0.5" stroke="none" />
+              <ellipse cx="305" cy="128" rx="13" ry="3" transform="rotate(26 305 128)" fill="#0F766E" fillOpacity="0.45" stroke="none" />
+              <ellipse cx="282" cy="52" rx="12" ry="2.8" transform="rotate(-32 282 52)" fill="#10B981" fillOpacity="0.55" stroke="none" />
+            </g>
+          </svg>
+        </div>
+      )}
       {showChristmasDecor && (
         <>
           <div className="xmas-garland-bar" aria-hidden="true">

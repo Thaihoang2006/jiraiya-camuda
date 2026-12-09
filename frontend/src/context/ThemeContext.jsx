@@ -8,7 +8,7 @@ export const THEME_OPTIONS = [
   { id: 'pink', dotColor: '#EC4899', swatch: '#EC4899', labelKey: 'theme_pink_label', labelVi: 'Hồng · Hoa anh đào', labelEn: 'Pink · Sakura Petals' },
   { id: 'cherry', dotColor: '#0B3048', swatch: '#0B3048', labelKey: 'theme_cherry_label', labelVi: 'Xanh đêm · Chanh neon', labelEn: 'Deep Navy · Electric Lime' },
   { id: 'lavender', dotColor: '#8B5CF6', swatch: '#8B5CF6', labelKey: 'theme_lavender_label', labelVi: 'Tím · Aurora', labelEn: 'Lavender · Aurora' },
-  { id: 'green', dotColor: '#16A34A', swatch: '#16A34A', labelKey: 'theme_green_label', labelVi: 'Xanh ngọc · Gió lá', labelEn: 'Emerald · Leaf Breeze' },
+  { id: 'green', dotColor: '#0F766E', swatch: 'linear-gradient(135deg, #0F766E 0%, #10B981 55%, #D4AF37 100%)', labelKey: 'theme_green_label', labelVi: '🎋 Thanh Ngọc · Kiếm Khí', labelEn: '🎋 Jade Mist · Bamboo Qi' },
   { id: 'polo', dotColor: '#641E2A', swatch: '#641E2A', labelKey: 'theme_polo_label', labelVi: 'Đỏ đô · Gold', labelEn: 'Polo · Gold Sheen' },
   { id: 'matcha', dotColor: '#7A9255', swatch: '#7A9255', labelKey: 'theme_matcha_label', labelVi: 'Trà xanh · Matcha', labelEn: 'Matcha · Tea Leaves' },
   { id: 'christmas', dotColor: '#B91C1C', swatch: 'linear-gradient(135deg, #B91C1C 0%, #B91C1C 48%, #14532D 52%, #14532D 100%)', labelKey: 'theme_christmas_label', labelVi: '🎄 Giáng sinh · Tuyết & Đèn', labelEn: '🎄 Christmas · Snow & Lights' }

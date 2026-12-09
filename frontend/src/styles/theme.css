@@ -188,32 +188,32 @@ html[data-theme="lavender"] {
     --color-sidebar-indicator: #C7B5D8;
 }
 
-/* 6. GREEN – EMERALD GREEN (Xanh ngọc lục bảo doanh nghiệp sắc nét) */
+/* 6. GREEN – XIANXIA JADE & BAMBOO QI (Thanh Ngọc · Kiếm Khí Tu Tiên) */
 html[data-theme="green"] {
     --theme-name: "green";
-    --color-midnight: #14532D;       /* Forest Dark */
-    --color-royal: #15803D;          /* Professional Emerald */
-    --color-royal-hover: #166534;
-    --color-cream: #DCFCE7;          /* Soft Mint */
-    --color-cream-border: #BBF7D0;
-    
-    --bg-page: #F8FCF9;
+    --color-midnight: #0F3D2E;       /* Thâm sơn thanh ngọc */
+    --color-royal: #0F766E;          /* Ngọc bích cổ phong */
+    --color-royal-hover: #0B5D56;
+    --color-cream: #E6F7F2;          /* Vân khí thanh ngọc */
+    --color-cream-border: #99E2D0;
+
+    --bg-page: #F2FAF6;              /* Sương khói trúc lâm */
     --bg-card: #FFFFFF;
-    --bg-sidebar: #143D28;
-    --bg-sidebar-hover: #1E5238;
-    --bg-sidebar-active: #256645;
-    --border-color: #E2ECE5;
-    --border-subtle: #F0F7F2;
-    
-    --text-heading: #14532D;
-    --text-body: #1C2A20;
-    --text-muted: #5F7366;
-    --text-light: #91A397;
-    
-    --accent: #15803D;
-    --accent-hover: #166534;
-    --focus-ring: rgba(21, 128, 61, 0.35);
-    --color-sidebar-indicator: #4ADE80;
+    --bg-sidebar: #09261E;           /* Thâm sơn trúc ảnh */
+    --bg-sidebar-hover: #123D31;
+    --bg-sidebar-active: #0F766E;
+    --border-color: #D6ECE4;
+    --border-subtle: #EBF6F1;
+
+    --text-heading: #0F3D2E;
+    --text-body: #182A24;
+    --text-muted: #527066;
+    --text-light: #86A399;
+
+    --accent: #D4AF37;               /* Kim quang kiếm khí */
+    --accent-hover: #B89122;
+    --focus-ring: rgba(20, 184, 166, 0.38);
+    --color-sidebar-indicator: #5EEAD4;
 }
 
 /* 7. POLO – POLO BURGUNDY (Chủ đạo: #641E2A, Phụ: #C9B99A, Nền sáng: #18352B) */
@@ -4938,36 +4938,153 @@ html[data-theme="lavender"] .progress-bar-fill {
 }
 
 /* --------------------------------------------------------------------------
-   5. GREEN: Emerald Matrix Dot-Grid & Cyber Shimmer
+   5. GREEN: Xianxia Jade Mist, Bamboo Qi & Spirit Formation
    -------------------------------------------------------------------------- */
-html[data-theme="green"] .app-content {
-    background-color: #F4FBF6;
-    background-image: radial-gradient(rgba(21, 128, 61, 0.14) 1px, transparent 1px);
-    background-size: 20px 20px;
+@keyframes xianxiaFormationSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
 }
 
+@keyframes xianxiaBambooSway {
+    0%, 100% { transform: rotate(-1.4deg); }
+    50% { transform: rotate(1.6deg); }
+}
+
+html[data-theme="green"] .app-content,
+html[data-theme="green"] .auth-wrapper {
+    background:
+        radial-gradient(circle at 12% 14%, rgba(94, 234, 212, 0.22), transparent 44%),
+        radial-gradient(circle at 88% 16%, rgba(212, 175, 55, 0.14), transparent 42%),
+        radial-gradient(circle at 82% 86%, rgba(15, 118, 110, 0.16), transparent 48%),
+        linear-gradient(170deg, #F0FAF6 0%, #F4FBF8 52%, #EBF6F0 100%);
+    background-size: 150% 150%;
+    animation: tfAuroraFlow 20s ease infinite;
+}
+
+html[data-theme="green"] .app-sidebar {
+    background: linear-gradient(180deg, #071E17 0%, #0D3529 58%, #08231B 100%) !important;
+    border-right: 1px solid rgba(94, 234, 212, 0.22) !important;
+}
+
+html[data-theme="green"] .brand-logo-jiraiya::after {
+    content: "❖";
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 7px;
+    font-size: 12px;
+    color: #5EEAD4;
+    text-shadow: 0 0 10px rgba(94, 234, 212, 0.9), 0 0 16px rgba(212, 175, 55, 0.6);
+}
+
+html[data-theme="green"] .top-navbar {
+    background: rgba(246, 252, 249, 0.88) !important;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1.5px solid rgba(15, 118, 110, 0.18) !important;
+}
+
+html[data-theme="green"] .card,
 html[data-theme="green"] .stat-box,
+html[data-theme="green"] .kanban-column {
+    background: rgba(255, 255, 255, 0.85) !important;
+    backdrop-filter: blur(9px);
+    -webkit-backdrop-filter: blur(9px);
+    border: 1px solid rgba(15, 118, 110, 0.18) !important;
+    box-shadow: inset 0 2px 0 rgba(94, 234, 212, 0.28), 0 6px 20px rgba(15, 61, 46, 0.06);
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease, border-color 0.26s ease;
+}
+
+html[data-theme="green"] .stat-box {
+    border-top: 3px solid #0F766E !important;
+}
+
 html[data-theme="green"] .kanban-card {
-    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
 }
 
 html[data-theme="green"] .stat-box:hover,
 html[data-theme="green"] .kanban-card:hover {
-    transform: translateY(-3px);
-    border-color: #22C55E !important;
-    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.18), 0 10px 24px rgba(21, 128, 61, 0.16) !important;
+    transform: translateY(-4px);
+    border-color: #14B8A6 !important;
+    box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.45), 0 12px 26px rgba(15, 118, 110, 0.2), 0 0 18px rgba(94, 234, 212, 0.25) !important;
+}
+
+html[data-theme="green"] .btn-primary {
+    background: linear-gradient(135deg, #0F766E 0%, #059669 100%) !important;
+    border: 1px solid rgba(212, 175, 55, 0.55) !important;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(15, 118, 110, 0.34);
+}
+
+html[data-theme="green"] .btn-primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 48%;
+    background: linear-gradient(90deg, transparent, rgba(153, 246, 228, 0.55), rgba(254, 243, 199, 0.5), transparent);
+    transform: translateX(-140%) skewX(-24deg);
+}
+
+html[data-theme="green"] .btn-primary:hover::after {
+    animation: tfSheenSweep 0.55s ease forwards;
 }
 
 html[data-theme="green"] .progress-bar-fill {
-    background-image: linear-gradient(45deg, rgba(255,255,255,0.22) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.22) 50%, rgba(255,255,255,0.22) 75%, transparent 75%, transparent);
-    background-color: #16A34A;
-    background-size: 32px 32px;
-    animation: tfCyberStripe 1.2s linear infinite;
+    background: linear-gradient(90deg, #0F766E, #2DD4BF, #FBBF24, #0F766E) !important;
+    background-size: 220% 100%;
+    animation: tfAuroraFlow 3.5s linear infinite;
 }
 
 html[data-theme="green"] .nav-item.active {
-    background: linear-gradient(90deg, #15803D 0%, #16A34A 100%) !important;
-    box-shadow: 0 0 14px rgba(74, 222, 128, 0.35);
+    background: linear-gradient(90deg, #0F766E 0%, #0D9488 100%) !important;
+    border-left: 3px solid #FBBF24 !important;
+    box-shadow: 0 0 16px rgba(45, 212, 191, 0.38);
+}
+
+html[data-theme="green"] .auth-banner {
+    background: linear-gradient(155deg, #071E17 0%, #0F3D2E 52%, #0F766E 100%) !important;
+}
+
+html[data-theme="green"] #tf-theme-ambient-canvas {
+    z-index: 75;
+}
+
+.xianxia-corner-scene {
+    position: fixed;
+    bottom: 0;
+    right: 10px;
+    pointer-events: none !important;
+    z-index: 1;
+    opacity: 0.72;
+}
+
+.xianxia-formation-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: xianxiaFormationSpin 55s linear infinite;
+}
+
+.xianxia-bamboo-grove {
+    transform-box: fill-box;
+    transform-origin: bottom center;
+    animation: xianxiaBambooSway 6.5s ease-in-out infinite;
+}
+
+@media (max-width: 640px) {
+    .xianxia-corner-scene {
+        opacity: 0.42;
+        transform: scale(0.72);
+        transform-origin: bottom right;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .xianxia-formation-ring,
+    .xianxia-bamboo-grove {
+        animation: none !important;
+    }
 }
 
 /* --------------------------------------------------------------------------
