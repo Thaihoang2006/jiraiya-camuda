@@ -76,32 +76,32 @@ html[data-theme="blue"] {
     --color-sidebar-indicator: #60A5FA;
 }
 
-/* 2. BOTANICAL – BOTANICAL GREEN (Bảng xanh lá chuyên nghiệp, dịu mắt cho đồ án) */
+/* 2. SKY PEACH (Chủ đạo: #8DB9F0, Nền phụ: #E9E8F8, Điểm nhấn: #F5B69E) */
 html[data-theme="botanical"] {
     --theme-name: "botanical";
-    --color-midnight: #1B4332;       /* Deep Forest Olive: Tiêu đề đậm rõ nét */
-    --color-royal: #2D6A4F;          /* Botanical Green: Màu chủ đạo tương tác, nút chính */
-    --color-royal-hover: #20503B;
-    --color-cream: #E6F4EA;          /* Botanical Mist Cream: Nền phụ, badge, vùng chọn */
-    --color-cream-border: #C1E1C9;
-    
-    --bg-page: #F6FAF7;              /* Nền trang xanh sương ban mai dịu mắt */
+    --color-midnight: #254B7C;
+    --color-royal: #4B82C8;
+    --color-royal-hover: #3B6FB3;
+    --color-cream: #E9E8F8;
+    --color-cream-border: #D2D0F0;
+
+    --bg-page: #F5F5FC;
     --bg-card: #FFFFFF;
-    --bg-sidebar: #133024;           /* Deep Botanical Slate Sidebar */
-    --bg-sidebar-hover: #1D4333;
-    --bg-sidebar-active: #275743;
-    --border-color: #E0EBE3;
-    --border-subtle: #EEF5F0;
-    
-    --text-heading: #1B4332;
-    --text-body: #1E2B23;
-    --text-muted: #5B7264;
-    --text-light: #8E9F94;
-    
-    --accent: #2D6A4F;
-    --accent-hover: #20503B;
-    --focus-ring: rgba(45, 106, 79, 0.35);
-    --color-sidebar-indicator: #52B788;
+    --bg-sidebar: #2A4670;
+    --bg-sidebar-hover: #385888;
+    --bg-sidebar-active: #476C9F;
+    --border-color: #DFE3F4;
+    --border-subtle: #EEF0FA;
+
+    --text-heading: #254B7C;
+    --text-body: #1E293B;
+    --text-muted: #5C6B84;
+    --text-light: #8C9BB2;
+
+    --accent: #F5B69E;
+    --accent-hover: #E79B7E;
+    --focus-ring: rgba(141, 185, 240, 0.45);
+    --color-sidebar-indicator: #F5B69E;
 }
 
 /* 3. PINK – MODERN BLUSH (Hồng dịu hiện đại) */
@@ -132,32 +132,32 @@ html[data-theme="pink"] {
     --color-sidebar-indicator: #F472B6;
 }
 
-/* 4. CHERRY – CHERRY WINE (Đỏ rượu quý phái: Deep Cherry, Black Wine, Vintage Ivory) */
+/* 4. NAVY LIME (Chủ đạo: #0B3048, Nền: #F2F0E9, Điểm nhấn: #B9F12F) */
 html[data-theme="cherry"] {
     --theme-name: "cherry";
-    --color-midnight: #2D0000;       /* Black Wine: Tiêu đề & chữ quan trọng */
-    --color-royal: #6D0808;          /* Deep Cherry: Nút chính, liên kết, highlight */
-    --color-royal-hover: #500505;
-    --color-cream: #EEEAD7;          /* Vintage Ivory: Nền phụ, vùng chọn */
-    --color-cream-border: #DDD6BD;
-    
-    --bg-page: #FAF8F2;              /* Nền màu ngà ấm vintage, bảo vệ mắt */
+    --color-midnight: #0B3048;
+    --color-royal: #0B3048;
+    --color-royal-hover: #134668;
+    --color-cream: #F2F0E9;
+    --color-cream-border: #DDD9CC;
+
+    --bg-page: #F2F0E9;
     --bg-card: #FFFFFF;
-    --bg-sidebar: #220101;           /* Deepest Black Wine Sidebar */
-    --bg-sidebar-hover: #380404;
-    --bg-sidebar-active: #4E0606;
-    --border-color: #E7E0D0;
-    --border-subtle: #F3ECE0;
-    
-    --text-heading: #2D0000;
-    --text-body: #281919;
-    --text-muted: #6C5A5A;
-    --text-light: #9B8A8A;
-    
-    --accent: #6D0808;
-    --accent-hover: #500505;
-    --focus-ring: rgba(109, 8, 8, 0.35);
-    --color-sidebar-indicator: #E63946;
+    --bg-sidebar: #0B3048;
+    --bg-sidebar-hover: #124262;
+    --bg-sidebar-active: #19557D;
+    --border-color: #E2DFD5;
+    --border-subtle: #ECEAE1;
+
+    --text-heading: #0B3048;
+    --text-body: #172734;
+    --text-muted: #5A6B78;
+    --text-light: #8B9AA5;
+
+    --accent: #B9F12F;
+    --accent-hover: #A4DC1E;
+    --focus-ring: rgba(185, 241, 47, 0.45);
+    --color-sidebar-indicator: #B9F12F;
 }
 
 /* 5. LAVENDER – LAVENDER SMOKE (Tím thơ mộng: Lavender Smoke, Violet Whisper, Lilac Snow) */

@@ -4,9 +4,9 @@ export const VALID_THEMES = ['jiraiya', 'blue', 'botanical', 'pink', 'cherry', '
 
 export const THEME_OPTIONS = [
   { id: 'blue', dotColor: '#253B73', swatch: '#253B73', labelKey: 'theme_blue_label', labelVi: 'Xanh dương (Gốc)', labelEn: 'Blue (Original)' },
-  { id: 'botanical', dotColor: '#2D6A4F', swatch: '#2D6A4F', labelKey: 'theme_botanical_label', labelVi: 'Xanh rêu · Lá rơi', labelEn: 'Botanical · Falling Leaves' },
+  { id: 'botanical', dotColor: '#8DB9F0', swatch: '#8DB9F0', labelKey: 'theme_botanical_label', labelVi: 'Xanh trời · Đào nhạt', labelEn: 'Sky Blue · Soft Peach' },
   { id: 'pink', dotColor: '#EC4899', swatch: '#EC4899', labelKey: 'theme_pink_label', labelVi: 'Hồng · Hoa anh đào', labelEn: 'Pink · Sakura Petals' },
-  { id: 'cherry', dotColor: '#991B1B', swatch: '#991B1B', labelKey: 'theme_cherry_label', labelVi: 'Đỏ rượu · Cherry', labelEn: 'Cherry · Crimson' },
+  { id: 'cherry', dotColor: '#0B3048', swatch: '#0B3048', labelKey: 'theme_cherry_label', labelVi: 'Xanh đêm · Chanh neon', labelEn: 'Deep Navy · Electric Lime' },
   { id: 'lavender', dotColor: '#8B5CF6', swatch: '#8B5CF6', labelKey: 'theme_lavender_label', labelVi: 'Tím · Aurora', labelEn: 'Lavender · Aurora' },
   { id: 'green', dotColor: '#16A34A', swatch: '#16A34A', labelKey: 'theme_green_label', labelVi: 'Xanh ngọc · Gió lá', labelEn: 'Emerald · Leaf Breeze' },
   { id: 'polo', dotColor: '#641E2A', swatch: '#641E2A', labelKey: 'theme_polo_label', labelVi: 'Đỏ đô · Gold', labelEn: 'Polo · Gold Sheen' },

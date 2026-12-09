@@ -13,14 +13,13 @@ const THEME_CONFIGS = {
     windColor: 'rgba(244, 114, 182, 0.16)'
   },
   botanical: {
-    kind: 'leaf',
-    count: 22,
-    colors: ['#2D6A4F', '#52B788', '#40916C', '#74C69D'],
-    speedY: [0.7, 1.65],
-    speedX: [0.35, 1.25],
-    size: [7, 14],
-    hasWindStreaks: true,
-    windColor: 'rgba(82, 183, 136, 0.18)'
+    kind: 'mote',
+    count: 20,
+    colors: ['#8DB9F0', '#F5B69E', '#E9E8F8', '#B8D4F7'],
+    speedY: [-0.45, -0.15],
+    speedX: [-0.25, 0.25],
+    size: [3, 7],
+    hasWindStreaks: false
   },
   green: {
     kind: 'leaf',
@@ -33,12 +32,12 @@ const THEME_CONFIGS = {
     windColor: 'rgba(34, 197, 94, 0.18)'
   },
   cherry: {
-    kind: 'mote',
-    count: 22,
-    colors: ['#FB7185', '#FDA4AF', '#BE123C', '#FECDD3'],
-    speedY: [0.35, 0.9],
-    speedX: [-0.25, 0.3],
-    size: [3, 7],
+    kind: 'sparkle',
+    count: 20,
+    colors: ['#B9F12F', '#0B3048', '#D9FA7A', '#1E5478'],
+    speedY: [-0.55, -0.2],
+    speedX: [-0.2, 0.25],
+    size: [3, 6],
     hasWindStreaks: false
   },
   lavender: {

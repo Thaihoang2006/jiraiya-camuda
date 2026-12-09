@@ -29,9 +29,9 @@ public class SecurityShieldFilter extends OncePerRequestFilter {
     private static final Logger logger = LoggerFactory.getLogger(SecurityShieldFilter.class);
 
     private static final long WINDOW_MS = 60_000L;
-    private static final long BAN_DURATION_MS = 15 * 60_000L;
+    private static final long BAN_DURATION_MS = 5 * 60_000L;
     private static final int MAX_AUTH_REQ_PER_MIN = 15;
-    private static final int MAX_API_REQ_PER_MIN = 240;
+    private static final int MAX_API_REQ_PER_MIN = 600;
     private static final int STRIKE_BAN_THRESHOLD = 5;
 
     private static final List<Pattern> ATTACK_PATTERNS = List.of(
@@ -63,10 +63,12 @@ public class SecurityShieldFilter extends OncePerRequestFilter {
 
         synchronized (guard) {
             if (guard.bannedUntilMs > now) {
-                long remainSec = Math.max(1, (guard.bannedUntilMs - now) / 1000);
-                writeSecurityBlock(response, 429,
-                        "HỆ THỐNG PHÒNG THỦ JIRAIYA: Phát hiện hành vi tấn công / dò quét trái phép. IP của bạn đang bị tạm khóa (" + remainSec + "s).");
-                return;
+                if (uri.startsWith("/api/")) {
+                    long remainSec = Math.max(1, (guard.bannedUntilMs - now) / 1000);
+                    writeSecurityBlock(response, 429,
+                            "HỆ THỐNG PHÒNG THỦ JIRAIYA: Phát hiện hành vi tấn công / dò quét trái phép. IP của bạn đang bị tạm khóa (" + remainSec + "s).");
+                    return;
+                }
             } else if (guard.bannedUntilMs > 0) {
                 guard.bannedUntilMs = 0;
                 guard.strikes = 0;
@@ -99,14 +101,16 @@ public class SecurityShieldFilter extends OncePerRequestFilter {
                 }
                 guard.authCount++;
                 if (guard.authCount > MAX_AUTH_REQ_PER_MIN) {
-                    addStrikes(guard, clientIp, 2, "Auth brute-force rate exceeded");
+                    if (guard.authCount == MAX_AUTH_REQ_PER_MIN + 1) {
+                        addStrikes(guard, clientIp, 1, "Auth brute-force rate exceeded");
+                    }
                     writeSecurityBlock(response, 429,
                             "Quá nhiều lần thử đăng nhập/đăng ký. Vui lòng thử lại sau ít phút.");
                     return;
                 }
             }
         } else if (uri.startsWith("/api/")) {
-            // 3. Giới hạn burst scan trên /api/**
+            // 3. Giới hạn burst scan trên /api/** (tương thích polling realtime 4s)
             synchronized (guard) {
                 if (now - guard.windowStartMs > WINDOW_MS) {
                     guard.windowStartMs = now;
@@ -114,7 +118,9 @@ public class SecurityShieldFilter extends OncePerRequestFilter {
                 }
                 guard.apiCount++;
                 if (guard.apiCount > MAX_API_REQ_PER_MIN) {
-                    addStrikes(guard, clientIp, 1, "API burst rate exceeded");
+                    if (guard.apiCount == MAX_API_REQ_PER_MIN + 1) {
+                        addStrikes(guard, clientIp, 1, "API burst rate exceeded");
+                    }
                     writeSecurityBlock(response, 429,
                             "Tần suất gọi API vượt ngưỡng cho phép. Vui lòng chậm lại.");
                     return;
@@ -124,18 +130,18 @@ public class SecurityShieldFilter extends OncePerRequestFilter {
 
         filterChain.doFilter(request, response);
 
-        // 4. Bẫy dò quét 401/403 liên tục (Fuzzing / Token guessing)
+        // 4. Bẫy dò quét 403 liên tục (IDOR / cố tình truy cập tài nguyên trái phép; bỏ qua 401 để tránh khóa nhầm khi JWT hết hạn)
         int status = response.getStatus();
-        if (uri.startsWith("/api/") && (status == 401 || status == 403)) {
+        if (uri.startsWith("/api/") && status == 403) {
             synchronized (guard) {
                 if (now - guard.probeWindowStartMs > WINDOW_MS) {
                     guard.probeWindowStartMs = now;
                     guard.probeCount = 0;
                 }
                 guard.probeCount++;
-                if (guard.probeCount >= 15) {
+                if (guard.probeCount >= 20) {
                     guard.probeCount = 0;
-                    addStrikes(guard, clientIp, 3, "Repeated 401/403 unauthorized probing");
+                    addStrikes(guard, clientIp, 2, "Repeated 403 forbidden probing");
                 }
             }
         }
