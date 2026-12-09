@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -11,16 +11,50 @@ export default function NotificationsPage() {
     openNotificationTarget,
   } = useApp();
   const { isEn, t } = useLanguage();
+  const [activeTab, setActiveTab] = useState('all');
+
+  const filteredNotifications = notifications.filter((n) => {
+    if (activeTab === 'unread') return Boolean(n.unread);
+    if (activeTab === 'action') return n.type === 'warning';
+    return true;
+  });
 
   return (
     <section className="view-section">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 14 }}>
         <h1 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-title)' }}>
           {t('nav_notifications')}
         </h1>
         <button type="button" className="btn btn-secondary btn-sm" onClick={markAllNotificationsRead}>
           {t('mark_all_read')}
         </button>
+      </div>
+
+      <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+        {[
+          { id: 'all', label: isEn ? `All (${notifications.length})` : `Tất cả (${notifications.length})` },
+          {
+            id: 'action',
+            label: isEn
+              ? `Action needed (${notifications.filter((n) => n.type === 'warning').length})`
+              : `Cần xử lý (${notifications.filter((n) => n.type === 'warning').length})`,
+          },
+          {
+            id: 'unread',
+            label: isEn
+              ? `Unread (${notifications.filter((n) => n.unread).length})`
+              : `Chưa đọc (${notifications.filter((n) => n.unread).length})`,
+          },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            className={`btn btn-sm ${activeTab === tab.id ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setActiveTab(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       {invitations.length > 0 && (
@@ -73,7 +107,7 @@ export default function NotificationsPage() {
       )}
 
       <div className="card" style={{ overflow: 'hidden' }}>
-        {notifications.map((n) => (
+        {filteredNotifications.map((n) => (
           <div
             key={n.id}
             className={`notif-popover-item ${n.unread ? 'unread' : ''}`}
@@ -90,7 +124,7 @@ export default function NotificationsPage() {
             </div>
           </div>
         ))}
-        {notifications.length === 0 && (
+        {filteredNotifications.length === 0 && (
           <div style={{ padding: 28, textAlign: 'center', color: 'var(--text-muted)' }}>
             {t('empty_notifications')}
           </div>

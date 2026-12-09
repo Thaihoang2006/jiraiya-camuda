@@ -48,6 +48,7 @@ export default function Topbar() {
   const { theme, setTheme, ambientEnabled, toggleAmbient } = useTheme();
 
   const [notifOpen, setNotifOpen] = useState(false);
+  const [notifTab, setNotifTab] = useState('all');
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
   const notifRef = useRef(null);
@@ -73,6 +74,12 @@ export default function Topbar() {
   }, [openModal]);
 
   const unreadCount = notifications.filter((n) => n.unread).length + invitations.length;
+  const filteredNotifications = notifications.filter((n) => {
+    if (notifTab === 'unread') return Boolean(n.unread);
+    if (notifTab === 'action') return n.type === 'warning';
+    return true;
+  });
+  const showInvitations = notifTab !== 'unread' ? invitations : invitations;
   const pageTitle = t(TAB_TITLE_KEYS[route.tab] || 'nav_dashboard');
   const userName = session?.name || 'Thái Hoàng Nguyễn';
   const shortName = userName.split(/\s+/).slice(-2).join(' ');
@@ -276,8 +283,34 @@ export default function Topbar() {
                 </button>
               </div>
 
+              <div style={{ display: 'flex', gap: 6, padding: '8px 14px', borderBottom: '1px solid var(--border-color)' }}>
+                {[
+                  { id: 'all', label: isEn ? 'All' : 'Tất cả' },
+                  { id: 'action', label: isEn ? 'Action' : 'Cần xử lý' },
+                  { id: 'unread', label: isEn ? 'Unread' : 'Chưa đọc' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setNotifTab(tab.id)}
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: 999,
+                      border: 'none',
+                      fontSize: 11.5,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      background: notifTab === tab.id ? 'var(--color-royal)' : 'var(--bg-subtle, rgba(148,163,184,0.14))',
+                      color: notifTab === tab.id ? '#FFFFFF' : 'var(--text-muted)',
+                    }}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
               <div className="notif-popover-list">
-                {invitations.map((inv) => (
+                {showInvitations.map((inv) => (
                   <div key={`inv-${inv.projectId}-${inv.memberId}`} className="notif-popover-item unread" style={{ cursor: 'default' }}>
                     <div className="notif-popover-item-content">
                       <div className="notif-popover-item-title">
@@ -315,7 +348,7 @@ export default function Topbar() {
                     </div>
                   </div>
                 ))}
-                {notifications.slice(0, 6).map((n) => (
+                {filteredNotifications.slice(0, 8).map((n) => (
                   <div
                     key={n.id}
                     className={`notif-popover-item ${n.unread ? 'unread' : ''}`}
@@ -335,7 +368,7 @@ export default function Topbar() {
                     </div>
                   </div>
                 ))}
-                {notifications.length === 0 && invitations.length === 0 && (
+                {filteredNotifications.length === 0 && showInvitations.length === 0 && (
                   <div style={{ padding: 18, textAlign: 'center', fontSize: 12.5, color: 'var(--text-muted)' }}>
                     {t('empty_notifications')}
                   </div>

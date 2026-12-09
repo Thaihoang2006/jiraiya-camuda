@@ -1273,9 +1273,11 @@ public class TeamFlowService {
                 ? customUserDetailsService.resolveUsername(rawAssignee)
                 : rawAssignee;
 
+        boolean toDoing = "DOING".equals(nextStatus) || "REWORK".equals(nextStatus);
+
         // 1. Thông báo cho thành viên phụ trách (4 sự kiện chính)
         if (recipient != null && !recipient.isEmpty() && (actor.isEmpty() || !recipient.equalsIgnoreCase(actor))) {
-            if ("TESTING".equals(previousStatus) && "IN_PROGRESS".equals(nextStatus)) {
+            if ("TESTING".equals(previousStatus) && toDoing) {
                 notificationService.createNotification(
                         recipient,
                         "Kiểm thử phát hiện lỗi: " + key,
@@ -1286,7 +1288,7 @@ public class TeamFlowService {
                         key,
                         "TASK"
                 );
-            } else if ("IN_REVIEW".equals(previousStatus) && "IN_PROGRESS".equals(nextStatus)) {
+            } else if ("IN_REVIEW".equals(previousStatus) && toDoing) {
                 notificationService.createNotification(
                         recipient,
                         "Công việc cần chỉnh sửa lại: " + key,
@@ -1329,7 +1331,7 @@ public class TeamFlowService {
                 : "";
         if (!leader.isEmpty() && (actor.isEmpty() || !leader.equalsIgnoreCase(actor))) {
             String actorDisplay = !rawAssignee.isEmpty() ? rawAssignee : (!actor.isEmpty() ? actor : "Thành viên");
-            if ("TODO".equals(previousStatus) && "IN_PROGRESS".equals(nextStatus)) {
+            if ("TODO".equals(previousStatus) && toDoing) {
                 notificationService.upsertTaskNotification(
                         leader,
                         actorDisplay + " đã chuyển sang Đang làm: " + key,
@@ -1339,23 +1341,23 @@ public class TeamFlowService {
                         "info",
                         key
                 );
-            } else if ("IN_PROGRESS".equals(previousStatus) && "IN_REVIEW".equals(nextStatus)) {
+            } else if (toDoing && ("IN_REVIEW".equals(previousStatus) || "TESTING".equals(previousStatus))) {
+                notificationService.upsertTaskNotification(
+                        leader,
+                        "Kiểm thử / duyệt lỗi, quay lại Đang làm: " + key,
+                        "Returned to In Progress: " + key,
+                        "\"" + label + "\" đã quay lại Đang làm để sửa.",
+                        "\"" + label + "\" returned to In Progress for fixes.",
+                        "warning",
+                        key
+                );
+            } else if ("DOING".equals(previousStatus) && "IN_REVIEW".equals(nextStatus)) {
                 notificationService.upsertTaskNotification(
                         leader,
                         actorDisplay + " đang chờ được duyệt: " + key,
                         actorDisplay + " requested review: " + key,
                         "\"" + label + "\" đang chờ bạn duyệt.",
                         "\"" + label + "\" is waiting for your review.",
-                        "warning",
-                        key
-                );
-            } else if ("TESTING".equals(previousStatus) && "IN_PROGRESS".equals(nextStatus)) {
-                notificationService.upsertTaskNotification(
-                        leader,
-                        "Kiểm thử lỗi, quay lại Đang làm: " + key,
-                        "QA failed, returned to In Progress: " + key,
-                        "\"" + label + "\" đã quay lại Đang làm để sửa lỗi.",
-                        "\"" + label + "\" returned to In Progress for fixes.",
                         "warning",
                         key
                 );
