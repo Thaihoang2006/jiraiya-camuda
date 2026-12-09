@@ -117,7 +117,7 @@ export default function ThemePopover({ align = 'right' }) {
                   data-theme={opt.id}
                   onClick={() => setTheme(opt.id)}
                 >
-                  <span className="theme-color-preview" style={{ backgroundColor: opt.swatch }} />
+                  <span className="theme-color-preview" style={{ background: opt.swatch }} />
                   <span>{isEn ? opt.labelEn : opt.labelVi}</span>
                 </button>
               );

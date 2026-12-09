@@ -272,6 +272,34 @@ html[data-theme="matcha"] {
     --color-sidebar-indicator: #C99A62;
 }
 
+/* 9. CHRISTMAS – GIÁNG SINH (Chủ đạo: #B91C1C Đỏ Santa, #0E3326 Thông Noel, #F59E0B Vàng Chuông) */
+html[data-theme="christmas"] {
+    --theme-name: "christmas";
+    --color-midnight: #7F1D1D;
+    --color-royal: #B91C1C;
+    --color-royal-hover: #991B1B;
+    --color-cream: #FEF2F2;
+    --color-cream-border: #FECACA;
+
+    --bg-page: #FAF7F2;
+    --bg-card: #FFFFFF;
+    --bg-sidebar: #0E3326;
+    --bg-sidebar-hover: #164937;
+    --bg-sidebar-active: #B91C1C;
+    --border-color: #E8DFD1;
+    --border-subtle: #F3EDE3;
+
+    --text-heading: #7F1D1D;
+    --text-body: #1E2923;
+    --text-muted: #5F6F66;
+    --text-light: #94A39B;
+
+    --accent: #D97706;
+    --accent-hover: #B45309;
+    --focus-ring: rgba(217, 119, 6, 0.38);
+    --color-sidebar-indicator: #FBBF24;
+}
+
 /* ==========================================================================
    GLOBAL RESET & BASE STYLES
    ========================================================================== */
@@ -4726,7 +4754,8 @@ html[data-theme="cherry"],
 html[data-theme="lavender"],
 html[data-theme="green"],
 html[data-theme="polo"],
-html[data-theme="matcha"] {
+html[data-theme="matcha"],
+html[data-theme="christmas"] {
     transition: background 0.35s ease, color 0.25s ease;
 }
 
@@ -5022,6 +5051,199 @@ html[data-theme="matcha"] .btn-primary:hover {
 
 html[data-theme="matcha"] .progress-bar-fill {
     background: linear-gradient(90deg, #7A9255 0%, #C99A62 100%) !important;
+}
+
+/* --------------------------------------------------------------------------
+   8. CHRISTMAS: Winter Frost, Pine Sidebar, Twinkling Garland & Candy Cane
+   -------------------------------------------------------------------------- */
+@keyframes xmasTwinkle {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+        box-shadow: 0 0 8px 2px var(--bulb-color), 0 0 14px var(--bulb-color);
+    }
+    50% {
+        opacity: 0.42;
+        transform: scale(0.84);
+        box-shadow: 0 0 3px 0 var(--bulb-color);
+    }
+}
+
+html[data-theme="christmas"] .app-content,
+html[data-theme="christmas"] .auth-wrapper {
+    background:
+        radial-gradient(circle at 14% 12%, rgba(147, 197, 253, 0.24), transparent 44%),
+        radial-gradient(circle at 86% 18%, rgba(251, 191, 36, 0.16), transparent 42%),
+        radial-gradient(circle at 80% 88%, rgba(185, 28, 28, 0.10), transparent 45%),
+        radial-gradient(circle at 18% 85%, rgba(22, 101, 52, 0.10), transparent 48%),
+        linear-gradient(180deg, #F5F8FC 0%, #FAF7F2 55%, #F4EFE6 100%);
+    background-size: 140% 140%;
+    animation: tfAuroraFlow 18s ease infinite;
+}
+
+html[data-theme="christmas"] .app-sidebar {
+    background: linear-gradient(180deg, #0A261B 0%, #124030 58%, #0B2A1F 100%) !important;
+    border-right: 1px solid rgba(251, 191, 36, 0.24) !important;
+}
+
+html[data-theme="christmas"] .brand-logo-jiraiya::after {
+    content: "❄";
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 7px;
+    font-size: 13px;
+    color: #FDE68A;
+    text-shadow: 0 0 8px rgba(251, 191, 36, 0.85);
+}
+
+html[data-theme="christmas"] .nav-item.active {
+    background: linear-gradient(90deg, #B91C1C 0%, #DC2626 100%) !important;
+    border-left: 3px solid #FBBF24 !important;
+    box-shadow: 0 4px 14px rgba(185, 28, 28, 0.38), inset 0 1px 0 rgba(254, 243, 199, 0.25);
+}
+
+html[data-theme="christmas"] .top-navbar {
+    background: rgba(255, 252, 247, 0.88) !important;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1.5px solid rgba(185, 28, 28, 0.16) !important;
+}
+
+html[data-theme="christmas"] .card,
+html[data-theme="christmas"] .stat-box,
+html[data-theme="christmas"] .kanban-column {
+    background: rgba(255, 255, 255, 0.86) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(217, 119, 6, 0.2) !important;
+    box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.96), 0 6px 20px rgba(14, 51, 38, 0.06);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+html[data-theme="christmas"] .stat-box {
+    border-top: 3px solid #B91C1C !important;
+}
+
+html[data-theme="christmas"] .kanban-column-header {
+    background: linear-gradient(180deg, rgba(240, 249, 255, 0.85) 0%, rgba(255, 255, 255, 0.3) 100%);
+    border-radius: 8px 8px 0 0;
+    padding: 6px 8px 8px;
+    border-bottom: 1px solid rgba(185, 28, 28, 0.14);
+}
+
+html[data-theme="christmas"] .stat-box:hover,
+html[data-theme="christmas"] .kanban-card:hover {
+    transform: translateY(-4px);
+    border-color: #D97706 !important;
+    box-shadow: 0 12px 26px rgba(185, 28, 28, 0.16), 0 0 0 1px rgba(251, 191, 36, 0.45) !important;
+}
+
+html[data-theme="christmas"] .btn-primary {
+    background: linear-gradient(135deg, #B91C1C 0%, #DC2626 100%) !important;
+    border: 1px solid rgba(251, 191, 36, 0.55) !important;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(185, 28, 28, 0.32);
+}
+
+html[data-theme="christmas"] .btn-primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    background: linear-gradient(90deg, transparent, rgba(254, 243, 199, 0.42), transparent);
+    transform: translateX(-140%) skewX(-20deg);
+}
+
+html[data-theme="christmas"] .btn-primary:hover::after {
+    animation: tfSheenSweep 0.8s ease forwards;
+}
+
+html[data-theme="christmas"] .progress-bar-fill {
+    background-image: repeating-linear-gradient(
+        -45deg,
+        #DC2626 0px,
+        #DC2626 8px,
+        #FEF3C7 8px,
+        #FEF3C7 16px
+    ) !important;
+    background-size: 22.6px 22.6px;
+    animation: tfCyberStripe 1.4s linear infinite;
+}
+
+html[data-theme="christmas"] .auth-banner {
+    background: linear-gradient(155deg, #0A261B 0%, #144533 52%, #7F1D1D 100%) !important;
+}
+
+html[data-theme="christmas"] #tf-theme-ambient-canvas {
+    z-index: 80;
+}
+
+.xmas-garland-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 20px;
+    pointer-events: none !important;
+    z-index: 105;
+    overflow: hidden;
+}
+
+.xmas-garland-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 20px;
+    display: block;
+}
+
+.xmas-bulbs-row {
+    position: relative;
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-start;
+    padding: 4px 12px 0;
+    width: 100%;
+}
+
+.xmas-bulb {
+    display: inline-block;
+    width: 7px;
+    height: 10px;
+    border-radius: 50% 50% 60% 60%;
+    background: var(--bulb-color, #FBBF24);
+    border-top: 2px solid #14532D;
+    animation: xmasTwinkle 2.1s ease-in-out infinite;
+}
+
+.xmas-corner-scene {
+    position: fixed;
+    bottom: 0;
+    right: 12px;
+    pointer-events: none !important;
+    z-index: 1;
+    opacity: 0.42;
+}
+
+@media (max-width: 640px) {
+    .xmas-corner-scene {
+        opacity: 0.25;
+        transform: scale(0.75);
+        transform-origin: bottom right;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .xmas-garland-bar,
+    .xmas-bulb {
+        animation: none !important;
+    }
+    html[data-theme="christmas"] .progress-bar-fill {
+        animation: none !important;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
