@@ -23,13 +23,13 @@ const THEME_CONFIGS = {
   },
   green: {
     kind: 'xianxia',
-    count: 34,
+    count: 38,
     colors: ['#0F766E', '#10B981', '#34D399', '#5EEAD4', '#FBBF24'],
     speedY: [0.45, 1.15],
     speedX: [0.45, 1.35],
     size: [5, 12],
     hasWindStreaks: true,
-    windColor: 'rgba(20, 184, 166, 0.26)'
+    windColor: 'rgba(20, 184, 166, 0.28)'
   },
   cherry: {
     kind: 'sparkle',
@@ -101,6 +101,60 @@ function drawSnowflakeCrystal(ctx, radius) {
   }
 }
 
+function drawFlyingSword(ctx, len, color) {
+  // Trailing luminous sword-qi ribbon
+  const trailGrad = ctx.createLinearGradient(-len * 2.4, 0, 0, 0);
+  trailGrad.addColorStop(0, 'rgba(94, 234, 212, 0)');
+  trailGrad.addColorStop(1, color === '#FBBF24' ? 'rgba(251, 191, 36, 0.55)' : 'rgba(45, 212, 191, 0.55)');
+  ctx.strokeStyle = trailGrad;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-len * 2.4, 0);
+  ctx.lineTo(-len * 0.35, 0);
+  ctx.stroke();
+
+  // Blade
+  ctx.fillStyle = '#ECFEFF';
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 10;
+  ctx.beginPath();
+  ctx.moveTo(len * 0.85, 0);
+  ctx.lineTo(len * 0.05, -2.6);
+  ctx.lineTo(-len * 0.3, -1.6);
+  ctx.lineTo(-len * 0.3, 1.6);
+  ctx.lineTo(len * 0.05, 2.6);
+  ctx.closePath();
+  ctx.fill();
+
+  // Golden crossguard & jade hilt
+  ctx.fillStyle = '#FBBF24';
+  ctx.fillRect(-len * 0.34, -5.2, 2.6, 10.4);
+  ctx.fillStyle = '#0F766E';
+  ctx.fillRect(-len * 0.58, -1.5, len * 0.24, 3);
+}
+
+function drawElixirPill(ctx, radius, color, ts, phase) {
+  const pulse = 1 + 0.14 * Math.sin(ts * 0.005 + phase);
+  const r = radius * pulse;
+  // Outer aura ring
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
+  ctx.stroke();
+  // Core pill gradient
+  const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
+  grad.addColorStop(0, '#FFFBEB');
+  grad.addColorStop(0.55, color);
+  grad.addColorStop(1, '#0F766E');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 function createParticle(cfg, w, h, randomY) {
   const goingUpDefault = cfg.speedY[0] < 0 && cfg.speedY[1] < 0;
   let variant = 'default';
@@ -130,14 +184,28 @@ function createParticle(cfg, w, h, randomY) {
     }
   } else if (cfg.kind === 'xianxia') {
     const roll = Math.random();
-    if (roll < 0.56) {
+    if (roll < 0.18) {
+      variant = 'sword';
+      color = pick(['#5EEAD4', '#2DD4BF', '#FBBF24']);
+      size = rand(18, 28);
+      alpha = rand(0.65, 0.92);
+      vx = rand(2.2, 3.8);
+      vy = rand(-0.65, -0.2);
+    } else if (roll < 0.34) {
+      variant = 'elixir';
+      color = pick(['#FBBF24', '#2DD4BF', '#F59E0B']);
+      size = rand(4.5, 7.2);
+      alpha = rand(0.62, 0.9);
+      vx = rand(-0.18, 0.28);
+      vy = rand(-0.75, -0.35);
+    } else if (roll < 0.74) {
       variant = 'bamboo';
       color = pick(['#0F766E', '#15803D', '#10B981', '#34D399']);
       size = rand(7, 14);
       alpha = rand(0.42, 0.76);
       vx = rand(0.5, 1.35);
       vy = rand(0.45, 1.15);
-    } else if (roll < 0.88) {
+    } else if (roll < 0.9) {
       variant = 'qi';
       color = pick(['#5EEAD4', '#2DD4BF', '#99F6E4']);
       size = rand(2.2, 4.8);
@@ -156,17 +224,17 @@ function createParticle(cfg, w, h, randomY) {
 
   const goingUp = goingUpDefault || vy < 0;
   return {
-    x: rand(0, w),
-    y: randomY ? rand(0, h) : (goingUp ? h + rand(5, 40) : -rand(10, 50)),
+    x: variant === 'sword' && !randomY ? -rand(30, 120) : rand(0, w),
+    y: randomY ? rand(0, h) : (variant === 'sword' ? rand(h * 0.18, h * 0.92) : (goingUp ? h + rand(5, 40) : -rand(10, 50))),
     vx,
     vy,
     size,
     color,
     alpha,
     variant,
-    angle: rand(0, Math.PI * 2),
-    spin: rand(-0.03, 0.03),
-    swayAmp: rand(0.35, 1.2),
+    angle: variant === 'sword' ? Math.atan2(vy, vx) : rand(0, Math.PI * 2),
+    spin: variant === 'sword' ? 0 : rand(-0.03, 0.03),
+    swayAmp: variant === 'sword' ? 0.15 : rand(0.35, 1.2),
     swayPhase: rand(0, Math.PI * 2)
   };
 }
@@ -185,7 +253,61 @@ function createWindStreak(cfg, w, h, randomX) {
 
 export default function AmbientCanvas() {
   const canvasRef = useRef(null);
+  const burstSwordsRef = useRef([]);
+  const [bursting, setBursting] = React.useState(false);
   const { theme, ambientEnabled } = useTheme();
+
+  useEffect(() => {
+    let timer = null;
+    const onBurst = () => {
+      setBursting(true);
+      const w = window.innerWidth || 1200;
+      const h = window.innerHeight || 800;
+      const extra = [];
+      for (let i = 0; i < 10; i++) {
+        extra.push({
+          x: -rand(10, 140) - i * 28,
+          y: rand(h * 0.25, h * 0.88),
+          vx: rand(4.8, 7.6),
+          vy: rand(-1.6, -0.5),
+          size: rand(22, 32),
+          color: pick(['#5EEAD4', '#FBBF24', '#2DD4BF']),
+          alpha: 0.92,
+          variant: 'sword',
+          angle: 0,
+          spin: 0,
+          swayAmp: 0.1,
+          swayPhase: rand(0, Math.PI * 2),
+          oneShot: true,
+        });
+      }
+      for (let i = 0; i < 6; i++) {
+        extra.push({
+          x: rand(w * 0.15, w * 0.85),
+          y: h - rand(10, 60),
+          vx: rand(-0.4, 0.4),
+          vy: rand(-2.2, -1.2),
+          size: rand(5.5, 8.5),
+          color: '#FBBF24',
+          alpha: 0.95,
+          variant: 'elixir',
+          angle: 0,
+          spin: 0,
+          swayAmp: 0.4,
+          swayPhase: rand(0, Math.PI * 2),
+          oneShot: true,
+        });
+      }
+      burstSwordsRef.current.push(...extra);
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(() => setBursting(false), 2600);
+    };
+    window.addEventListener('jiraiya-xianxia-burst', onBurst);
+    return () => {
+      window.removeEventListener('jiraiya-xianxia-burst', onBurst);
+      if (timer) window.clearTimeout(timer);
+    };
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -244,6 +366,25 @@ export default function AmbientCanvas() {
           ctx.restore();
         }
 
+        if (burstSwordsRef.current.length > 0) {
+          burstSwordsRef.current = burstSwordsRef.current.filter((bp) => {
+            bp.x += bp.vx;
+            bp.y += bp.vy;
+            if (bp.x > w + 120 || bp.y < -80) return false;
+            ctx.save();
+            ctx.translate(bp.x, bp.y);
+            ctx.globalAlpha = bp.alpha;
+            if (bp.variant === 'sword') {
+              ctx.rotate(Math.atan2(bp.vy, bp.vx));
+              drawFlyingSword(ctx, bp.size, bp.color);
+            } else {
+              drawElixirPill(ctx, bp.size, bp.color, ts, bp.swayPhase);
+            }
+            ctx.restore();
+            return true;
+          });
+        }
+
         particles.forEach((p, i) => {
           p.swayPhase += 0.025;
           p.x += p.vx + Math.sin(p.swayPhase) * p.swayAmp * 0.45;
@@ -263,7 +404,12 @@ export default function AmbientCanvas() {
           ctx.fillStyle = p.color;
 
           if (cfg.kind === 'xianxia') {
-            if (p.variant === 'bamboo') {
+            if (p.variant === 'sword') {
+              ctx.rotate(-p.angle + Math.atan2(p.vy, p.vx));
+              drawFlyingSword(ctx, p.size, p.color);
+            } else if (p.variant === 'elixir') {
+              drawElixirPill(ctx, p.size, p.color, ts, p.swayPhase);
+            } else if (p.variant === 'bamboo') {
               ctx.beginPath();
               ctx.moveTo(0, -p.size * 0.85);
               ctx.quadraticCurveTo(p.size * 0.34, 0, 0, p.size * 0.85);
@@ -373,7 +519,41 @@ export default function AmbientCanvas() {
     <>
       <canvas id="tf-theme-ambient-canvas" ref={canvasRef} aria-hidden="true" />
       {showXianxiaDecor && (
-        <div className="xianxia-corner-scene" aria-hidden="true">
+        <>
+          {/* Pháp Trận Bát Quái Ngũ Hành trung tâm */}
+          <div className={`xianxia-center-array ${bursting ? 'bursting' : ''}`} aria-hidden="true">
+            <svg viewBox="0 0 420 420" width="420" height="420" fill="none">
+              <g transform="translate(210, 210)">
+                <g className="xianxia-array-outer">
+                  <circle cx="0" cy="0" r="196" stroke="#0F766E" strokeWidth="1.5" strokeDasharray="10 6" strokeOpacity="0.65" />
+                  <circle cx="0" cy="0" r="174" stroke="#D4AF37" strokeWidth="1.2" strokeOpacity="0.6" />
+                  <polygon
+                    points="0,-188 133,-133 188,0 133,133 0,188 -133,133 -188,0 -133,-133"
+                    stroke="#0F766E"
+                    strokeWidth="1.4"
+                    strokeOpacity="0.55"
+                    fill="none"
+                  />
+                  {Array.from({ length: 8 }, (_, idx) => (
+                    <g key={idx} transform={`rotate(${idx * 45})`}>
+                      <line x1="-14" y1="-162" x2="14" y2="-162" stroke="#D4AF37" strokeWidth="2.2" strokeOpacity="0.7" />
+                      <line x1="-14" y1="-155" x2="14" y2="-155" stroke="#0F766E" strokeWidth="1.8" strokeOpacity="0.6" />
+                      <circle cx="0" cy="-188" r="4" fill="#5EEAD4" fillOpacity="0.7" />
+                    </g>
+                  ))}
+                </g>
+                <g className="xianxia-array-inner">
+                  <circle cx="0" cy="0" r="126" stroke="#14B8A6" strokeWidth="1.3" strokeDasharray="5 5" strokeOpacity="0.6" />
+                  <polygon points="0,-122 106,61 -106,61" stroke="#D4AF37" strokeWidth="1.3" strokeOpacity="0.6" fill="none" />
+                  <polygon points="0,122 106,-61 -106,-61" stroke="#0F766E" strokeWidth="1.3" strokeOpacity="0.6" fill="none" />
+                  <circle cx="0" cy="0" r="56" stroke="#D4AF37" strokeWidth="1.1" strokeOpacity="0.55" />
+                  <path d="M0,-56 A28,28 0 0,1 0,0 A28,28 0 0,0 0,56 A56,56 0 0,1 0,-56 Z" fill="#0F766E" fillOpacity="0.18" />
+                </g>
+              </g>
+            </svg>
+          </div>
+
+          <div className="xianxia-corner-scene" aria-hidden="true">
           <svg viewBox="0 0 340 210" width="340" height="210" fill="none">
             <defs>
               <linearGradient id="xianxiaMt1" x1="0" y1="0" x2="0" y2="1">
@@ -421,6 +601,7 @@ export default function AmbientCanvas() {
             </g>
           </svg>
         </div>
+        </>
       )}
       {showChristmasDecor && (
         <>

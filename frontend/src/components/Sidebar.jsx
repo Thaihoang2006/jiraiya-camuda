@@ -1,7 +1,17 @@
-import React from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { getInitials } from '../utils/workflow';
+import { useTheme } from '../context/ThemeContext';
+import { getInitials, normalizeWorkflowStage } from '../utils/workflow';
+
+const XIANXIA_REALMS = [
+  { min: 0, vi: 'Luyện Khí Kỳ', en: 'Qi Condensation' },
+  { min: 8, vi: 'Trúc Cơ Kỳ', en: 'Foundation Realm' },
+  { min: 20, vi: 'Kim Đan Kỳ', en: 'Golden Core' },
+  { min: 40, vi: 'Nguyên Anh Kỳ', en: 'Nascent Soul' },
+  { min: 70, vi: 'Hóa Thần Kỳ', en: 'Spirit Severing' },
+  { min: 110, vi: 'Đại Thừa · Phi Thăng', en: 'Mahayana Ascension' },
+];
 
 const SIDEBAR_ITEMS = [
   {
@@ -108,11 +118,79 @@ export default function Sidebar() {
     session,
     route,
     navigate,
+    tasks = [],
+    activeProject,
+    sidebarCollapsed,
     setSidebarCollapsed,
     mobileSidebarOpen,
     setMobileSidebarOpen,
+    showToast,
   } = useApp();
-  const { t } = useLanguage();
+  const { isEn, t } = useLanguage();
+  const { theme } = useTheme();
+
+  const elixirKey = `jiraiya_xianxia_elixir_${session?.username || 'guest'}`;
+  const [elixirQi, setElixirQi] = useState(() => Number(localStorage.getItem(elixirKey) || 0));
+
+  useEffect(() => {
+    setElixirQi(Number(localStorage.getItem(elixirKey) || 0));
+  }, [elixirKey]);
+
+  const doneSp = useMemo(
+    () =>
+      tasks
+        .filter((item) => normalizeWorkflowStage(item.status) === 'DONE')
+        .reduce((sum, item) => sum + Number(item.storyPoints || 3), 0),
+    [tasks]
+  );
+
+  const totalQi = doneSp + elixirQi;
+  const realmIdx = useMemo(() => {
+    let idx = 0;
+    for (let i = 0; i < XIANXIA_REALMS.length; i++) {
+      if (totalQi >= XIANXIA_REALMS[i].min) idx = i;
+    }
+    return idx;
+  }, [totalQi]);
+
+  const currentRealm = XIANXIA_REALMS[realmIdx];
+  const nextRealm = XIANXIA_REALMS[realmIdx + 1] || null;
+  const realmProgress = nextRealm
+    ? Math.min(100, Math.round(((totalQi - currentRealm.min) / (nextRealm.min - currentRealm.min)) * 100))
+    : 100;
+
+  const prevRealmRef = useRef(realmIdx);
+  useEffect(() => {
+    if (theme === 'green' && realmIdx > prevRealmRef.current) {
+      window.dispatchEvent(new CustomEvent('jiraiya-xianxia-burst'));
+      showToast?.(
+        isEn
+          ? `⚡ Realm Breakthrough! Entered ${currentRealm.en}`
+          : `⚡ ĐỘT PHÁ CẢNH GIỚI! Đã bước vào ${currentRealm.vi}`,
+        'success'
+      );
+    }
+    prevRealmRef.current = realmIdx;
+  }, [realmIdx, theme, currentRealm, isEn, showToast]);
+
+  const handleConsumeElixir = () => {
+    const next = elixirQi + 3;
+    setElixirQi(next);
+    localStorage.setItem(elixirKey, String(next));
+    window.dispatchEvent(new CustomEvent('jiraiya-xianxia-burst'));
+    showToast?.(
+      isEn ? '💊 Consumed Spirit Elixir (+3 Qi)!' : '💊 Luyện hóa Tụ Linh Đan (+3 Linh lực)!',
+      'success'
+    );
+  };
+
+  const handleSwordForm = () => {
+    window.dispatchEvent(new CustomEvent('jiraiya-xianxia-burst'));
+    showToast?.(
+      isEn ? '⚔️ Myriad Swords Formation activated!' : '⚔️ Khai mở Pháp Trận · Vạn Kiếm Quy Tông!',
+      'info'
+    );
+  };
 
   const activeNavId =
     route.tab === 'project-detail'
@@ -165,6 +243,35 @@ export default function Sidebar() {
             ))}
           </ul>
         </div>
+
+        {theme === 'green' && !sidebarCollapsed && (
+          <div className="xianxia-sect-card">
+            <div className="xianxia-sect-header">
+              <span>⛩️ {isEn ? 'Jade Sword Sect' : 'Thanh Ngọc Kiếm Tông'}</span>
+              <span className="xianxia-realm-badge">{isEn ? currentRealm.en : currentRealm.vi}</span>
+            </div>
+            <div className="xianxia-sect-meta">
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {activeProject?.name || (isEn ? 'Inner Sect' : 'Nội Môn')}
+              </span>
+              <span>
+                {totalQi}
+                {nextRealm ? `/${nextRealm.min}` : '+'} {isEn ? 'Qi' : 'Khí'}
+              </span>
+            </div>
+            <div className="xianxia-qi-track">
+              <div className="xianxia-qi-fill" style={{ width: `${realmProgress}%` }} />
+            </div>
+            <div className="xianxia-sect-actions">
+              <button type="button" className="xianxia-mini-btn" onClick={handleConsumeElixir}>
+                💊 {isEn ? 'Elixir +3' : 'Đan Dược'}
+              </button>
+              <button type="button" className="xianxia-mini-btn" onClick={handleSwordForm}>
+                ⚔️ {isEn ? 'Sword Array' : 'Ngự Kiếm'}
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="sidebar-footer">
           <div className="sidebar-user-card" onClick={() => navigate('settings')} style={{ cursor: 'pointer' }}>
