@@ -2752,6 +2752,16 @@ html[data-theme="jiraiya"] .auth-banner {
 }
 
 /* Mobile Responsive Breakpoint for Login (<= 768px) */
+@media (max-width: 900px) {
+    .sidebar-backdrop {
+        z-index: 998 !important;
+    }
+    .app-sidebar,
+    .app-sidebar.mobile-open {
+        z-index: 1000 !important;
+    }
+}
+
 @media (max-width: 768px) {
     .auth-wrapper {
         flex-direction: column !important;
@@ -3046,6 +3056,16 @@ html[data-theme="jiraiya"] .nav-item.active {
         display: grid !important;
         grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)) !important;
         gap: 6px !important;
+    }
+}
+
+@media (max-width: 900px) {
+    .sidebar-backdrop {
+        z-index: 998 !important;
+    }
+    .app-sidebar,
+    .app-sidebar.mobile-open {
+        z-index: 1000 !important;
     }
 }
 
@@ -5312,6 +5332,16 @@ html[data-ambient-effects="off"] #tf-theme-ambient-canvas {
     }
     .user-profile-menu .user-name-role {
         display: none !important;
+    }
+}
+
+@media (max-width: 900px) {
+    .sidebar-backdrop {
+        z-index: 998 !important;
+    }
+    .app-sidebar,
+    .app-sidebar.mobile-open {
+        z-index: 1000 !important;
     }
 }
 
