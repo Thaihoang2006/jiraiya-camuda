@@ -1,0 +1,12 @@
+.git
+.gradle
+build
+frontend/node_modules
+frontend/dist
+*.log
+.env
+.env.*
+!.env.stagging.example
+latest_prompt.txt
+scratch_user_req.txt
+frontend-test.js
