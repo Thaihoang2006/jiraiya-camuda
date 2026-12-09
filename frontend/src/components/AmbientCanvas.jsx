@@ -416,6 +416,7 @@ function createWindStreak(cfg, w, h, randomX) {
 export default function AmbientCanvas() {
   const canvasRef = useRef(null);
   const swordRainRef = useRef(null);
+  const ascensionRef = useRef(null);
   const shockwavesRef = useRef([]);
   const pointerRef = useRef({
     targetX: (typeof window !== 'undefined' ? window.innerWidth : 1200) * 0.62,
@@ -446,50 +447,91 @@ export default function AmbientCanvas() {
     let burstTimer = null;
     let bannerTimer = null;
 
-    const spawnSwordFormation = (level, countOverride) => {
+    const spawnSwordPhalanx = (level) => {
       const w = window.innerWidth || 1200;
       const h = window.innerHeight || 800;
       const cx = pointerRef.current.active ? pointerRef.current.targetX : w * 0.56;
       const cy = pointerRef.current.active ? pointerRef.current.targetY : h * 0.48;
-      const total = countOverride || 22 + level * 4;
+      const cols = 4 + Math.min(2, Math.floor(level / 2));
+      const rows = 6 + Math.min(2, Math.floor(level / 3));
       const swords = [];
-      for (let i = 0; i < total; i++) {
-        const ring = i < total / 2 ? 1 : 2;
-        const ringIdx = ring === 1 ? i : i - Math.floor(total / 2);
-        const ringCount = ring === 1 ? Math.floor(total / 2) : Math.ceil(total / 2);
-        const angle = (Math.PI * 2 * ringIdx) / ringCount + (ring === 2 ? Math.PI / ringCount : 0);
-        const radius = ring === 1 ? 66 : 118;
-        swords.push({
-          x: cx,
-          y: cy,
-          vx: 0,
-          vy: 0,
-          heading: angle,
-          ringRadius: radius,
-          ringDir: ring === 1 ? 1 : -1,
-          angle,
-          launchDelay: 3400 + ringIdx * 30 + (ring - 1) * 160,
-          launched: false,
-          speed: 10.5 + level * 1.2 + ring * 1.5,
-          size: 20 + level * 2.2,
-          color: i % 3 === 0 ? '#FBBF24' : i % 2 === 0 ? '#5EEAD4' : '#2DD4BF',
-        });
+      for (let c = 0; c < cols; c++) {
+        for (let r = 0; r < rows; r++) {
+          const offsetX = -46 - c * 34;
+          const offsetY = (r - (rows - 1) / 2) * 30 + (c % 2 === 1 ? 14 : 0);
+          swords.push({
+            col: c,
+            row: r,
+            offsetX,
+            offsetY,
+            x: cx + offsetX - 40,
+            y: cy + offsetY,
+            vx: 0,
+            vy: 0,
+            heading: -0.15,
+            launchDelay: 3500 + c * 180 + r * 22,
+            launched: false,
+            speed: 14.5 + level * 1.3,
+            size: 21 + level * 2.2,
+            color: (c + r) % 3 === 0 ? '#FBBF24' : (c + r) % 2 === 0 ? '#5EEAD4' : '#2DD4BF',
+          });
+        }
       }
       swordRainRef.current = {
         startedAt: performance.now(),
         cx,
         cy,
+        prevCx: cx,
+        prevCy: cy,
+        formAngle: -0.15,
+        cols,
+        rows,
         level,
         swords,
       };
       setBursting(true);
       if (burstTimer) window.clearTimeout(burstTimer);
-      burstTimer = window.setTimeout(() => setBursting(false), 4200);
+      burstTimer = window.setTimeout(() => setBursting(false), 4400);
+    };
+
+    const spawnScreenAscension = (level) => {
+      const w = window.innerWidth || 1200;
+      const h = window.innerHeight || 800;
+      const cols = level >= 5 ? 8 : 6;
+      const rows = level >= 5 ? 9 : 7;
+      const swords = [];
+      for (let c = 0; c < cols; c++) {
+        const colX = ((c + 0.5) / cols) * w;
+        for (let r = 0; r < rows; r++) {
+          const rowY = ((r + 0.6) / (rows + 0.2)) * h;
+          const launchDelay = 1150 + Math.abs(c - (cols - 1) / 2) * 140 + r * 32;
+          const dirAngle = -Math.PI / 2 + (colX - w * 0.5) * 0.00045;
+          swords.push({
+            x: colX,
+            y: rowY,
+            baseY: rowY,
+            col: c,
+            row: r,
+            angle: dirAngle,
+            launchDelay,
+            launched: false,
+            speed: 15 + level * 1.4 + (r % 3) * 1.5,
+            size: level >= 5 ? rand(26, 38) : rand(22, 32),
+            color: (c + r) % 3 === 0 ? '#FBBF24' : (c + r) % 2 === 0 ? '#5EEAD4' : '#FEF08A',
+          });
+        }
+      }
+      ascensionRef.current = {
+        startedAt: performance.now(),
+        duration: level >= 5 ? 4600 : 3600,
+        level,
+        swords,
+      };
     };
 
     const onSwordRain = (e) => {
       const level = e?.detail?.level ?? xianxiaLevelRef.current;
-      spawnSwordFormation(level);
+      spawnSwordPhalanx(level);
     };
 
     const onBreakthrough = (e) => {
@@ -497,18 +539,18 @@ export default function AmbientCanvas() {
       const level = Math.max(1, Number(detail.level || 1));
       const w = window.innerWidth || 1200;
       const h = window.innerHeight || 800;
-      const cx = w * 0.55;
+      const cx = w * 0.54;
       const cy = h * 0.5;
 
-      const waveCount = level + 1;
+      const waveCount = level >= 5 ? 6 : level + 1;
       for (let i = 0; i < waveCount; i++) {
         shockwavesRef.current.push({
           cx,
           cy,
           radius: 12,
-          maxRadius: Math.max(w, h) * (0.45 + level * 0.12),
-          speed: 7 + i * 2.2,
-          delay: i * 160,
+          maxRadius: Math.max(w, h) * (0.5 + level * 0.14),
+          speed: 7.5 + i * 2.4,
+          delay: i * 150,
           bornAt: performance.now(),
           color:
             level >= 5
@@ -520,19 +562,21 @@ export default function AmbientCanvas() {
                   ? '#FBBF24'
                   : '#2DD4BF'
                 : '#10B981',
-          lineWidth: 2 + level * 0.5,
+          lineWidth: 2.5 + level * 0.6,
           lightning: level >= 4,
           level,
         });
       }
 
-      if (level >= 3) {
-        spawnSwordFormation(level, 18 + level * 5);
-      } else {
-        setBursting(true);
-        if (burstTimer) window.clearTimeout(burstTimer);
-        burstTimer = window.setTimeout(() => setBursting(false), 2600);
+      if (level >= 4) {
+        spawnScreenAscension(level);
+      } else if (level >= 3) {
+        spawnSwordPhalanx(level);
       }
+
+      setBursting(true);
+      if (burstTimer) window.clearTimeout(burstTimer);
+      burstTimer = window.setTimeout(() => setBursting(false), level >= 5 ? 4500 : 3000);
 
       setBreakthroughBanner({
         level,
@@ -540,7 +584,7 @@ export default function AmbientCanvas() {
         titleEn: detail.titleEn || '',
       });
       if (bannerTimer) window.clearTimeout(bannerTimer);
-      bannerTimer = window.setTimeout(() => setBreakthroughBanner(null), 2800);
+      bannerTimer = window.setTimeout(() => setBreakthroughBanner(null), level >= 5 ? 3800 : 2900);
     };
 
     window.addEventListener('jiraiya-xianxia-sword-rain', onSwordRain);
@@ -555,6 +599,7 @@ export default function AmbientCanvas() {
 
   useEffect(() => {
     swordRainRef.current = null;
+    ascensionRef.current = null;
     shockwavesRef.current = [];
     if (theme !== 'green') setBreakthroughBanner(null);
     const canvas = canvasRef.current;
@@ -651,73 +696,215 @@ export default function AmbientCanvas() {
           });
         }
 
+        if (ascensionRef.current) {
+          const asc = ascensionRef.current;
+          const elapsed = performance.now() - asc.startedAt;
+          const totalDur = asc.duration;
+          const envAlpha = elapsed < 400 ? elapsed / 400 : Math.max(0, 1 - (elapsed - (totalDur - 900)) / 900);
+
+          if (envAlpha > 0.02) {
+            // 1. Full-screen Golden-Jade Heaven Wash & Descending God-Ray Pillars
+            const bgWash = ctx.createRadialGradient(w * 0.52, h * 0.45, 20, w * 0.52, h * 0.45, Math.max(w, h) * 0.75);
+            bgWash.addColorStop(0, `rgba(251, 191, 36, ${0.22 * envAlpha})`);
+            bgWash.addColorStop(0.45, `rgba(45, 212, 191, ${0.14 * envAlpha})`);
+            bgWash.addColorStop(1, 'rgba(15, 118, 110, 0)');
+            ctx.fillStyle = bgWash;
+            ctx.fillRect(0, 0, w, h);
+
+            const pillars = asc.level >= 5 ? 7 : 4;
+            for (let pIdx = 0; pIdx < pillars; pIdx++) {
+              const px = ((pIdx + 0.5) / pillars) * w + Math.sin(elapsed * 0.002 + pIdx) * 18;
+              const pw = (asc.level >= 5 ? 70 : 50) + (pIdx % 2) * 30;
+              const pGrad = ctx.createLinearGradient(px, 0, px, h);
+              pGrad.addColorStop(0, `rgba(254, 240, 138, ${0.26 * envAlpha})`);
+              pGrad.addColorStop(0.55, `rgba(94, 234, 212, ${0.14 * envAlpha})`);
+              pGrad.addColorStop(1, 'rgba(15, 118, 110, 0)');
+              ctx.fillStyle = pGrad;
+              ctx.fillRect(px - pw / 2, 0, pw, h);
+            }
+
+            // 2. Screen-Spanning Celestial Bagua & Star Pháp Trận
+            const maxR = Math.min(w, h) * (asc.level >= 5 ? 0.46 : 0.36);
+            ctx.save();
+            ctx.translate(w * 0.52, h * 0.5);
+            ctx.globalAlpha = envAlpha * 0.72;
+            ctx.save();
+            ctx.rotate(elapsed * 0.0012);
+            ctx.strokeStyle = '#FBBF24';
+            ctx.lineWidth = 2.2;
+            ctx.shadowColor = '#FBBF24';
+            ctx.shadowBlur = 24;
+            ctx.setLineDash([14, 8]);
+            ctx.beginPath();
+            ctx.arc(0, 0, maxR, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.beginPath();
+            for (let v = 0; v < 8; v++) {
+              const a = (Math.PI * 2 * v) / 8;
+              const vx = Math.cos(a) * maxR * 0.92;
+              const vy = Math.sin(a) * maxR * 0.92;
+              if (v === 0) ctx.moveTo(vx, vy);
+              else ctx.lineTo(vx, vy);
+            }
+            ctx.closePath();
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.save();
+            ctx.rotate(-elapsed * 0.0018);
+            ctx.strokeStyle = '#5EEAD4';
+            ctx.lineWidth = 1.8;
+            ctx.shadowColor = '#5EEAD4';
+            ctx.shadowBlur = 18;
+            ctx.beginPath();
+            ctx.arc(0, 0, maxR * 0.68, 0, Math.PI * 2);
+            ctx.stroke();
+            for (let t = 0; t < 2; t++) {
+              ctx.beginPath();
+              for (let k = 0; k < 3; k++) {
+                const a = (Math.PI * 2 * k) / 3 + t * Math.PI;
+                const tx = Math.cos(a) * maxR * 0.65;
+                const ty = Math.sin(a) * maxR * 0.65;
+                if (k === 0) ctx.moveTo(tx, ty);
+                else ctx.lineTo(tx, ty);
+              }
+              ctx.closePath();
+              ctx.stroke();
+            }
+            ctx.restore();
+            ctx.restore();
+
+            // 3. Cửu Thiên Lôi Kiếp lightning arcs during initial burst
+            if (asc.level >= 5 && elapsed < 1400 && Math.floor(elapsed / 80) % 2 === 0) {
+              drawLightningBolt(ctx, w * 0.18, 0, w * 0.48, h * 0.45, '#FDE047');
+              drawLightningBolt(ctx, w * 0.84, 0, w * 0.56, h * 0.48, '#5EEAD4');
+            }
+          }
+
+          // 4. Full-Screen Towering Vertical Ranks of Immortal Swords (Vạn Kiếm Triều Tông)
+          let ascActive = 0;
+          asc.swords.forEach((sw) => {
+            if (elapsed < sw.launchDelay) {
+              ascActive++;
+              const appear = Math.min(1, elapsed / 380);
+              const bobY = sw.baseY + Math.sin(elapsed * 0.008 + sw.col + sw.row) * 4;
+              ctx.save();
+              ctx.translate(sw.x, bobY);
+              ctx.rotate(sw.angle);
+              ctx.globalAlpha = appear * 0.94;
+              drawFlyingSword(ctx, sw.size, sw.color);
+              ctx.restore();
+            } else {
+              sw.x += Math.cos(sw.angle) * sw.speed;
+              sw.y += Math.sin(sw.angle) * sw.speed;
+              if (sw.x > -160 && sw.x < w + 160 && sw.y > -160 && sw.y < h + 160) {
+                ascActive++;
+                ctx.save();
+                ctx.translate(sw.x, sw.y);
+                ctx.rotate(sw.angle);
+                ctx.globalAlpha = 0.96;
+                drawFlyingSword(ctx, sw.size * 1.25, sw.color);
+                ctx.restore();
+              }
+            }
+          });
+
+          if (ascActive === 0 && envAlpha <= 0.02) {
+            ascensionRef.current = null;
+          }
+        }
+
         if (swordRainRef.current) {
           const sr = swordRainRef.current;
           const ptr = pointerRef.current;
-          sr.cx += (ptr.targetX - sr.cx) * 0.14;
-          sr.cy += (ptr.targetY - sr.cy) * 0.14;
+          const moveDx = ptr.targetX - sr.prevCx;
+          const moveDy = ptr.targetY - sr.prevCy;
+          sr.prevCx = sr.cx;
+          sr.prevCy = sr.cy;
+          sr.cx += (ptr.targetX - sr.cx) * 0.16;
+          sr.cy += (ptr.targetY - sr.cy) * 0.16;
+
+          const moveMag = Math.hypot(moveDx, moveDy);
+          if (moveMag > 1.8) {
+            const targetAngle = Math.atan2(moveDy, moveDx);
+            let diff = targetAngle - sr.formAngle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            sr.formAngle += diff * 0.18;
+          } else {
+            const restAngle = -0.15;
+            let diff = restAngle - sr.formAngle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            sr.formAngle += diff * 0.05;
+          }
 
           const elapsed = performance.now() - sr.startedAt;
-          const gateAlpha = elapsed < 360 ? elapsed / 360 : elapsed < 3400 ? 0.85 : Math.max(0, 0.85 - (elapsed - 3400) / 700);
+          const gateAlpha = elapsed < 300 ? elapsed / 300 : elapsed < 3500 ? 0.72 : Math.max(0, 0.72 - (elapsed - 3500) / 700);
 
           if (gateAlpha > 0.02) {
             ctx.save();
             ctx.translate(sr.cx, sr.cy);
-            ctx.rotate(elapsed * 0.0028);
-            ctx.globalAlpha = gateAlpha * 0.65;
+            ctx.rotate(sr.formAngle);
+            ctx.globalAlpha = gateAlpha * 0.55;
             ctx.strokeStyle = '#5EEAD4';
-            ctx.lineWidth = 1.6;
+            ctx.lineWidth = 1.5;
             ctx.shadowColor = '#2DD4BF';
-            ctx.shadowBlur = 16;
-            ctx.setLineDash([8, 6]);
-            ctx.beginPath();
-            ctx.arc(0, 0, 108 + sr.level * 7, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.strokeStyle = '#FBBF24';
-            ctx.beginPath();
-            ctx.arc(0, 0, 62 + sr.level * 5, 0, Math.PI * 2);
-            ctx.stroke();
+            ctx.shadowBlur = 12;
+            for (let c = 0; c < sr.cols; c++) {
+              const lx = -46 - c * 34;
+              const halfH = ((sr.rows - 1) * 30) / 2 + 12;
+              ctx.beginPath();
+              ctx.moveTo(lx, -halfH);
+              ctx.lineTo(lx, halfH);
+              ctx.stroke();
+            }
             ctx.restore();
           }
 
+          const cosA = Math.cos(sr.formAngle);
+          const sinA = Math.sin(sr.formAngle);
           let activeCount = 0;
           sr.swords.forEach((sw) => {
             if (elapsed < sw.launchDelay) {
               activeCount++;
-              const gatherScale = Math.min(1, elapsed / 260);
-              const spinAngle = sw.angle + elapsed * 0.0032 * sw.ringDir;
-              const tx = sr.cx + Math.cos(spinAngle) * sw.ringRadius * gatherScale;
-              const ty = sr.cy + Math.sin(spinAngle) * sw.ringRadius * gatherScale;
-              sw.vx = (tx - sw.x) * 0.18;
-              sw.vy = (ty - sw.y) * 0.18;
+              const gatherScale = Math.min(1, elapsed / 240);
+              const bob = Math.sin(elapsed * 0.006 + sw.row * 0.7 + sw.col * 0.4) * 3;
+              const rx = sw.offsetX * gatherScale;
+              const ry = (sw.offsetY + bob) * gatherScale;
+              const tx = sr.cx + rx * cosA - ry * sinA;
+              const ty = sr.cy + rx * sinA + ry * cosA;
+              sw.vx = (tx - sw.x) * 0.24;
+              sw.vy = (ty - sw.y) * 0.24;
               sw.x += sw.vx;
               sw.y += sw.vy;
-              const velMag = Math.hypot(sw.vx, sw.vy);
-              sw.heading = velMag > 0.6 ? Math.atan2(sw.vy, sw.vx) : spinAngle + (Math.PI / 2) * sw.ringDir;
+              sw.heading = sr.formAngle;
 
               ctx.save();
               ctx.translate(sw.x, sw.y);
               ctx.rotate(sw.heading);
-              ctx.globalAlpha = gatherScale * 0.94;
+              ctx.globalAlpha = gatherScale * 0.95;
               drawFlyingSword(ctx, sw.size, sw.color);
               ctx.restore();
             } else {
               if (!sw.launched) {
                 sw.launched = true;
-                const outAngle = Math.atan2(sw.y - sr.cy, sw.x - sr.cx) || sw.heading;
-                sw.vx = Math.cos(outAngle) * sw.speed;
-                sw.vy = Math.sin(outAngle) * sw.speed;
-                sw.heading = outAngle;
+                const spread = (sw.row - (sr.rows - 1) / 2) * 0.025;
+                const shootAngle = sr.formAngle + spread;
+                sw.vx = Math.cos(shootAngle) * sw.speed;
+                sw.vy = Math.sin(shootAngle) * sw.speed;
+                sw.heading = shootAngle;
               }
               sw.x += sw.vx;
               sw.y += sw.vy;
-              if (sw.x > -140 && sw.x < w + 140 && sw.y > -140 && sw.y < h + 140) {
+              if (sw.x > -160 && sw.x < w + 160 && sw.y > -160 && sw.y < h + 160) {
                 activeCount++;
                 ctx.save();
                 ctx.translate(sw.x, sw.y);
                 ctx.rotate(sw.heading);
                 ctx.globalAlpha = 0.96;
-                drawFlyingSword(ctx, sw.size * 1.15, sw.color);
+                drawFlyingSword(ctx, sw.size * 1.2, sw.color);
                 ctx.restore();
               }
             }
