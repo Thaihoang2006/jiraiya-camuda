@@ -5048,7 +5048,7 @@ html[data-theme="green"] .auth-banner {
 }
 
 html[data-theme="green"] #tf-theme-ambient-canvas {
-    z-index: 75;
+    z-index: 110;
 }
 
 .xianxia-center-array {
@@ -5140,8 +5140,8 @@ html[data-theme="green"] #tf-theme-ambient-canvas {
 
 .xianxia-sect-actions {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 5px;
 }
 
 .xianxia-mini-btn {
@@ -5157,10 +5157,67 @@ html[data-theme="green"] #tf-theme-ambient-canvas {
     white-space: nowrap;
 }
 
+.xianxia-reset-btn {
+    padding: 4px 7px;
+    color: #FDE68A;
+    border-color: rgba(251, 191, 36, 0.35);
+}
+
 .xianxia-mini-btn:hover {
     background: rgba(20, 184, 166, 0.55);
     border-color: #FBBF24;
     transform: translateY(-1px);
+}
+
+@keyframes xianxiaBannerPop {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.72); }
+    16% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+    82% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -56%) scale(0.95); }
+}
+
+.xianxia-breakthrough-banner {
+    position: fixed;
+    top: 46%;
+    left: 54%;
+    transform: translate(-50%, -50%);
+    z-index: 250;
+    pointer-events: none !important;
+    padding: 16px 34px;
+    border-radius: 14px;
+    text-align: center;
+    background: linear-gradient(145deg, rgba(7, 30, 23, 0.92), rgba(15, 118, 110, 0.88));
+    border: 1.5px solid rgba(94, 234, 212, 0.72);
+    box-shadow: 0 0 36px rgba(45, 212, 191, 0.45), 0 12px 32px rgba(0, 0, 0, 0.35);
+    animation: xianxiaBannerPop 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.xianxia-breakthrough-banner.level-2,
+.xianxia-breakthrough-banner.level-3 {
+    border-color: #FBBF24;
+    box-shadow: 0 0 42px rgba(251, 191, 36, 0.55), 0 0 22px rgba(45, 212, 191, 0.45);
+}
+
+.xianxia-breakthrough-banner.level-4,
+.xianxia-breakthrough-banner.level-5 {
+    background: linear-gradient(145deg, rgba(17, 24, 39, 0.95), rgba(15, 118, 110, 0.9), rgba(180, 83, 9, 0.75));
+    border: 2px solid #FDE68A;
+    box-shadow: 0 0 58px rgba(251, 191, 36, 0.78), 0 0 90px rgba(94, 234, 212, 0.55);
+}
+
+.xianxia-bt-kicker {
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: #FDE68A;
+    margin-bottom: 4px;
+}
+
+.xianxia-bt-title {
+    font-size: 22px;
+    font-weight: 800;
+    color: #FFFFFF;
+    text-shadow: 0 0 16px rgba(94, 234, 212, 0.85);
 }
 
 .xianxia-corner-scene {

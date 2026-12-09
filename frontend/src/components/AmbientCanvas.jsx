@@ -133,26 +133,195 @@ function drawFlyingSword(ctx, len, color) {
   ctx.fillRect(-len * 0.58, -1.5, len * 0.24, 3);
 }
 
-function drawElixirPill(ctx, radius, color, ts, phase) {
-  const pulse = 1 + 0.14 * Math.sin(ts * 0.005 + phase);
-  const r = radius * pulse;
-  // Outer aura ring
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1;
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 12;
+function drawGreatSword(ctx, level, ts) {
+  const len = 34 + level * 6.5;
+  const bladeWidth = 3.2 + level * 0.48;
+  const glowColor = level >= 4 ? '#FBBF24' : level >= 2 ? '#2DD4BF' : '#5EEAD4';
+
+  // Tier 4-5: Spinning celestial halo behind the guard
+  if (level >= 4) {
+    ctx.save();
+    ctx.translate(-len * 0.24, 0);
+    ctx.rotate(ts * 0.0022);
+    ctx.strokeStyle = level >= 5 ? 'rgba(251, 191, 36, 0.72)' : 'rgba(94, 234, 212, 0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 14 + level * 2.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  // Tier 4-5: Twin energy spirit-wings at crossguard
+  if (level >= 4) {
+    ctx.save();
+    ctx.fillStyle = level >= 5 ? 'rgba(251, 191, 36, 0.34)' : 'rgba(45, 212, 191, 0.3)';
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = 12;
+    for (const dir of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(-len * 0.28, dir * 4);
+      ctx.quadraticCurveTo(-len * 0.52, dir * (16 + level * 2), -len * 0.85, dir * (11 + level));
+      ctx.quadraticCurveTo(-len * 0.48, dir * 7, -len * 0.34, dir * 3);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Main sword blade gradient
+  const bladeGrad = ctx.createLinearGradient(-len * 0.35, 0, len * 0.9, 0);
+  if (level >= 5) {
+    bladeGrad.addColorStop(0, '#FEF3C7');
+    bladeGrad.addColorStop(0.5, '#5EEAD4');
+    bladeGrad.addColorStop(1, '#FFFFFF');
+  } else if (level >= 2) {
+    bladeGrad.addColorStop(0, '#99F6E4');
+    bladeGrad.addColorStop(0.55, '#ECFEFF');
+    bladeGrad.addColorStop(1, '#FFFFFF');
+  } else {
+    bladeGrad.addColorStop(0, '#CBD5E1');
+    bladeGrad.addColorStop(1, '#F8FAFC');
+  }
+
+  ctx.save();
+  ctx.fillStyle = bladeGrad;
+  ctx.shadowColor = glowColor;
+  ctx.shadowBlur = 8 + level * 3.2;
   ctx.beginPath();
-  ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
-  ctx.stroke();
-  // Core pill gradient
-  const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
-  grad.addColorStop(0, '#FFFBEB');
-  grad.addColorStop(0.55, color);
-  grad.addColorStop(1, '#0F766E');
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.moveTo(len * 0.92, 0);
+  ctx.lineTo(len * 0.16, -bladeWidth);
+  ctx.lineTo(-len * 0.3, -bladeWidth * 0.65);
+  ctx.lineTo(-len * 0.3, bladeWidth * 0.65);
+  ctx.lineTo(len * 0.16, bladeWidth);
+  ctx.closePath();
   ctx.fill();
+
+  // Tier 1+: Jade spine / golden fuller rune along the blade
+  if (level >= 1) {
+    ctx.strokeStyle = level >= 3 ? '#FBBF24' : '#0F766E';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.22, 0);
+    ctx.lineTo(len * 0.66, 0);
+    ctx.stroke();
+  }
+
+  // Tier 3+: Glowing rune ticks along blade
+  if (level >= 3) {
+    ctx.fillStyle = '#FDE68A';
+    for (let r = 0; r < level; r++) {
+      const rx = len * (0.04 + r * 0.12);
+      ctx.fillRect(rx, -1.2, 2.5, 2.4);
+    }
+  }
+  ctx.restore();
+
+  // Crossguard (evolves from silver bar -> winged gold -> phoenix crescent)
+  ctx.save();
+  ctx.fillStyle = level >= 1 ? '#FBBF24' : '#94A3B8';
+  ctx.shadowColor = level >= 2 ? '#F59E0B' : 'transparent';
+  ctx.shadowBlur = level >= 2 ? 8 : 0;
+  if (level >= 3) {
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.28, 0);
+    ctx.quadraticCurveTo(-len * 0.16, -11 - level, -len * 0.36, -12 - level);
+    ctx.lineTo(-len * 0.34, 0);
+    ctx.lineTo(-len * 0.36, 12 + level);
+    ctx.quadraticCurveTo(-len * 0.16, 11 + level, -len * 0.28, 0);
+    ctx.fill();
+  } else {
+    const guardHalf = 6.5 + level * 1.6;
+    ctx.fillRect(-len * 0.32, -guardHalf, 3.2, guardHalf * 2);
+  }
+
+  // Tier 2+: Golden Core / Jade jewel embedded in guard
+  if (level >= 2) {
+    ctx.fillStyle = level >= 4 ? '#5EEAD4' : '#F59E0B';
+    ctx.beginPath();
+    ctx.arc(-len * 0.3, 0, 2.8 + level * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Hilt & Jade Pommel
+  ctx.fillStyle = '#0F766E';
+  ctx.fillRect(-len * 0.56, -1.8, len * 0.24, 3.6);
+  ctx.fillStyle = '#FBBF24';
+  ctx.beginPath();
+  ctx.arc(-len * 0.58, 0, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Tier 2+: Orbiting spirit motes / mini swords around the Great Sword
+  const orbCount = level >= 5 ? 6 : level >= 4 ? 4 : level >= 3 ? 3 : level >= 2 ? 2 : 0;
+  if (orbCount > 0) {
+    const orbitRx = 16 + level * 3;
+    const orbitRy = 8 + level * 1.4;
+    for (let k = 0; k < orbCount; k++) {
+      const theta = ts * (0.003 + level * 0.0004) + (Math.PI * 2 * k) / orbCount;
+      const ox = -len * 0.05 + Math.cos(theta) * orbitRx;
+      const oy = Math.sin(theta) * orbitRy;
+      ctx.save();
+      ctx.translate(ox, oy);
+      if (level >= 3) {
+        ctx.rotate(theta + Math.PI / 2);
+        ctx.fillStyle = k % 2 === 0 ? '#5EEAD4' : '#FBBF24';
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = 6;
+        ctx.beginPath();
+        ctx.moveTo(6, 0);
+        ctx.lineTo(-3, -1.6);
+        ctx.lineTo(-3, 1.6);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#FDE68A';
+        ctx.shadowColor = '#FBBF24';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  // Tier 5: Crackling golden-cyan Dao lightning around the blade
+  if (level >= 5 && Math.sin(ts * 0.025) > -0.2) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(253, 224, 71, 0.8)';
+    ctx.lineWidth = 1.2;
+    ctx.shadowColor = '#FBBF24';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.25, (Math.random() - 0.5) * 8);
+    ctx.lineTo(len * 0.1, (Math.random() - 0.5) * 14);
+    ctx.lineTo(len * 0.45, (Math.random() - 0.5) * 12);
+    ctx.lineTo(len * 0.82, (Math.random() - 0.5) * 5);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawLightningBolt(ctx, x1, y1, x2, y2, color) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.2;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 16;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  const segs = 7;
+  for (let i = 1; i < segs; i++) {
+    const t = i / segs;
+    const jx = x1 + (x2 - x1) * t + (Math.random() - 0.5) * 44;
+    const jy = y1 + (y2 - y1) * t + (Math.random() - 0.5) * 20;
+    ctx.lineTo(jx, jy);
+  }
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function createParticle(cfg, w, h, randomY) {
@@ -184,21 +353,14 @@ function createParticle(cfg, w, h, randomY) {
     }
   } else if (cfg.kind === 'xianxia') {
     const roll = Math.random();
-    if (roll < 0.18) {
+    if (roll < 0.14) {
       variant = 'sword';
       color = pick(['#5EEAD4', '#2DD4BF', '#FBBF24']);
-      size = rand(18, 28);
-      alpha = rand(0.65, 0.92);
-      vx = rand(2.2, 3.8);
-      vy = rand(-0.65, -0.2);
-    } else if (roll < 0.34) {
-      variant = 'elixir';
-      color = pick(['#FBBF24', '#2DD4BF', '#F59E0B']);
-      size = rand(4.5, 7.2);
-      alpha = rand(0.62, 0.9);
-      vx = rand(-0.18, 0.28);
-      vy = rand(-0.75, -0.35);
-    } else if (roll < 0.74) {
+      size = rand(18, 26);
+      alpha = rand(0.55, 0.85);
+      vx = rand(2.2, 3.6);
+      vy = rand(-0.6, -0.18);
+    } else if (roll < 0.72) {
       variant = 'bamboo';
       color = pick(['#0F766E', '#15803D', '#10B981', '#34D399']);
       size = rand(7, 14);
@@ -253,63 +415,144 @@ function createWindStreak(cfg, w, h, randomX) {
 
 export default function AmbientCanvas() {
   const canvasRef = useRef(null);
-  const burstSwordsRef = useRef([]);
+  const swordRainRef = useRef(null);
+  const shockwavesRef = useRef([]);
+  const pointerRef = useRef({
+    targetX: (typeof window !== 'undefined' ? window.innerWidth : 1200) * 0.62,
+    targetY: (typeof window !== 'undefined' ? window.innerHeight : 800) * 0.45,
+    x: (typeof window !== 'undefined' ? window.innerWidth : 1200) * 0.62,
+    y: (typeof window !== 'undefined' ? window.innerHeight : 800) * 0.45,
+    angle: -0.45,
+    trail: [],
+    active: false,
+  });
   const [bursting, setBursting] = React.useState(false);
-  const { theme, ambientEnabled } = useTheme();
+  const [breakthroughBanner, setBreakthroughBanner] = React.useState(null);
+  const { theme, ambientEnabled, xianxiaLevel = 0 } = useTheme();
+  const xianxiaLevelRef = useRef(xianxiaLevel);
+  xianxiaLevelRef.current = xianxiaLevel;
 
   useEffect(() => {
-    let timer = null;
-    const onBurst = () => {
-      setBursting(true);
+    const onMove = (e) => {
+      pointerRef.current.targetX = e.clientX;
+      pointerRef.current.targetY = e.clientY;
+      pointerRef.current.active = true;
+    };
+    window.addEventListener('mousemove', onMove, { passive: true });
+    return () => window.removeEventListener('mousemove', onMove);
+  }, []);
+
+  useEffect(() => {
+    let burstTimer = null;
+    let bannerTimer = null;
+
+    const spawnSwordFormation = (level, countOverride) => {
       const w = window.innerWidth || 1200;
       const h = window.innerHeight || 800;
-      const extra = [];
-      for (let i = 0; i < 10; i++) {
-        extra.push({
-          x: -rand(10, 140) - i * 28,
-          y: rand(h * 0.25, h * 0.88),
-          vx: rand(4.8, 7.6),
-          vy: rand(-1.6, -0.5),
-          size: rand(22, 32),
-          color: pick(['#5EEAD4', '#FBBF24', '#2DD4BF']),
-          alpha: 0.92,
-          variant: 'sword',
-          angle: 0,
-          spin: 0,
-          swayAmp: 0.1,
-          swayPhase: rand(0, Math.PI * 2),
-          oneShot: true,
+      const cx = pointerRef.current.active ? pointerRef.current.targetX : w * 0.56;
+      const cy = pointerRef.current.active ? pointerRef.current.targetY : h * 0.48;
+      const total = countOverride || 22 + level * 4;
+      const swords = [];
+      for (let i = 0; i < total; i++) {
+        const ring = i < total / 2 ? 1 : 2;
+        const ringIdx = ring === 1 ? i : i - Math.floor(total / 2);
+        const ringCount = ring === 1 ? Math.floor(total / 2) : Math.ceil(total / 2);
+        const angle = (Math.PI * 2 * ringIdx) / ringCount + (ring === 2 ? Math.PI / ringCount : 0);
+        const radius = ring === 1 ? 75 : 132;
+        swords.push({
+          cx,
+          cy,
+          ringRadius: radius,
+          angle,
+          launchDelay: 360 + ringIdx * 36 + (ring - 1) * 180,
+          speed: 9.5 + level * 1.1 + ring * 1.4,
+          dist: radius,
+          size: 20 + level * 2.2,
+          color: i % 3 === 0 ? '#FBBF24' : i % 2 === 0 ? '#5EEAD4' : '#2DD4BF',
         });
       }
-      for (let i = 0; i < 6; i++) {
-        extra.push({
-          x: rand(w * 0.15, w * 0.85),
-          y: h - rand(10, 60),
-          vx: rand(-0.4, 0.4),
-          vy: rand(-2.2, -1.2),
-          size: rand(5.5, 8.5),
-          color: '#FBBF24',
-          alpha: 0.95,
-          variant: 'elixir',
-          angle: 0,
-          spin: 0,
-          swayAmp: 0.4,
-          swayPhase: rand(0, Math.PI * 2),
-          oneShot: true,
-        });
-      }
-      burstSwordsRef.current.push(...extra);
-      if (timer) window.clearTimeout(timer);
-      timer = window.setTimeout(() => setBursting(false), 2600);
+      swordRainRef.current = {
+        startedAt: performance.now(),
+        cx,
+        cy,
+        level,
+        swords,
+      };
+      setBursting(true);
+      if (burstTimer) window.clearTimeout(burstTimer);
+      burstTimer = window.setTimeout(() => setBursting(false), 2600);
     };
-    window.addEventListener('jiraiya-xianxia-burst', onBurst);
+
+    const onSwordRain = (e) => {
+      const level = e?.detail?.level ?? xianxiaLevelRef.current;
+      spawnSwordFormation(level);
+    };
+
+    const onBreakthrough = (e) => {
+      const detail = e?.detail || {};
+      const level = Math.max(1, Number(detail.level || 1));
+      const w = window.innerWidth || 1200;
+      const h = window.innerHeight || 800;
+      const cx = w * 0.55;
+      const cy = h * 0.5;
+
+      const waveCount = level + 1;
+      for (let i = 0; i < waveCount; i++) {
+        shockwavesRef.current.push({
+          cx,
+          cy,
+          radius: 12,
+          maxRadius: Math.max(w, h) * (0.45 + level * 0.12),
+          speed: 7 + i * 2.2,
+          delay: i * 160,
+          bornAt: performance.now(),
+          color:
+            level >= 5
+              ? i % 2 === 0
+                ? '#FBBF24'
+                : '#5EEAD4'
+              : level >= 2
+                ? i === 0
+                  ? '#FBBF24'
+                  : '#2DD4BF'
+                : '#10B981',
+          lineWidth: 2 + level * 0.5,
+          lightning: level >= 4,
+          level,
+        });
+      }
+
+      if (level >= 3) {
+        spawnSwordFormation(level, 18 + level * 5);
+      } else {
+        setBursting(true);
+        if (burstTimer) window.clearTimeout(burstTimer);
+        burstTimer = window.setTimeout(() => setBursting(false), 2600);
+      }
+
+      setBreakthroughBanner({
+        level,
+        titleVi: detail.titleVi || '',
+        titleEn: detail.titleEn || '',
+      });
+      if (bannerTimer) window.clearTimeout(bannerTimer);
+      bannerTimer = window.setTimeout(() => setBreakthroughBanner(null), 2800);
+    };
+
+    window.addEventListener('jiraiya-xianxia-sword-rain', onSwordRain);
+    window.addEventListener('jiraiya-xianxia-breakthrough', onBreakthrough);
     return () => {
-      window.removeEventListener('jiraiya-xianxia-burst', onBurst);
-      if (timer) window.clearTimeout(timer);
+      window.removeEventListener('jiraiya-xianxia-sword-rain', onSwordRain);
+      window.removeEventListener('jiraiya-xianxia-breakthrough', onBreakthrough);
+      if (burstTimer) window.clearTimeout(burstTimer);
+      if (bannerTimer) window.clearTimeout(bannerTimer);
     };
   }, []);
 
   useEffect(() => {
+    swordRainRef.current = null;
+    shockwavesRef.current = [];
+    if (theme !== 'green') setBreakthroughBanner(null);
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
 
@@ -366,23 +609,101 @@ export default function AmbientCanvas() {
           ctx.restore();
         }
 
-        if (burstSwordsRef.current.length > 0) {
-          burstSwordsRef.current = burstSwordsRef.current.filter((bp) => {
-            bp.x += bp.vx;
-            bp.y += bp.vy;
-            if (bp.x > w + 120 || bp.y < -80) return false;
+        if (shockwavesRef.current.length > 0) {
+          const nowPerf = performance.now();
+          shockwavesRef.current = shockwavesRef.current.filter((sw) => {
+            const elapsed = nowPerf - sw.bornAt - sw.delay;
+            if (elapsed < 0) return true;
+            sw.radius += sw.speed;
+            const progress = sw.radius / sw.maxRadius;
+            if (progress >= 1) return false;
+
             ctx.save();
-            ctx.translate(bp.x, bp.y);
-            ctx.globalAlpha = bp.alpha;
-            if (bp.variant === 'sword') {
-              ctx.rotate(Math.atan2(bp.vy, bp.vx));
-              drawFlyingSword(ctx, bp.size, bp.color);
-            } else {
-              drawElixirPill(ctx, bp.size, bp.color, ts, bp.swayPhase);
+            ctx.globalAlpha = Math.max(0, (1 - progress) * 0.85);
+            ctx.strokeStyle = sw.color;
+            ctx.lineWidth = sw.lineWidth * (1 - progress * 0.5);
+            ctx.shadowColor = sw.color;
+            ctx.shadowBlur = 18;
+            ctx.beginPath();
+            ctx.arc(sw.cx, sw.cy, sw.radius, 0, Math.PI * 2);
+            ctx.stroke();
+
+            if (sw.lightning && elapsed < 520) {
+              const bolts = sw.level >= 5 ? 4 : 2;
+              for (let b = 0; b < bolts; b++) {
+                const a = (Math.PI * 2 * b) / bolts + elapsed * 0.01;
+                drawLightningBolt(
+                  ctx,
+                  sw.level >= 5 ? sw.cx + (Math.random() - 0.5) * 260 : sw.cx,
+                  sw.level >= 5 ? 0 : sw.cy,
+                  sw.cx + Math.cos(a) * Math.min(sw.radius, 240),
+                  sw.cy + Math.sin(a) * Math.min(sw.radius, 200),
+                  b % 2 === 0 ? '#FBBF24' : '#5EEAD4'
+                );
+              }
             }
             ctx.restore();
             return true;
           });
+        }
+
+        if (swordRainRef.current) {
+          const sr = swordRainRef.current;
+          const elapsed = performance.now() - sr.startedAt;
+          const gateAlpha = elapsed < 420 ? elapsed / 420 : Math.max(0, 1 - (elapsed - 420) / 1400);
+
+          if (gateAlpha > 0.02) {
+            ctx.save();
+            ctx.translate(sr.cx, sr.cy);
+            ctx.rotate(elapsed * 0.0025);
+            ctx.globalAlpha = gateAlpha * 0.72;
+            ctx.strokeStyle = '#5EEAD4';
+            ctx.lineWidth = 1.6;
+            ctx.shadowColor = '#2DD4BF';
+            ctx.shadowBlur = 16;
+            ctx.setLineDash([8, 6]);
+            ctx.beginPath();
+            ctx.arc(0, 0, 110 + sr.level * 8, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.strokeStyle = '#FBBF24';
+            ctx.beginPath();
+            ctx.arc(0, 0, 68 + sr.level * 5, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          let activeCount = 0;
+          sr.swords.forEach((sw) => {
+            if (elapsed < sw.launchDelay) {
+              activeCount++;
+              const gatherScale = Math.min(1, elapsed / 260);
+              const spinAngle = sw.angle + elapsed * 0.0018;
+              const sx = sr.cx + Math.cos(spinAngle) * sw.ringRadius * gatherScale;
+              const sy = sr.cy + Math.sin(spinAngle) * sw.ringRadius * gatherScale;
+              ctx.save();
+              ctx.translate(sx, sy);
+              ctx.rotate(spinAngle);
+              ctx.globalAlpha = gatherScale * 0.92;
+              drawFlyingSword(ctx, sw.size, sw.color);
+              ctx.restore();
+            } else {
+              sw.dist += sw.speed;
+              const sx = sr.cx + Math.cos(sw.angle) * sw.dist;
+              const sy = sr.cy + Math.sin(sw.angle) * sw.dist;
+              if (sx > -120 && sx < w + 120 && sy > -120 && sy < h + 120) {
+                activeCount++;
+                ctx.save();
+                ctx.translate(sx, sy);
+                ctx.rotate(sw.angle);
+                ctx.globalAlpha = 0.96;
+                drawFlyingSword(ctx, sw.size * 1.15, sw.color);
+                ctx.restore();
+              }
+            }
+          });
+          if (activeCount === 0 && gateAlpha <= 0.02) {
+            swordRainRef.current = null;
+          }
         }
 
         particles.forEach((p, i) => {
@@ -407,8 +728,6 @@ export default function AmbientCanvas() {
             if (p.variant === 'sword') {
               ctx.rotate(-p.angle + Math.atan2(p.vy, p.vx));
               drawFlyingSword(ctx, p.size, p.color);
-            } else if (p.variant === 'elixir') {
-              drawElixirPill(ctx, p.size, p.color, ts, p.swayPhase);
             } else if (p.variant === 'bamboo') {
               ctx.beginPath();
               ctx.moveTo(0, -p.size * 0.85);
@@ -500,6 +819,64 @@ export default function AmbientCanvas() {
           }
           ctx.restore();
         });
+
+        // Cursor-Following Great Sword (Đại Kiếm Ngự Không tiến hóa theo cấp)
+        if (cfg.kind === 'xianxia') {
+          const ptr = pointerRef.current;
+          const hoverOffsetX = 24;
+          const hoverOffsetY = 20 + Math.sin(ts * 0.004) * 5;
+          const gx = ptr.targetX + hoverOffsetX;
+          const gy = ptr.targetY + hoverOffsetY;
+          const dx = gx - ptr.x;
+          const dy = gy - ptr.y;
+          ptr.x += dx * 0.12;
+          ptr.y += dy * 0.12;
+          const speed = Math.hypot(dx, dy);
+          if (speed > 2.2) {
+            const targetAngle = Math.atan2(dy, dx);
+            let diff = targetAngle - ptr.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            ptr.angle += diff * 0.2;
+          } else {
+            const idleAngle = -0.55 + Math.sin(ts * 0.0025) * 0.08;
+            let diff = idleAngle - ptr.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            ptr.angle += diff * 0.06;
+          }
+
+          const lvl = xianxiaLevelRef.current;
+          ptr.trail.push({ x: ptr.x, y: ptr.y });
+          const maxTrail = 10 + lvl * 2;
+          if (ptr.trail.length > maxTrail) ptr.trail.shift();
+
+          if (ptr.trail.length > 2) {
+            for (let t = 1; t < ptr.trail.length; t++) {
+              const frac = t / ptr.trail.length;
+              ctx.save();
+              ctx.strokeStyle =
+                lvl >= 4
+                  ? `rgba(251, 191, 36, ${frac * 0.48})`
+                  : lvl >= 2
+                    ? `rgba(45, 212, 191, ${frac * 0.45})`
+                    : `rgba(94, 234, 212, ${frac * 0.3})`;
+              ctx.lineWidth = frac * (2.5 + lvl * 0.9);
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(ptr.trail[t - 1].x, ptr.trail[t - 1].y);
+              ctx.lineTo(ptr.trail[t].x, ptr.trail[t].y);
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+
+          ctx.save();
+          ctx.translate(ptr.x, ptr.y);
+          ctx.rotate(ptr.angle);
+          drawGreatSword(ctx, lvl, ts);
+          ctx.restore();
+        }
       }
       rafId = requestAnimationFrame(step);
     };
@@ -520,6 +897,19 @@ export default function AmbientCanvas() {
       <canvas id="tf-theme-ambient-canvas" ref={canvasRef} aria-hidden="true" />
       {showXianxiaDecor && (
         <>
+          {breakthroughBanner && (
+            <div className={`xianxia-breakthrough-banner level-${breakthroughBanner.level}`} aria-live="polite">
+              <div className="xianxia-bt-kicker">
+                {breakthroughBanner.level >= 5
+                  ? '⚡ CỬU THIÊN LÔI KIẾP · PHI THĂNG ⚡'
+                  : breakthroughBanner.level >= 3
+                    ? '✦ THẦN THÔNG ĐỘT PHÁ ✦'
+                    : '❖ ĐỘT PHÁ CẢNH GIỚI ❖'}
+              </div>
+              <div className="xianxia-bt-title">{breakthroughBanner.titleVi || breakthroughBanner.titleEn}</div>
+            </div>
+          )}
+
           {/* Pháp Trận Bát Quái Ngũ Hành trung tâm */}
           <div className={`xianxia-center-array ${bursting ? 'bursting' : ''}`} aria-hidden="true">
             <svg viewBox="0 0 420 420" width="420" height="420" fill="none">

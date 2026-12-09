@@ -19,6 +19,7 @@ const ThemeContext = createContext(null);
 export function ThemeProvider({ children }) {
   const [theme, setThemeState] = useState(() => localStorage.getItem('teamflow_theme') || 'blue');
   const [ambientEnabled, setAmbientState] = useState(() => localStorage.getItem('jiraiya_ambient_effects') !== 'off');
+  const [xianxiaLevel, setXianxiaLevel] = useState(0);
 
   useEffect(() => {
     const normalized = VALID_THEMES.includes(theme) ? theme : 'blue';
@@ -40,7 +41,17 @@ export function ThemeProvider({ children }) {
   }, []);
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, ambientEnabled, setAmbientEnabled: setAmbientState, toggleAmbient }}>
+    <ThemeContext.Provider
+      value={{
+        theme,
+        setTheme,
+        ambientEnabled,
+        setAmbientEnabled: setAmbientState,
+        toggleAmbient,
+        xianxiaLevel,
+        setXianxiaLevel,
+      }}
+    >
       {children}
     </ThemeContext.Provider>
   );

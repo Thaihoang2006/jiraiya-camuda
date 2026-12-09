@@ -6,11 +6,11 @@ import { getInitials, normalizeWorkflowStage } from '../utils/workflow';
 
 const XIANXIA_REALMS = [
   { min: 0, vi: 'Luyện Khí Kỳ', en: 'Qi Condensation' },
-  { min: 8, vi: 'Trúc Cơ Kỳ', en: 'Foundation Realm' },
-  { min: 20, vi: 'Kim Đan Kỳ', en: 'Golden Core' },
-  { min: 40, vi: 'Nguyên Anh Kỳ', en: 'Nascent Soul' },
-  { min: 70, vi: 'Hóa Thần Kỳ', en: 'Spirit Severing' },
-  { min: 110, vi: 'Đại Thừa · Phi Thăng', en: 'Mahayana Ascension' },
+  { min: 15, vi: 'Trúc Cơ Kỳ', en: 'Foundation Realm' },
+  { min: 40, vi: 'Kim Đan Kỳ', en: 'Golden Core' },
+  { min: 80, vi: 'Nguyên Anh Kỳ', en: 'Nascent Soul' },
+  { min: 140, vi: 'Hóa Thần Kỳ', en: 'Spirit Severing' },
+  { min: 220, vi: 'Đại Thừa · Phi Thăng', en: 'Mahayana Ascension' },
 ];
 
 const SIDEBAR_ITEMS = [
@@ -127,14 +127,17 @@ export default function Sidebar() {
     showToast,
   } = useApp();
   const { isEn, t } = useLanguage();
-  const { theme } = useTheme();
+  const { theme, setXianxiaLevel } = useTheme();
 
   const elixirKey = `jiraiya_xianxia_elixir_${session?.username || 'guest'}`;
+  const resetBaseKey = `jiraiya_xianxia_reset_${session?.username || 'guest'}`;
   const [elixirQi, setElixirQi] = useState(() => Number(localStorage.getItem(elixirKey) || 0));
+  const [resetBaseSp, setResetBaseSp] = useState(() => Number(localStorage.getItem(resetBaseKey) || 0));
 
   useEffect(() => {
     setElixirQi(Number(localStorage.getItem(elixirKey) || 0));
-  }, [elixirKey]);
+    setResetBaseSp(Number(localStorage.getItem(resetBaseKey) || 0));
+  }, [elixirKey, resetBaseKey]);
 
   const doneSp = useMemo(
     () =>
@@ -144,7 +147,7 @@ export default function Sidebar() {
     [tasks]
   );
 
-  const totalQi = doneSp + elixirQi;
+  const totalQi = Math.max(0, doneSp - resetBaseSp) + elixirQi;
   const realmIdx = useMemo(() => {
     let idx = 0;
     for (let i = 0; i < XIANXIA_REALMS.length; i++) {
@@ -152,6 +155,10 @@ export default function Sidebar() {
     }
     return idx;
   }, [totalQi]);
+
+  useEffect(() => {
+    setXianxiaLevel(realmIdx);
+  }, [realmIdx, setXianxiaLevel]);
 
   const currentRealm = XIANXIA_REALMS[realmIdx];
   const nextRealm = XIANXIA_REALMS[realmIdx + 1] || null;
@@ -162,7 +169,15 @@ export default function Sidebar() {
   const prevRealmRef = useRef(realmIdx);
   useEffect(() => {
     if (theme === 'green' && realmIdx > prevRealmRef.current) {
-      window.dispatchEvent(new CustomEvent('jiraiya-xianxia-burst'));
+      window.dispatchEvent(
+        new CustomEvent('jiraiya-xianxia-breakthrough', {
+          detail: {
+            level: realmIdx,
+            titleVi: currentRealm.vi,
+            titleEn: currentRealm.en,
+          },
+        })
+      );
       showToast?.(
         isEn
           ? `⚡ Realm Breakthrough! Entered ${currentRealm.en}`
@@ -174,20 +189,28 @@ export default function Sidebar() {
   }, [realmIdx, theme, currentRealm, isEn, showToast]);
 
   const handleConsumeElixir = () => {
-    const next = elixirQi + 3;
+    const next = elixirQi + 1;
     setElixirQi(next);
     localStorage.setItem(elixirKey, String(next));
-    window.dispatchEvent(new CustomEvent('jiraiya-xianxia-burst'));
-    showToast?.(
-      isEn ? '💊 Consumed Spirit Elixir (+3 Qi)!' : '💊 Luyện hóa Tụ Linh Đan (+3 Linh lực)!',
-      'success'
-    );
   };
 
   const handleSwordForm = () => {
-    window.dispatchEvent(new CustomEvent('jiraiya-xianxia-burst'));
+    window.dispatchEvent(
+      new CustomEvent('jiraiya-xianxia-sword-rain', {
+        detail: { level: realmIdx },
+      })
+    );
+  };
+
+  const handleResetCultivation = () => {
+    setElixirQi(0);
+    setResetBaseSp(doneSp);
+    localStorage.setItem(elixirKey, '0');
+    localStorage.setItem(resetBaseKey, String(doneSp));
+    prevRealmRef.current = 0;
+    setXianxiaLevel(0);
     showToast?.(
-      isEn ? '⚔️ Myriad Swords Formation activated!' : '⚔️ Khai mở Pháp Trận · Vạn Kiếm Quy Tông!',
+      isEn ? '↺ Cultivation reset to Qi Condensation.' : '↺ Đã tán công trọng tu về Luyện Khí Kỳ.',
       'info'
     );
   };
@@ -264,10 +287,18 @@ export default function Sidebar() {
             </div>
             <div className="xianxia-sect-actions">
               <button type="button" className="xianxia-mini-btn" onClick={handleConsumeElixir}>
-                💊 {isEn ? 'Elixir +3' : 'Đan Dược'}
+                💊 {isEn ? 'Elixir +1' : 'Luyện Đan'}
               </button>
               <button type="button" className="xianxia-mini-btn" onClick={handleSwordForm}>
-                ⚔️ {isEn ? 'Sword Array' : 'Ngự Kiếm'}
+                ⚔️ {isEn ? 'Sword Rain' : 'Vạn Kiếm'}
+              </button>
+              <button
+                type="button"
+                className="xianxia-mini-btn xianxia-reset-btn"
+                onClick={handleResetCultivation}
+                title={isEn ? 'Reset level' : 'Reset cấp'}
+              >
+                ↺
               </button>
             </div>
           </div>
