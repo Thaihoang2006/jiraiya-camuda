@@ -171,7 +171,7 @@ export default function Topbar() {
           style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap', flexShrink: 0 }}
         >
           <span>+</span>
-          <span>{t('btn_create_issue_top')}</span>
+          <span className="topbar-create-label">{t('btn_create_issue_top')}</span>
         </button>
 
         {/* Segmented Language Switcher matching original */}
