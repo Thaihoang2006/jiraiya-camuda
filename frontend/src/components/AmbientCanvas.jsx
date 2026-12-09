@@ -452,30 +452,34 @@ export default function AmbientCanvas() {
       const h = window.innerHeight || 800;
       const cx = pointerRef.current.active ? pointerRef.current.targetX : w * 0.56;
       const cy = pointerRef.current.active ? pointerRef.current.targetY : h * 0.48;
-      const cols = 4 + Math.min(2, Math.floor(level / 2));
-      const rows = 6 + Math.min(2, Math.floor(level / 3));
+      const total = 34 + level * 5;
       const swords = [];
-      for (let c = 0; c < cols; c++) {
-        for (let r = 0; r < rows; r++) {
-          const offsetX = -46 - c * 34;
-          const offsetY = (r - (rows - 1) / 2) * 30 + (c % 2 === 1 ? 14 : 0);
-          swords.push({
-            col: c,
-            row: r,
-            offsetX,
-            offsetY,
-            x: cx + offsetX - 40,
-            y: cy + offsetY,
-            vx: 0,
-            vy: 0,
-            heading: -0.15,
-            launchDelay: 3500 + c * 180 + r * 22,
-            launched: false,
-            speed: 14.5 + level * 1.3,
-            size: 21 + level * 2.2,
-            color: (c + r) % 3 === 0 ? '#FBBF24' : (c + r) % 2 === 0 ? '#5EEAD4' : '#2DD4BF',
-          });
-        }
+      for (let i = 0; i < total; i++) {
+        const depth = rand(26, 235);
+        const coneHalf = 28 + depth * 0.72;
+        const offsetX = -depth + rand(-18, 18);
+        const offsetY = rand(-coneHalf, coneHalf);
+        const angleJitter = rand(-0.11, 0.11);
+        const speedMult = rand(0.88, 1.18);
+        swords.push({
+          offsetX,
+          offsetY,
+          x: cx + offsetX - rand(40, 120),
+          y: cy + offsetY + rand(-30, 30),
+          vx: 0,
+          vy: 0,
+          heading: -0.15 + angleJitter,
+          angleJitter,
+          followGain: rand(0.085, 0.21),
+          bobPhase: rand(0, Math.PI * 2),
+          bobAmp: rand(3, 8),
+          launchDelay: 3350 + depth * 2.2 + rand(0, 260),
+          launched: false,
+          speed: (14.5 + level * 1.4) * speedMult,
+          size: (19 + level * 2.2) * rand(0.75, 1.32),
+          alpha: rand(0.78, 0.98),
+          color: i % 3 === 0 ? '#FBBF24' : i % 2 === 0 ? '#5EEAD4' : '#2DD4BF',
+        });
       }
       swordRainRef.current = {
         startedAt: performance.now(),
@@ -484,42 +488,37 @@ export default function AmbientCanvas() {
         prevCx: cx,
         prevCy: cy,
         formAngle: -0.15,
-        cols,
-        rows,
         level,
         swords,
       };
       setBursting(true);
       if (burstTimer) window.clearTimeout(burstTimer);
-      burstTimer = window.setTimeout(() => setBursting(false), 4400);
+      burstTimer = window.setTimeout(() => setBursting(false), 4500);
     };
 
     const spawnScreenAscension = (level) => {
       const w = window.innerWidth || 1200;
       const h = window.innerHeight || 800;
-      const cols = level >= 5 ? 8 : 6;
-      const rows = level >= 5 ? 9 : 7;
+      const total = level >= 5 ? 78 : 54;
       const swords = [];
-      for (let c = 0; c < cols; c++) {
-        const colX = ((c + 0.5) / cols) * w;
-        for (let r = 0; r < rows; r++) {
-          const rowY = ((r + 0.6) / (rows + 0.2)) * h;
-          const launchDelay = 1150 + Math.abs(c - (cols - 1) / 2) * 140 + r * 32;
-          const dirAngle = -Math.PI / 2 + (colX - w * 0.5) * 0.00045;
-          swords.push({
-            x: colX,
-            y: rowY,
-            baseY: rowY,
-            col: c,
-            row: r,
-            angle: dirAngle,
-            launchDelay,
-            launched: false,
-            speed: 15 + level * 1.4 + (r % 3) * 1.5,
-            size: level >= 5 ? rand(26, 38) : rand(22, 32),
-            color: (c + r) % 3 === 0 ? '#FBBF24' : (c + r) % 2 === 0 ? '#5EEAD4' : '#FEF08A',
-          });
-        }
+      for (let i = 0; i < total; i++) {
+        const sx = rand(w * 0.04, w * 0.96);
+        const sy = rand(h * 0.08, h * 0.94);
+        const launchDelay = 950 + (sy / h) * 650 + rand(0, 380);
+        const dirAngle = -Math.PI / 2 + (sx - w * 0.5) * 0.0005 + rand(-0.09, 0.09);
+        swords.push({
+          x: sx,
+          y: sy,
+          baseY: sy,
+          phase: rand(0, Math.PI * 2),
+          angle: dirAngle,
+          launchDelay,
+          launched: false,
+          speed: (14.5 + level * 1.5) * rand(0.85, 1.28),
+          size: level >= 5 ? rand(21, 42) : rand(19, 34),
+          alpha: rand(0.78, 0.98),
+          color: i % 3 === 0 ? '#FBBF24' : i % 2 === 0 ? '#5EEAD4' : '#FEF08A',
+        });
       }
       ascensionRef.current = {
         startedAt: performance.now(),
@@ -782,17 +781,17 @@ export default function AmbientCanvas() {
             }
           }
 
-          // 4. Full-Screen Towering Vertical Ranks of Immortal Swords (Vạn Kiếm Triều Tông)
+          // 4. Full-Screen Immortal Sword Torrent (Vạn Kiếm Triều Tông)
           let ascActive = 0;
           asc.swords.forEach((sw) => {
             if (elapsed < sw.launchDelay) {
               ascActive++;
               const appear = Math.min(1, elapsed / 380);
-              const bobY = sw.baseY + Math.sin(elapsed * 0.008 + sw.col + sw.row) * 4;
+              const bobY = sw.baseY + Math.sin(elapsed * 0.007 + sw.phase) * 5;
               ctx.save();
               ctx.translate(sw.x, bobY);
               ctx.rotate(sw.angle);
-              ctx.globalAlpha = appear * 0.94;
+              ctx.globalAlpha = appear * sw.alpha;
               drawFlyingSword(ctx, sw.size, sw.color);
               ctx.restore();
             } else {
@@ -803,7 +802,7 @@ export default function AmbientCanvas() {
                 ctx.save();
                 ctx.translate(sw.x, sw.y);
                 ctx.rotate(sw.angle);
-                ctx.globalAlpha = 0.96;
+                ctx.globalAlpha = sw.alpha;
                 drawFlyingSword(ctx, sw.size * 1.25, sw.color);
                 ctx.restore();
               }
@@ -841,25 +840,18 @@ export default function AmbientCanvas() {
           }
 
           const elapsed = performance.now() - sr.startedAt;
-          const gateAlpha = elapsed < 300 ? elapsed / 300 : elapsed < 3500 ? 0.72 : Math.max(0, 0.72 - (elapsed - 3500) / 700);
+          const gateAlpha = elapsed < 300 ? elapsed / 300 : elapsed < 3500 ? 0.65 : Math.max(0, 0.65 - (elapsed - 3500) / 700);
 
           if (gateAlpha > 0.02) {
             ctx.save();
-            ctx.translate(sr.cx, sr.cy);
-            ctx.rotate(sr.formAngle);
-            ctx.globalAlpha = gateAlpha * 0.55;
-            ctx.strokeStyle = '#5EEAD4';
-            ctx.lineWidth = 1.5;
-            ctx.shadowColor = '#2DD4BF';
-            ctx.shadowBlur = 12;
-            for (let c = 0; c < sr.cols; c++) {
-              const lx = -46 - c * 34;
-              const halfH = ((sr.rows - 1) * 30) / 2 + 12;
-              ctx.beginPath();
-              ctx.moveTo(lx, -halfH);
-              ctx.lineTo(lx, halfH);
-              ctx.stroke();
-            }
+            const auraGrad = ctx.createRadialGradient(sr.cx, sr.cy, 8, sr.cx, sr.cy, 175 + sr.level * 12);
+            auraGrad.addColorStop(0, `rgba(94, 234, 212, ${0.24 * gateAlpha})`);
+            auraGrad.addColorStop(0.5, `rgba(251, 191, 36, ${0.1 * gateAlpha})`);
+            auraGrad.addColorStop(1, 'rgba(15, 118, 110, 0)');
+            ctx.fillStyle = auraGrad;
+            ctx.beginPath();
+            ctx.arc(sr.cx, sr.cy, 175 + sr.level * 12, 0, Math.PI * 2);
+            ctx.fill();
             ctx.restore();
           }
 
@@ -869,41 +861,45 @@ export default function AmbientCanvas() {
           sr.swords.forEach((sw) => {
             if (elapsed < sw.launchDelay) {
               activeCount++;
-              const gatherScale = Math.min(1, elapsed / 240);
-              const bob = Math.sin(elapsed * 0.006 + sw.row * 0.7 + sw.col * 0.4) * 3;
+              const gatherScale = Math.min(1, elapsed / 260);
+              const bob = Math.sin(elapsed * 0.0055 + sw.bobPhase) * sw.bobAmp;
               const rx = sw.offsetX * gatherScale;
               const ry = (sw.offsetY + bob) * gatherScale;
               const tx = sr.cx + rx * cosA - ry * sinA;
               const ty = sr.cy + rx * sinA + ry * cosA;
-              sw.vx = (tx - sw.x) * 0.24;
-              sw.vy = (ty - sw.y) * 0.24;
+              sw.vx = (tx - sw.x) * sw.followGain;
+              sw.vy = (ty - sw.y) * sw.followGain;
               sw.x += sw.vx;
               sw.y += sw.vy;
-              sw.heading = sr.formAngle;
+              const velMag = Math.hypot(sw.vx, sw.vy);
+              const targetHeading = velMag > 3.5 ? Math.atan2(sw.vy, sw.vx) : sr.formAngle + sw.angleJitter;
+              let hDiff = targetHeading - sw.heading;
+              while (hDiff > Math.PI) hDiff -= Math.PI * 2;
+              while (hDiff < -Math.PI) hDiff += Math.PI * 2;
+              sw.heading += hDiff * 0.22;
 
               ctx.save();
               ctx.translate(sw.x, sw.y);
               ctx.rotate(sw.heading);
-              ctx.globalAlpha = gatherScale * 0.95;
+              ctx.globalAlpha = gatherScale * sw.alpha;
               drawFlyingSword(ctx, sw.size, sw.color);
               ctx.restore();
             } else {
               if (!sw.launched) {
                 sw.launched = true;
-                const spread = (sw.row - (sr.rows - 1) / 2) * 0.025;
-                const shootAngle = sr.formAngle + spread;
+                const shootAngle = sr.formAngle + sw.angleJitter * 1.4;
                 sw.vx = Math.cos(shootAngle) * sw.speed;
                 sw.vy = Math.sin(shootAngle) * sw.speed;
                 sw.heading = shootAngle;
               }
               sw.x += sw.vx;
               sw.y += sw.vy;
-              if (sw.x > -160 && sw.x < w + 160 && sw.y > -160 && sw.y < h + 160) {
+              if (sw.x > -180 && sw.x < w + 180 && sw.y > -180 && sw.y < h + 180) {
                 activeCount++;
                 ctx.save();
                 ctx.translate(sw.x, sw.y);
                 ctx.rotate(sw.heading);
-                ctx.globalAlpha = 0.96;
+                ctx.globalAlpha = sw.alpha;
                 drawFlyingSword(ctx, sw.size * 1.2, sw.color);
                 ctx.restore();
               }
