@@ -30,9 +30,11 @@ public class SecurityShieldFilter extends OncePerRequestFilter {
 
     private static final long WINDOW_MS = 60_000L;
     private static final long BAN_DURATION_MS = 5 * 60_000L;
+    private static final long STRIKE_DECAY_MS = 10 * 60_000L;
     private static final int MAX_AUTH_REQ_PER_MIN = 15;
     private static final int MAX_API_REQ_PER_MIN = 600;
     private static final int STRIKE_BAN_THRESHOLD = 5;
+    private static final int MAX_TRACKED_IPS = 10_000;
 
     private static final List<Pattern> ATTACK_PATTERNS = List.of(
             Pattern.compile("(?i)(union\\s+(all\\s+)?select|sleep\\s*\\(|benchmark\\s*\\(|waitfor\\s+delay|information_schema|pg_sleep\\s*\\(|load_file\\s*\\(|'\\s*or\\s*'1'\\s*=\\s*'1|\\bor\\s+1=1\\b|;\\s*drop\\s+table)"),
@@ -48,6 +50,7 @@ public class SecurityShieldFilter extends OncePerRequestFilter {
         long probeWindowStartMs = System.currentTimeMillis();
         int probeCount = 0;
         int strikes = 0;
+        long lastStrikeMs = 0;
         long bannedUntilMs = 0;
     }
 
@@ -58,6 +61,9 @@ public class SecurityShieldFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String uri = request.getRequestURI() != null ? request.getRequestURI() : "";
         String clientIp = extractClientIp(request);
+        if (ipMap.size() > MAX_TRACKED_IPS) {
+            ipMap.clear();
+        }
         IpGuard guard = ipMap.computeIfAbsent(clientIp, k -> new IpGuard());
         long now = System.currentTimeMillis();
 
@@ -71,6 +77,8 @@ public class SecurityShieldFilter extends OncePerRequestFilter {
                 }
             } else if (guard.bannedUntilMs > 0) {
                 guard.bannedUntilMs = 0;
+                guard.strikes = 0;
+            } else if (guard.strikes > 0 && now - guard.lastStrikeMs > STRIKE_DECAY_MS) {
                 guard.strikes = 0;
             }
         }
@@ -92,7 +100,7 @@ public class SecurityShieldFilter extends OncePerRequestFilter {
             }
         }
 
-        // 2. Giới hạn tần suất Brute-force đăng nhập / đăng ký
+        // 2. Giới hạn tần suất Brute-force đăng nhập / đăng ký (chỉ chặn tạm trong cửa sổ 60s, không ban IP cứng)
         if (uri.startsWith("/api/auth/login") || uri.startsWith("/api/auth/register")) {
             synchronized (guard) {
                 if (now - guard.authWindowStartMs > WINDOW_MS) {
@@ -101,16 +109,14 @@ public class SecurityShieldFilter extends OncePerRequestFilter {
                 }
                 guard.authCount++;
                 if (guard.authCount > MAX_AUTH_REQ_PER_MIN) {
-                    if (guard.authCount == MAX_AUTH_REQ_PER_MIN + 1) {
-                        addStrikes(guard, clientIp, 1, "Auth brute-force rate exceeded");
-                    }
+                    long waitSec = Math.max(1, (guard.authWindowStartMs + WINDOW_MS - now) / 1000);
                     writeSecurityBlock(response, 429,
-                            "Quá nhiều lần thử đăng nhập/đăng ký. Vui lòng thử lại sau ít phút.");
+                            "Quá nhiều lần thử đăng nhập/đăng ký. Vui lòng thử lại sau " + waitSec + "s.");
                     return;
                 }
             }
         } else if (uri.startsWith("/api/")) {
-            // 3. Giới hạn burst scan trên /api/** (tương thích polling realtime 4s)
+            // 3. Giới hạn burst scan trên /api/** (chỉ chặn tạm trong cửa sổ 60s, tương thích polling realtime 4s)
             synchronized (guard) {
                 if (now - guard.windowStartMs > WINDOW_MS) {
                     guard.windowStartMs = now;
@@ -118,11 +124,9 @@ public class SecurityShieldFilter extends OncePerRequestFilter {
                 }
                 guard.apiCount++;
                 if (guard.apiCount > MAX_API_REQ_PER_MIN) {
-                    if (guard.apiCount == MAX_API_REQ_PER_MIN + 1) {
-                        addStrikes(guard, clientIp, 1, "API burst rate exceeded");
-                    }
+                    long waitSec = Math.max(1, (guard.windowStartMs + WINDOW_MS - now) / 1000);
                     writeSecurityBlock(response, 429,
-                            "Tần suất gọi API vượt ngưỡng cho phép. Vui lòng chậm lại.");
+                            "Tần suất gọi API vượt ngưỡng cho phép. Vui lòng thử lại sau " + waitSec + "s.");
                     return;
                 }
             }
@@ -150,9 +154,10 @@ public class SecurityShieldFilter extends OncePerRequestFilter {
     private void addStrikes(IpGuard guard, String ip, int delta, String reason) {
         synchronized (guard) {
             guard.strikes += delta;
+            guard.lastStrikeMs = System.currentTimeMillis();
             if (guard.strikes >= STRIKE_BAN_THRESHOLD) {
                 guard.bannedUntilMs = System.currentTimeMillis() + BAN_DURATION_MS;
-                logger.warn("[SHIELD-BAN] Auto-banned IP={} for 15m. Reason={} (strikes={})", ip, reason, guard.strikes);
+                logger.warn("[SHIELD-BAN] Auto-banned IP={} for 5m. Reason={} (strikes={})", ip, reason, guard.strikes);
             } else {
                 logger.warn("[SHIELD-STRIKE] IP={} strikes={}/{} reason={}", ip, guard.strikes, STRIKE_BAN_THRESHOLD, reason);
             }
