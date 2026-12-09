@@ -5288,14 +5288,16 @@ html[data-ambient-effects="off"] #tf-theme-ambient-canvas {
    SPLIT-SCREEN & MOBILE RESPONSIVE OVERRIDES (FINAL CASCADE)
    ========================================================================== */
 @media (max-width: 1200px) {
+    #scrum-board-columns-container.kanban-board-container,
     .kanban-board-container {
-        grid-template-columns: repeat(5, minmax(245px, 1fr)) !important;
+        grid-template-columns: repeat(5, minmax(250px, 1fr)) !important;
         overflow-x: auto !important;
         -webkit-overflow-scrolling: touch;
         padding-bottom: 12px !important;
     }
+    #scrum-board-columns-container .kanban-column,
     .kanban-column {
-        min-width: 245px !important;
+        min-width: 250px !important;
     }
     .backlog-layout {
         grid-template-columns: 1fr !important;
@@ -5336,6 +5338,17 @@ html[data-ambient-effects="off"] #tf-theme-ambient-canvas {
 }
 
 @media (max-width: 900px) {
+    .sidebar-toggle-btn {
+        display: inline-flex !important;
+        padding: 0 !important;
+        margin-right: 4px !important;
+    }
+    .sidebar-toggle-btn svg {
+        width: 20px !important;
+        height: 20px !important;
+        flex-shrink: 0 !important;
+        display: block !important;
+    }
     .sidebar-backdrop {
         z-index: 998 !important;
     }
@@ -5349,11 +5362,13 @@ html[data-ambient-effects="off"] #tf-theme-ambient-canvas {
     .search-wrapper {
         display: none !important;
     }
-    .navbar-breadcrumb > span {
+    .navbar-breadcrumb > span,
+    .navbar-breadcrumb span.current,
+    #breadcrumb-current {
         display: none !important;
     }
     .project-context-wrapper {
-        max-width: 180px !important;
+        max-width: 160px !important;
     }
     .main-content-scroll,
     .view-section {
@@ -5369,11 +5384,11 @@ html[data-ambient-effects="off"] #tf-theme-ambient-canvas {
 @media (max-width: 640px) {
     .top-navbar {
         height: 56px !important;
-        padding: 0 10px !important;
+        padding: 0 8px !important;
         gap: 6px !important;
     }
     .project-context-wrapper {
-        max-width: 135px !important;
+        max-width: 120px !important;
     }
     .topbar-create-label {
         display: none !important;
@@ -5382,10 +5397,12 @@ html[data-ambient-effects="off"] #tf-theme-ambient-canvas {
         padding: 3px 6px !important;
         font-size: 11px !important;
     }
+    #scrum-board-columns-container.kanban-board-container,
     .kanban-board-container {
-        grid-template-columns: repeat(5, minmax(260px, 82vw)) !important;
+        grid-template-columns: repeat(5, minmax(260px, 80vw)) !important;
         scroll-snap-type: x proximity;
     }
+    #scrum-board-columns-container .kanban-column,
     .kanban-column {
         min-width: 260px !important;
         min-height: 360px !important;
