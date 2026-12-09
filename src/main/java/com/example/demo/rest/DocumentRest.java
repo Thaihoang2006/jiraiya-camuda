@@ -6,6 +6,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.SwaggerDefinition;
 import io.swagger.annotations.Tag;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -14,6 +15,7 @@ import java.util.Map;
 
 @Api(tags = {"DocumentRest"})
 @SwaggerDefinition(tags = {@Tag(name = "DocumentRest", description = "REST APIs for Document Management module")})
+@PreAuthorize("isAuthenticated()")
 public interface DocumentRest {
 
     @PostMapping("/upload")

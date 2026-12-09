@@ -2,8 +2,10 @@ package com.example.demo.config;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
@@ -22,14 +24,35 @@ public class JwtTokenProvider {
 
     private static final Logger logger = LoggerFactory.getLogger(JwtTokenProvider.class);
 
-    // Khóa bí mật tối thiểu 256 bits cho thuật toán HMAC-SHA256
-    private static final String JWT_SECRET = "TeamFlowSecureSecretKeyForJwtAuthentication2026AdvancedProgrammingCourseKeyMustBeAtLeast256Bits";
+    @Value("${app.jwt.secret:}")
+    private String configuredSecret;
+
+    private volatile SecretKey runtimeSigningKey;
 
     // Thời gian hết hạn của token: 30 ngày (tính bằng milliseconds)
     private static final long JWT_EXPIRATION_MS = 30L * 24 * 60 * 60 * 1000L;
 
+    @PostConstruct
+    public void initKey() {
+        getSigningKey();
+    }
+
     private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(JWT_SECRET.getBytes(StandardCharsets.UTF_8));
+        if (runtimeSigningKey != null) {
+            return runtimeSigningKey;
+        }
+        String envSecret = configuredSecret;
+        if (envSecret == null || envSecret.isBlank()) {
+            envSecret = System.getenv("JWT_SECRET");
+        }
+        if (envSecret != null && envSecret.trim().getBytes(StandardCharsets.UTF_8).length >= 32) {
+            runtimeSigningKey = Keys.hmacShaKeyFor(envSecret.trim().getBytes(StandardCharsets.UTF_8));
+        } else {
+            // Sinh khóa ngẫu nhiên 256-bit theo phiên chạy để tránh lộ khóa cứng trên GitHub
+            runtimeSigningKey = Jwts.SIG.HS256.key().build();
+            logger.info("JwtTokenProvider initialized with ephemeral 256-bit runtime signing key.");
+        }
+        return runtimeSigningKey;
     }
 
     /**

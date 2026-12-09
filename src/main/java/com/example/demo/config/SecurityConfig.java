@@ -28,6 +28,9 @@ public class SecurityConfig {
     private JwtAuthenticationFilter jwtAuthenticationFilter;
 
     @Autowired
+    private SecurityShieldFilter securityShieldFilter;
+
+    @Autowired
     private CustomUserDetailsService customUserDetailsService;
 
     @Autowired(required = false)
@@ -52,28 +55,41 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> {})
+                .headers(headers -> headers
+                        .frameOptions(frame -> frame.deny())
+                        .contentTypeOptions(ct -> {})
+                )
                 .authorizeHttpRequests(auth -> auth
-                        // Cho phép truy cập Swagger UI và OpenAPI Docs công khai
+                        // Chỉ ADMIN mới xem được Swagger / OpenAPI Docs
                         .requestMatchers(
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**",
                                 "/swagger-resources/**",
                                 "/webjars/**"
-                        ).permitAll()
-                        // Cho phép truy cập API đăng nhập, đăng ký
-                        .requestMatchers("/api/auth/**").permitAll()
+                        ).hasRole("ADMIN")
+                        // Cho phép truy cập API đăng nhập, đăng ký & Google OAuth2
+                        .requestMatchers("/api/auth/login", "/api/auth/register", "/oauth2/**", "/login/oauth2/**").permitAll()
                         // Cho phép truy cập trang web frontend & tài nguyên tĩnh
-                        .requestMatchers("/", "/index.html", "/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
-                        // Các request khác cho phép đi qua, phân quyền chi tiết do @PreAuthorize kiểm soát
+                        .requestMatchers("/", "/index.html", "/assets/**", "/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
+                        // Mọi API khác bắt buộc phải đăng nhập hợp lệ
+                        .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll()
                 )
-                .httpBasic(httpBasic -> {})
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            response.setStatus(jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setCharacterEncoding("UTF-8");
+                            response.setContentType("application/json;charset=UTF-8");
+                            response.getWriter().write("{\"status\":401,\"error\":\"UNAUTHORIZED\",\"message\":\"Vui lòng đăng nhập để truy cập dữ liệu.\"}");
+                        })
+                )
                 .oauth2Login(oauth2 -> oauth2
                         .loginPage("/#/login")
                         .successHandler(oauth2SuccessHandler)
                 )
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(securityShieldFilter, JwtAuthenticationFilter.class);
 
         return http.build();
     }

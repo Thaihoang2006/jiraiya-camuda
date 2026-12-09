@@ -20,7 +20,22 @@ public class RepositoryRestImpl implements RepositoryRest {
 
     @Override
     public ResponseEntity<List<Repository>> getRepositories(String projectId) {
-        return ResponseEntity.ok(teamFlowService.getRepositories(projectId));
+        List<Repository> list = teamFlowService.getRepositories(projectId);
+        org.springframework.security.core.Authentication auth =
+                org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated()) {
+            boolean isPrivileged = auth.getAuthorities().stream()
+                    .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()) || "ROLE_LECTURER".equals(a.getAuthority()));
+            if (!isPrivileged) {
+                java.util.Set<String> allowedProjectIds = teamFlowService.getProjectsForUser(auth.getName(), "ROLE_STUDENT")
+                        .stream().map(com.example.demo.entity.Project::getId)
+                        .collect(java.util.stream.Collectors.toSet());
+                list = list.stream()
+                        .filter(r -> allowedProjectIds.contains(r.getProjectId()))
+                        .collect(java.util.stream.Collectors.toList());
+            }
+        }
+        return ResponseEntity.ok(list);
     }
 
     @Override

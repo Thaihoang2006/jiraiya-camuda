@@ -5,6 +5,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.SwaggerDefinition;
 import io.swagger.annotations.Tag;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -12,6 +13,7 @@ import java.util.Map;
 
 @Api(tags = {"UserRest"})
 @SwaggerDefinition(tags = {@Tag(name = "UserRest", description = "REST APIs for User management and Spring Data JPA queries")})
+@PreAuthorize("hasRole('ADMIN')")
 public interface UserRest {
 
     @GetMapping("/seed")

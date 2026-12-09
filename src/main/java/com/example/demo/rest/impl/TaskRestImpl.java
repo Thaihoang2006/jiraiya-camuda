@@ -23,6 +23,9 @@ public class TaskRestImpl implements TaskRest {
     @Autowired
     private TeamFlowService teamFlowService;
 
+    @Autowired
+    private com.example.demo.service.ProjectSecurityService projectSecurityService;
+
     @Override
     @GetMapping
     public ResponseEntity<List<TaskItem>> getTasks(
@@ -30,6 +33,19 @@ public class TaskRestImpl implements TaskRest {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String assignedTo) {
         List<TaskItem> tasks = teamFlowService.getTasks(projectId, status, assignedTo);
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated()) {
+            boolean isPrivileged = auth.getAuthorities().stream()
+                    .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()) || "ROLE_LECTURER".equals(a.getAuthority()));
+            if (!isPrivileged) {
+                java.util.Set<String> allowedProjectIds = teamFlowService.getProjectsForUser(auth.getName(), "ROLE_STUDENT")
+                        .stream().map(com.example.demo.entity.Project::getId)
+                        .collect(java.util.stream.Collectors.toSet());
+                tasks = tasks.stream()
+                        .filter(t -> allowedProjectIds.contains(t.getProjectId()))
+                        .collect(java.util.stream.Collectors.toList());
+            }
+        }
         return ResponseEntity.ok(tasks);
     }
 
@@ -39,6 +55,10 @@ public class TaskRestImpl implements TaskRest {
         TaskItem task = teamFlowService.getTaskById(id);
         if (task == null) {
             throw new BusinessException("Không tìm thấy nhiệm vụ với mã: " + id);
+        }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !projectSecurityService.canViewTask(id, auth)) {
+            throw new org.springframework.security.access.AccessDeniedException("Bạn không có quyền xem công việc của dự án khác!");
         }
         return ResponseEntity.ok(task);
     }

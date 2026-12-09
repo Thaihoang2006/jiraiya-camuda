@@ -26,6 +26,7 @@ public interface ProjectRest {
     @GetMapping
     @Operation(summary = "Lấy danh sách đồ án nhóm của người dùng hiện tại",
                description = "Sinh viên chỉ thấy đồ án nhóm mình tham gia; Giảng viên và Admin thấy toàn bộ đồ án.")
+    @PreAuthorize("isAuthenticated()")
     ResponseEntity<List<Project>> getMyProjects();
 
     @GetMapping("/{id}")
@@ -56,6 +57,7 @@ public interface ProjectRest {
 
     @GetMapping("/{id}/members")
     @Operation(summary = "Lấy danh sách thành viên và vai trò trong nhóm (Leader/Member)")
+    @PreAuthorize("@projectSecurity.isMember(#id, authentication) or hasRole('ADMIN')")
     ResponseEntity<List<ProjectMember>> getProjectMembers(@PathVariable String id);
 
     @PostMapping("/{id}/members")

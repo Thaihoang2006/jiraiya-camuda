@@ -32,13 +32,16 @@ public interface UserInfoRest {
 
     @GetMapping("/list")
     @ApiOperation(value = "get all user info records", tags = {"list"})
+    @PreAuthorize("hasRole('ADMIN')")
     ResponseEntity<List<UserInfo>> getAll();
 
     @PostMapping("/create")
     @ApiOperation(value = "create new user info", tags = {"create"})
+    @PreAuthorize("hasRole('ADMIN')")
     ResponseEntity<UserInfo> create(@RequestBody UserInfoWrapper userInfoWrapper);
 
     @GetMapping("/{id}")
     @ApiOperation(value = "get user info by id", tags = {"get"})
+    @PreAuthorize("hasRole('ADMIN')")
     ResponseEntity<UserInfo> getById(@PathVariable("id") String id);
 }
