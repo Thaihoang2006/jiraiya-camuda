@@ -144,9 +144,9 @@ public class WorkflowService {
 
         if (taskId != null) {
             if (Boolean.TRUE.equals(request.getApproved())) {
-                teamFlowService.updateTaskStatus(taskId, "TESTING");
+                teamFlowService.updateTaskStatus(taskId, "TESTING", false);
             } else {
-                teamFlowService.updateTaskStatus(taskId, "REWORK");
+                teamFlowService.updateTaskStatus(taskId, "REWORK", false);
             }
         }
 
@@ -210,7 +210,7 @@ public class WorkflowService {
                 qaUsername, camundaTaskId, passed);
 
         if (!passed && taskId != null) {
-            teamFlowService.updateTaskStatus(taskId, "REWORK");
+            teamFlowService.updateTaskStatus(taskId, "REWORK", false);
         }
 
         if (notificationService != null && memberAssignee != null && !memberAssignee.equalsIgnoreCase(qaUsername)) {

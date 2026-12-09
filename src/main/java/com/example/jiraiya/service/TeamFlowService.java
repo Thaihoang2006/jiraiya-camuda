@@ -990,11 +990,13 @@ public class TeamFlowService {
         }
 
         if (wrapper.getStatus() != null && !wrapper.getStatus().trim().isEmpty()) {
+            String previousStatus = normalizeTaskStatus(existing.getStatus());
             String normalizedTarget = normalizeTaskStatus(wrapper.getStatus());
             validateSequentialTransition(existing.getStatus(), normalizedTarget);
             validateStatusTransitionPermission(existing, existing.getStatus(), normalizedTarget);
             existing.setStatus(normalizedTarget);
             existing.setResolution("DONE".equals(normalizedTarget) ? "DONE" : "UNRESOLVED");
+            notifyStatusTransition(existing, previousStatus, normalizedTarget);
         }
 
         if (wrapper.getTitle() != null) existing.setTitle(wrapper.getTitle());
@@ -1188,6 +1190,10 @@ public class TeamFlowService {
     }
 
     public TaskItem updateTaskStatus(String id, String status) {
+        return updateTaskStatus(id, status, true);
+    }
+
+    public TaskItem updateTaskStatus(String id, String status, boolean notifyAssignee) {
         TaskItem existing = taskMap.get(id);
         if (existing == null && id != null) {
             existing = taskMap.values().stream()
@@ -1199,6 +1205,7 @@ public class TeamFlowService {
             throw new BusinessException("Không tìm thấy nhiệm vụ với mã: " + id);
         }
 
+        String previousStatus = normalizeTaskStatus(existing.getStatus());
         String normalizedTarget = normalizeTaskStatus(status);
         validateSequentialTransition(existing.getStatus(), normalizedTarget);
         validateStatusTransitionPermission(existing, existing.getStatus(), normalizedTarget);
@@ -1218,7 +1225,84 @@ public class TeamFlowService {
             }
         }
 
+        if (notifyAssignee) {
+            notifyStatusTransition(existing, previousStatus, normalizedTarget);
+        }
+
         return existing;
+    }
+
+    private void notifyStatusTransition(TaskItem task, String previousStatus, String nextStatus) {
+        if (notificationService == null || task == null || previousStatus.equals(nextStatus)) {
+            return;
+        }
+        String rawAssignee = task.getAssignedTo();
+        if (rawAssignee == null || rawAssignee.trim().isEmpty()) {
+            return;
+        }
+        String recipient = customUserDetailsService != null
+                ? customUserDetailsService.resolveUsername(rawAssignee)
+                : rawAssignee.trim();
+        if (recipient == null || recipient.isEmpty()) {
+            return;
+        }
+
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String actor = (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal()))
+                ? auth.getName()
+                : "";
+        if (!actor.isEmpty() && recipient.equalsIgnoreCase(actor)) {
+            return;
+        }
+
+        String key = task.getIssueKey() != null && !task.getIssueKey().isEmpty() ? task.getIssueKey() : task.getId();
+        String label = task.getTitle() != null && !task.getTitle().isEmpty() ? task.getTitle() : key;
+
+        if ("TESTING".equals(previousStatus) && "IN_PROGRESS".equals(nextStatus)) {
+            notificationService.createNotification(
+                    recipient,
+                    "Kiểm thử phát hiện lỗi: " + key,
+                    "QA found issues: " + key,
+                    "\"" + label + "\" cần sửa lại sau kiểm thử.",
+                    "\"" + label + "\" requires fixes after QA.",
+                    "warning",
+                    key,
+                    "TASK"
+            );
+        } else if ("IN_REVIEW".equals(previousStatus) && "IN_PROGRESS".equals(nextStatus)) {
+            notificationService.createNotification(
+                    recipient,
+                    "Công việc cần chỉnh sửa lại: " + key,
+                    "Task returned for rework: " + key,
+                    "\"" + label + "\" bị từ chối và chuyển về Đang làm.",
+                    "\"" + label + "\" was returned to In Progress.",
+                    "warning",
+                    key,
+                    "TASK"
+            );
+        } else if ("TESTING".equals(previousStatus) && "DONE".equals(nextStatus)) {
+            notificationService.createNotification(
+                    recipient,
+                    "Công việc đã hoàn thành: " + key,
+                    "Task passed QA: " + key,
+                    "\"" + label + "\" đã vượt qua kiểm thử và chuyển sang Hoàn thành.",
+                    "\"" + label + "\" passed QA and is now Done.",
+                    "success",
+                    key,
+                    "TASK"
+            );
+        } else if ("IN_REVIEW".equals(previousStatus) && "TESTING".equals(nextStatus)) {
+            notificationService.createNotification(
+                    recipient,
+                    "Công việc đã được duyệt: " + key,
+                    "Task approved for QA: " + key,
+                    "\"" + label + "\" đã được duyệt và chuyển sang Kiểm thử.",
+                    "\"" + label + "\" was approved and moved to QA Testing.",
+                    "success",
+                    key,
+                    "TASK"
+            );
+        }
     }
 
     /**

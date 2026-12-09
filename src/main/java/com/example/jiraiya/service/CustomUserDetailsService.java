@@ -130,6 +130,23 @@ public class CustomUserDetailsService implements UserDetailsService {
         return userStore.get(username.toLowerCase());
     }
 
+    public String resolveUsername(String usernameOrFullName) {
+        if (usernameOrFullName == null || usernameOrFullName.trim().isEmpty()) {
+            return null;
+        }
+        String trimmed = usernameOrFullName.trim();
+        UserInfo byUsername = userStore.get(trimmed.toLowerCase());
+        if (byUsername != null) {
+            return byUsername.getUsername();
+        }
+        for (UserInfo info : userStore.values()) {
+            if (info.getFullName() != null && info.getFullName().trim().equalsIgnoreCase(trimmed)) {
+                return info.getUsername();
+            }
+        }
+        return trimmed;
+    }
+
     public boolean userExists(String username) {
         if (username == null) return false;
         return userStore.containsKey(username.toLowerCase());
