@@ -458,15 +458,19 @@ export default function AmbientCanvas() {
         const ringIdx = ring === 1 ? i : i - Math.floor(total / 2);
         const ringCount = ring === 1 ? Math.floor(total / 2) : Math.ceil(total / 2);
         const angle = (Math.PI * 2 * ringIdx) / ringCount + (ring === 2 ? Math.PI / ringCount : 0);
-        const radius = ring === 1 ? 75 : 132;
+        const radius = ring === 1 ? 66 : 118;
         swords.push({
-          cx,
-          cy,
+          x: cx,
+          y: cy,
+          vx: 0,
+          vy: 0,
+          heading: angle,
           ringRadius: radius,
+          ringDir: ring === 1 ? 1 : -1,
           angle,
-          launchDelay: 360 + ringIdx * 36 + (ring - 1) * 180,
-          speed: 9.5 + level * 1.1 + ring * 1.4,
-          dist: radius,
+          launchDelay: 3400 + ringIdx * 30 + (ring - 1) * 160,
+          launched: false,
+          speed: 10.5 + level * 1.2 + ring * 1.5,
           size: 20 + level * 2.2,
           color: i % 3 === 0 ? '#FBBF24' : i % 2 === 0 ? '#5EEAD4' : '#2DD4BF',
         });
@@ -480,7 +484,7 @@ export default function AmbientCanvas() {
       };
       setBursting(true);
       if (burstTimer) window.clearTimeout(burstTimer);
-      burstTimer = window.setTimeout(() => setBursting(false), 2600);
+      burstTimer = window.setTimeout(() => setBursting(false), 4200);
     };
 
     const onSwordRain = (e) => {
@@ -649,25 +653,29 @@ export default function AmbientCanvas() {
 
         if (swordRainRef.current) {
           const sr = swordRainRef.current;
+          const ptr = pointerRef.current;
+          sr.cx += (ptr.targetX - sr.cx) * 0.14;
+          sr.cy += (ptr.targetY - sr.cy) * 0.14;
+
           const elapsed = performance.now() - sr.startedAt;
-          const gateAlpha = elapsed < 420 ? elapsed / 420 : Math.max(0, 1 - (elapsed - 420) / 1400);
+          const gateAlpha = elapsed < 360 ? elapsed / 360 : elapsed < 3400 ? 0.85 : Math.max(0, 0.85 - (elapsed - 3400) / 700);
 
           if (gateAlpha > 0.02) {
             ctx.save();
             ctx.translate(sr.cx, sr.cy);
-            ctx.rotate(elapsed * 0.0025);
-            ctx.globalAlpha = gateAlpha * 0.72;
+            ctx.rotate(elapsed * 0.0028);
+            ctx.globalAlpha = gateAlpha * 0.65;
             ctx.strokeStyle = '#5EEAD4';
             ctx.lineWidth = 1.6;
             ctx.shadowColor = '#2DD4BF';
             ctx.shadowBlur = 16;
             ctx.setLineDash([8, 6]);
             ctx.beginPath();
-            ctx.arc(0, 0, 110 + sr.level * 8, 0, Math.PI * 2);
+            ctx.arc(0, 0, 108 + sr.level * 7, 0, Math.PI * 2);
             ctx.stroke();
             ctx.strokeStyle = '#FBBF24';
             ctx.beginPath();
-            ctx.arc(0, 0, 68 + sr.level * 5, 0, Math.PI * 2);
+            ctx.arc(0, 0, 62 + sr.level * 5, 0, Math.PI * 2);
             ctx.stroke();
             ctx.restore();
           }
@@ -677,24 +685,37 @@ export default function AmbientCanvas() {
             if (elapsed < sw.launchDelay) {
               activeCount++;
               const gatherScale = Math.min(1, elapsed / 260);
-              const spinAngle = sw.angle + elapsed * 0.0018;
-              const sx = sr.cx + Math.cos(spinAngle) * sw.ringRadius * gatherScale;
-              const sy = sr.cy + Math.sin(spinAngle) * sw.ringRadius * gatherScale;
+              const spinAngle = sw.angle + elapsed * 0.0032 * sw.ringDir;
+              const tx = sr.cx + Math.cos(spinAngle) * sw.ringRadius * gatherScale;
+              const ty = sr.cy + Math.sin(spinAngle) * sw.ringRadius * gatherScale;
+              sw.vx = (tx - sw.x) * 0.18;
+              sw.vy = (ty - sw.y) * 0.18;
+              sw.x += sw.vx;
+              sw.y += sw.vy;
+              const velMag = Math.hypot(sw.vx, sw.vy);
+              sw.heading = velMag > 0.6 ? Math.atan2(sw.vy, sw.vx) : spinAngle + (Math.PI / 2) * sw.ringDir;
+
               ctx.save();
-              ctx.translate(sx, sy);
-              ctx.rotate(spinAngle);
-              ctx.globalAlpha = gatherScale * 0.92;
+              ctx.translate(sw.x, sw.y);
+              ctx.rotate(sw.heading);
+              ctx.globalAlpha = gatherScale * 0.94;
               drawFlyingSword(ctx, sw.size, sw.color);
               ctx.restore();
             } else {
-              sw.dist += sw.speed;
-              const sx = sr.cx + Math.cos(sw.angle) * sw.dist;
-              const sy = sr.cy + Math.sin(sw.angle) * sw.dist;
-              if (sx > -120 && sx < w + 120 && sy > -120 && sy < h + 120) {
+              if (!sw.launched) {
+                sw.launched = true;
+                const outAngle = Math.atan2(sw.y - sr.cy, sw.x - sr.cx) || sw.heading;
+                sw.vx = Math.cos(outAngle) * sw.speed;
+                sw.vy = Math.sin(outAngle) * sw.speed;
+                sw.heading = outAngle;
+              }
+              sw.x += sw.vx;
+              sw.y += sw.vy;
+              if (sw.x > -140 && sw.x < w + 140 && sw.y > -140 && sw.y < h + 140) {
                 activeCount++;
                 ctx.save();
-                ctx.translate(sx, sy);
-                ctx.rotate(sw.angle);
+                ctx.translate(sw.x, sw.y);
+                ctx.rotate(sw.heading);
                 ctx.globalAlpha = 0.96;
                 drawFlyingSword(ctx, sw.size * 1.15, sw.color);
                 ctx.restore();
