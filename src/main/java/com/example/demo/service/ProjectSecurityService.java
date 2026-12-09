@@ -124,4 +124,20 @@ public class ProjectSecurityService {
 
         return false;
     }
+
+    /**
+     * Kiểm tra quyền xem chi tiết nhiệm vụ (Thành viên dự án, người được giao, người giao, giảng viên hoặc admin)
+     */
+    public boolean canViewTask(String taskId, Authentication auth) {
+        if (auth == null || !auth.isAuthenticated()) return false;
+        if (hasSystemRole(auth, "ADMIN") || hasSystemRole(auth, "LECTURER")) return true;
+
+        TaskItem task = teamFlowService.getTaskById(taskId);
+        if (task == null) return false;
+
+        String username = auth.getName();
+        return isMember(task.getProjectId(), auth)
+                || sameUser(task.getAssignedTo(), username)
+                || sameUser(task.getAssignedBy(), username);
+    }
 }

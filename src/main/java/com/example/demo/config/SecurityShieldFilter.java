@@ -1,0 +1,176 @@
+package com.example.demo.config;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import java.io.IOException;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
+
+/**
+ * Bộ lọc phòng thủ chủ động ("Giáp gai"):
+ * - Phát hiện & chặn ngay các payload SQLi, XSS, Path Traversal, dò quét file nhạy cảm (.env, .git, wp-admin...).
+ * - Giới hạn tần suất đăng nhập (chống brute-force) và giới hạn request API theo IP.
+ * - Tự động khóa tạm thời (Auto-Ban 15 phút) các IP tấn công hoặc dò quét lặp lại.
+ */
+@Component
+public class SecurityShieldFilter extends OncePerRequestFilter {
+
+    private static final Logger logger = LoggerFactory.getLogger(SecurityShieldFilter.class);
+
+    private static final long WINDOW_MS = 60_000L;
+    private static final long BAN_DURATION_MS = 15 * 60_000L;
+    private static final int MAX_AUTH_REQ_PER_MIN = 15;
+    private static final int MAX_API_REQ_PER_MIN = 240;
+    private static final int STRIKE_BAN_THRESHOLD = 5;
+
+    private static final List<Pattern> ATTACK_PATTERNS = List.of(
+            Pattern.compile("(?i)(union\\s+(all\\s+)?select|sleep\\s*\\(|benchmark\\s*\\(|waitfor\\s+delay|information_schema|pg_sleep\\s*\\(|load_file\\s*\\(|'\\s*or\\s*'1'\\s*=\\s*'1|\\bor\\s+1=1\\b|;\\s*drop\\s+table)"),
+            Pattern.compile("(?i)(<\\s*script|javascript:|onerror\\s*=|onload\\s*=)"),
+            Pattern.compile("(?i)(\\.\\./|\\.\\.\\\\|/\\.env|/\\.git|/wp-admin|/wp-login|/phpinfo|/etc/passwd|/actuator/env|/actuator/heapdump)")
+    );
+
+    private static class IpGuard {
+        long windowStartMs = System.currentTimeMillis();
+        int apiCount = 0;
+        long authWindowStartMs = System.currentTimeMillis();
+        int authCount = 0;
+        long probeWindowStartMs = System.currentTimeMillis();
+        int probeCount = 0;
+        int strikes = 0;
+        long bannedUntilMs = 0;
+    }
+
+    private final Map<String, IpGuard> ipMap = new ConcurrentHashMap<>();
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+            throws ServletException, IOException {
+        String uri = request.getRequestURI() != null ? request.getRequestURI() : "";
+        String clientIp = extractClientIp(request);
+        IpGuard guard = ipMap.computeIfAbsent(clientIp, k -> new IpGuard());
+        long now = System.currentTimeMillis();
+
+        synchronized (guard) {
+            if (guard.bannedUntilMs > now) {
+                long remainSec = Math.max(1, (guard.bannedUntilMs - now) / 1000);
+                writeSecurityBlock(response, 429,
+                        "HỆ THỐNG PHÒNG THỦ JIRAIYA: Phát hiện hành vi tấn công / dò quét trái phép. IP của bạn đang bị tạm khóa (" + remainSec + "s).");
+                return;
+            } else if (guard.bannedUntilMs > 0) {
+                guard.bannedUntilMs = 0;
+                guard.strikes = 0;
+            }
+        }
+
+        // 1. Kiểm tra payload tấn công (SQLi, XSS, Path Traversal, Scanner)
+        String rawTarget = uri + (request.getQueryString() != null ? "?" + request.getQueryString() : "");
+        String decodedTarget = rawTarget;
+        try {
+            decodedTarget = URLDecoder.decode(rawTarget, StandardCharsets.UTF_8);
+        } catch (Exception ignored) {
+        }
+
+        for (Pattern p : ATTACK_PATTERNS) {
+            if (p.matcher(rawTarget).find() || p.matcher(decodedTarget).find()) {
+                addStrikes(guard, clientIp, 3, "Malicious payload / probe on " + uri);
+                writeSecurityBlock(response, HttpServletResponse.SC_FORBIDDEN,
+                        "CẢNH BÁO BẢO MẬT: Phát hiện chuỗi tấn công / dò quét trái phép. Yêu cầu bị từ chối và IP đã bị ghi nhận!");
+                return;
+            }
+        }
+
+        // 2. Giới hạn tần suất Brute-force đăng nhập / đăng ký
+        if (uri.startsWith("/api/auth/login") || uri.startsWith("/api/auth/register")) {
+            synchronized (guard) {
+                if (now - guard.authWindowStartMs > WINDOW_MS) {
+                    guard.authWindowStartMs = now;
+                    guard.authCount = 0;
+                }
+                guard.authCount++;
+                if (guard.authCount > MAX_AUTH_REQ_PER_MIN) {
+                    addStrikes(guard, clientIp, 2, "Auth brute-force rate exceeded");
+                    writeSecurityBlock(response, 429,
+                            "Quá nhiều lần thử đăng nhập/đăng ký. Vui lòng thử lại sau ít phút.");
+                    return;
+                }
+            }
+        } else if (uri.startsWith("/api/")) {
+            // 3. Giới hạn burst scan trên /api/**
+            synchronized (guard) {
+                if (now - guard.windowStartMs > WINDOW_MS) {
+                    guard.windowStartMs = now;
+                    guard.apiCount = 0;
+                }
+                guard.apiCount++;
+                if (guard.apiCount > MAX_API_REQ_PER_MIN) {
+                    addStrikes(guard, clientIp, 1, "API burst rate exceeded");
+                    writeSecurityBlock(response, 429,
+                            "Tần suất gọi API vượt ngưỡng cho phép. Vui lòng chậm lại.");
+                    return;
+                }
+            }
+        }
+
+        filterChain.doFilter(request, response);
+
+        // 4. Bẫy dò quét 401/403 liên tục (Fuzzing / Token guessing)
+        int status = response.getStatus();
+        if (uri.startsWith("/api/") && (status == 401 || status == 403)) {
+            synchronized (guard) {
+                if (now - guard.probeWindowStartMs > WINDOW_MS) {
+                    guard.probeWindowStartMs = now;
+                    guard.probeCount = 0;
+                }
+                guard.probeCount++;
+                if (guard.probeCount >= 15) {
+                    guard.probeCount = 0;
+                    addStrikes(guard, clientIp, 3, "Repeated 401/403 unauthorized probing");
+                }
+            }
+        }
+    }
+
+    private void addStrikes(IpGuard guard, String ip, int delta, String reason) {
+        synchronized (guard) {
+            guard.strikes += delta;
+            if (guard.strikes >= STRIKE_BAN_THRESHOLD) {
+                guard.bannedUntilMs = System.currentTimeMillis() + BAN_DURATION_MS;
+                logger.warn("[SHIELD-BAN] Auto-banned IP={} for 15m. Reason={} (strikes={})", ip, reason, guard.strikes);
+            } else {
+                logger.warn("[SHIELD-STRIKE] IP={} strikes={}/{} reason={}", ip, guard.strikes, STRIKE_BAN_THRESHOLD, reason);
+            }
+        }
+    }
+
+    private String extractClientIp(HttpServletRequest request) {
+        String xff = request.getHeader("X-Forwarded-For");
+        if (xff != null && !xff.isBlank()) {
+            return xff.split(",")[0].trim();
+        }
+        String realIp = request.getHeader("X-Real-IP");
+        if (realIp != null && !realIp.isBlank()) {
+            return realIp.trim();
+        }
+        return request.getRemoteAddr() != null ? request.getRemoteAddr() : "unknown";
+    }
+
+    private void writeSecurityBlock(HttpServletResponse response, int status, String message) throws IOException {
+        if (response.isCommitted()) return;
+        response.setStatus(status);
+        response.setCharacterEncoding("UTF-8");
+        response.setContentType("application/json;charset=UTF-8");
+        String safeMsg = message.replace("\"", "'");
+        response.getWriter().write("{\"status\":" + status + ",\"error\":\"SECURITY_SHIELD_BLOCKED\",\"message\":\"" + safeMsg + "\"}");
+    }
+}

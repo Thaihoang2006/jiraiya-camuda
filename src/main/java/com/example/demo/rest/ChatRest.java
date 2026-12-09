@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,11 +21,13 @@ public interface ChatRest {
 
     @GetMapping("/{projectId}")
     @Operation(summary = "Lấy lịch sử tin nhắn trao đổi trong kênh nhóm đồ án")
+    @PreAuthorize("@projectSecurity.isMember(#projectId, authentication) or hasRole('ADMIN')")
     ResponseEntity<List<ChatMessageItem>> getMessages(@PathVariable String projectId);
 
     @PostMapping("/{projectId}")
     @Operation(summary = "Gửi tin nhắn mới vào kênh nhóm đồ án",
                description = "Hệ thống tự động nhận diện người gửi qua JWT Token hoặc thông tin gửi kèm.")
+    @PreAuthorize("@projectSecurity.isMember(#projectId, authentication) or hasRole('ADMIN')")
     ResponseEntity<ChatMessageItem> sendMessage(
             @PathVariable String projectId,
             @Valid @RequestBody ChatMessageWrapper wrapper);

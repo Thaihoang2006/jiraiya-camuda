@@ -1,0 +1,57 @@
+name: Build & Deploy (Azure VM)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build React Frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Build Spring Boot JAR
+        run: |
+          chmod +x gradlew
+          ./gradlew bootJar -x test --no-daemon
+
+  deploy-azure-vm:
+    needs: verify-and-build
+    runs-on: ubuntu-latest
+    if: ${{ vars.AZURE_DEPLOY_ENABLED == 'true' }}
+    steps:
+      - name: Deploy via SSH (Password) to Azure Ubuntu VM
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.AZURE_VM_HOST }}
+          username: ${{ secrets.AZURE_VM_USER }}
+          password: ${{ secrets.AZURE_VM_PASSWORD }}
+          script: |
+            cd ${{ vars.AZURE_APP_DIR || '~/jiraiya-camuda' }}
+            git fetch origin main
+            git checkout main
+            git pull origin main
+            docker compose --env-file .env.stagging -f docker-compose.stagging.yml up -d --build app
+            docker image prune -f

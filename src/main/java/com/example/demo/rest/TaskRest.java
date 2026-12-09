@@ -21,6 +21,7 @@ public interface TaskRest {
 
     @GetMapping
     @Operation(summary = "Lấy danh sách nhiệm vụ (hỗ trợ lọc theo dự án, trạng thái, người phụ trách)")
+    @PreAuthorize("isAuthenticated()")
     ResponseEntity<List<TaskItem>> getTasks(
             @Parameter(description = "Mã dự án (ví dụ PRJ-01)") @RequestParam(required = false) String projectId,
             @Parameter(description = "Trạng thái (TODO, DOING, DONE, BLOCKED)") @RequestParam(required = false) String status,
@@ -57,6 +58,6 @@ public interface TaskRest {
     @DeleteMapping("/{id}")
     @Operation(summary = "Xóa nhiệm vụ",
                description = "Chỉ Nhóm trưởng hoặc Quản trị viên mới có quyền xóa nhiệm vụ.")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('STUDENT')")
+    @PreAuthorize("@projectSecurity.canEditTask(#id, authentication)")
     ResponseEntity<String> deleteTask(@PathVariable String id);
 }

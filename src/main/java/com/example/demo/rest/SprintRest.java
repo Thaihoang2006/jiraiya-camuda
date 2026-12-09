@@ -19,11 +19,13 @@ public interface SprintRest {
 
     @GetMapping
     @Operation(summary = "Lấy danh sách Sprints theo dự án")
+    @PreAuthorize("isAuthenticated()")
     ResponseEntity<List<Sprint>> getSprints(
             @Parameter(description = "Mã dự án (nếu không truyền sẽ lấy tất cả)") @RequestParam(required = false) String projectId);
 
     @GetMapping("/{id}")
     @Operation(summary = "Lấy chi tiết Sprint theo mã ID")
+    @PreAuthorize("isAuthenticated()")
     ResponseEntity<Sprint> getSprintById(@PathVariable String id);
 
     @PostMapping

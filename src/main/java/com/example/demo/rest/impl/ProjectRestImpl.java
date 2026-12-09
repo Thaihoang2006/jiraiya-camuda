@@ -34,6 +34,9 @@ public class ProjectRestImpl implements ProjectRest {
     @Autowired
     private TeamFlowService teamFlowService;
 
+    @Autowired
+    private com.example.demo.service.ProjectSecurityService projectSecurityService;
+
     @Override
     @GetMapping
     public ResponseEntity<List<Project>> getMyProjects() {
@@ -54,6 +57,10 @@ public class ProjectRestImpl implements ProjectRest {
     @Override
     @GetMapping("/{id}")
     public ResponseEntity<Project> getProjectById(@PathVariable String id) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !projectSecurityService.isMember(id, auth)) {
+            throw new org.springframework.security.access.AccessDeniedException("Bạn không có quyền truy cập dự án này!");
+        }
         Project project = teamFlowService.getProjectById(id);
         if (project == null) {
             throw new BusinessException("Không tìm thấy đồ án với mã: " + id);
