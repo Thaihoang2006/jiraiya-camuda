@@ -4676,6 +4676,10 @@ html[data-theme="jiraiya"] .nav-item.active {
     padding: 8px 0 !important;
 }
 
+.app-container.sidebar-collapsed .sidebar-gear-btn {
+    margin-left: 0 !important;
+}
+
 .app-container.sidebar-collapsed .sidebar-settings-link {
     justify-content: center !important;
     padding: 11px 0 !important;
