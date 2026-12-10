@@ -16,13 +16,22 @@ export default function CreateTaskPage() {
   const { isEn, t } = useLanguage();
 
   const defaultProjectId = projects.some((p) => p.id === selectedProjectId) ? selectedProjectId : projects[0]?.id || '';
+  const getActiveMembersForProject = (projId) => {
+    const targetProj = projects.find((p) => p.id === projId);
+    const list =
+      Array.isArray(targetProj?.members) && targetProj.members.length > 0
+        ? targetProj.members
+        : members;
+    return list.filter((m) => String(m.status || 'ACTIVE').toUpperCase() !== 'PENDING');
+  };
+  const initialActive = getActiveMembersForProject(defaultProjectId);
   const [form, setForm] = useState({
     projectId: defaultProjectId,
     title: '',
     type: 'TASK',
     priority: 'Medium',
     storyPoints: 3,
-    assignee: members[0]?.email || members[0]?.name || '',
+    assignee: initialActive[0]?.email || initialActive[0]?.name || '',
     sprintId: selectedSprintId,
     branchName: '',
     prUrl: '',
@@ -97,15 +106,22 @@ export default function CreateTaskPage() {
           />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
           <div>
             <label className="form-label">{isEn ? 'Project' : 'Dự án'} *</label>
             <select
               className="form-control"
               value={form.projectId}
               onChange={(e) => {
+                const nextPid = e.target.value;
+                const nextActive = getActiveMembersForProject(nextPid);
                 setFormError('');
-                setForm({ ...form, projectId: e.target.value });
+                setForm({
+                  ...form,
+                  projectId: nextPid,
+                  sprintId: '',
+                  assignee: nextActive[0]?.email || nextActive[0]?.name || '',
+                });
               }}
             >
               <option value="">{isEn ? '-- Select a project --' : '-- Chọn dự án --'}</option>
@@ -114,6 +130,24 @@ export default function CreateTaskPage() {
                   {p.name}
                 </option>
               ))}
+            </select>
+          </div>
+          <div>
+            <label className="form-label">{t('col_assignee')}</label>
+            <select
+              className="form-control"
+              value={form.assignee}
+              onChange={(e) => setForm({ ...form, assignee: e.target.value })}
+            >
+              {getActiveMembersForProject(form.projectId).map((m) => {
+                const val = m.email || m.name;
+                const label = m.email && m.email !== m.name ? `${m.name} (${m.email})` : m.name;
+                return (
+                  <option key={m.id} value={val}>
+                    {label}
+                  </option>
+                );
+              })}
             </select>
           </div>
           <div>

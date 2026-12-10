@@ -667,20 +667,18 @@ export function AppProvider({ children }) {
       setWorkspace((prev) => {
         if (isCustomUser) {
           const selfMember = buildSelfMember(session);
-          const existingProjectsById = new Map(
-            (Array.isArray(prev.projects) ? prev.projects : [])
-              .filter((p) => !['PRJ-01', 'PRJ-02', 'PRJ-03'].includes(p.id))
-              .map((p) => [p.id, p])
+          const prevProjectsById = new Map(
+            (Array.isArray(prev.projects) ? prev.projects : []).map((p) => [p.id, p])
           );
+          const nextProjectsById = new Map();
           backendProjects.forEach((rp) => {
             const norm = normalizeProject(rp);
-            const prevProj = existingProjectsById.get(norm.id);
+            const prevProj = prevProjectsById.get(norm.id);
             const remoteMembers = membersByProjectId.get(norm.id) || [];
             const myRemoteMember = remoteMembers.find(
               (m) => String(m.email || '').trim().toLowerCase() === currentEmail
             );
             if (myRemoteMember && String(myRemoteMember.status).toUpperCase() === 'PENDING') {
-              existingProjectsById.delete(norm.id);
               return;
             }
             const mergedMembers =
@@ -692,7 +690,7 @@ export function AppProvider({ children }) {
             const myRole =
               myRemoteMember?.role ||
               (String(norm.leaderUsername || '').trim().toLowerCase() === currentEmail ? 'LEADER' : norm.myRole || 'MEMBER');
-            existingProjectsById.set(norm.id, {
+            nextProjectsById.set(norm.id, {
               ...(prevProj || {}),
               ...norm,
               myRole,
@@ -701,7 +699,7 @@ export function AppProvider({ children }) {
               memberCount: mergedMembers.length,
             });
           });
-          const nextProjects = Array.from(existingProjectsById.values());
+          const nextProjects = Array.from(nextProjectsById.values());
           const allowedProjectIds = new Set(nextProjects.map((p) => p.id));
 
           const nextSprints = Array.isArray(sprintsRes)
@@ -1035,6 +1033,22 @@ export function AppProvider({ children }) {
         showToast(msg, 'error');
         throw new Error(msg);
       }
+      const requestedAssignee = String(taskInput?.assignee || '').trim();
+      if (requestedAssignee && Array.isArray(proj.members)) {
+        const isPendingAssignee = proj.members.some(
+          (m) =>
+            String(m.status || '').toUpperCase() === 'PENDING' &&
+            (String(m.email || '').trim().toLowerCase() === requestedAssignee.toLowerCase() ||
+              String(m.name || '').trim().toLowerCase() === requestedAssignee.toLowerCase())
+        );
+        if (isPendingAssignee) {
+          const msg = isEn
+            ? 'Cannot assign task before the member accepts the project invitation.'
+            : 'Thành viên này chưa đồng ý tham gia dự án, chưa thể giao việc.';
+          showToast(msg, 'error');
+          throw new Error(msg);
+        }
+      }
 
       const prefix =
         proj?.id === 'PRJ-01' ? 'BGO' : proj?.id === 'PRJ-02' ? 'AI' : proj?.id === 'PRJ-03' ? 'BK' : 'TSK';
@@ -1090,6 +1104,26 @@ export function AppProvider({ children }) {
 
   const updateTask = useCallback(
     async (taskId, patch) => {
+      if (patch?.assignee !== undefined) {
+        const targetTask = workspace.tasks.find((t) => String(t.id) === String(taskId));
+        const proj = workspace.projects.find((p) => p.id === (patch.projectId || targetTask?.projectId));
+        const candidate = String(patch.assignee || '').trim().toLowerCase();
+        if (candidate && proj && Array.isArray(proj.members)) {
+          const isPending = proj.members.some(
+            (m) =>
+              String(m.status || '').toUpperCase() === 'PENDING' &&
+              (String(m.email || '').trim().toLowerCase() === candidate ||
+                String(m.name || '').trim().toLowerCase() === candidate)
+          );
+          if (isPending) {
+            const msg = isEn
+              ? 'Cannot assign task before the member accepts the project invitation.'
+              : 'Thành viên này chưa đồng ý tham gia dự án, chưa thể giao việc.';
+            showToast(msg, 'error');
+            throw new Error(msg);
+          }
+        }
+      }
       const normalizedPatch = {
         ...patch,
         ...(patch.prUrl !== undefined ? { prUrl: normalizeExternalUrl(patch.prUrl) } : {}),

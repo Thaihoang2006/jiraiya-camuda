@@ -70,7 +70,9 @@ public class ProjectSecurityService {
 
         List<ProjectMember> members = teamFlowService.getMembersByProjectId(projectId);
         for (ProjectMember m : members) {
-            if (sameUser(m.getUsername(), username) && "LEADER".equalsIgnoreCase(m.getRoleInGroup())) {
+            if (sameUser(m.getUsername(), username)
+                    && "LEADER".equalsIgnoreCase(m.getRoleInGroup())
+                    && !"PENDING".equalsIgnoreCase(m.getStatus())) {
                 return true;
             }
         }

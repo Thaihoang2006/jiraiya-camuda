@@ -536,7 +536,10 @@ public class TeamFlowService {
                     }
                     List<ProjectMember> members = memberMap.get(p.getId());
                     if (members != null) {
-                        return members.stream().anyMatch(m -> m.getUsername().equalsIgnoreCase(u));
+                        return members.stream()
+                                .anyMatch(m -> m.getUsername() != null
+                                        && m.getUsername().equalsIgnoreCase(u)
+                                        && !"PENDING".equalsIgnoreCase(m.getStatus()));
                     }
                     return false;
                 })
@@ -724,13 +727,18 @@ public class TeamFlowService {
             String roleVi = isLeaderRole ? "Trưởng nhóm" : "Thành viên";
             String roleEn = isLeaderRole ? "Team Leader" : "Member";
             if (notificationService != null) {
+                boolean isPendingInvite = "PENDING".equalsIgnoreCase(status);
                 notificationService.createNotification(
                         member.getUsername(),
-                        "Bạn được thêm vào dự án mới",
-                        "Added to a new project",
-                        "Bạn đã được thêm vào dự án \"" + projectName + "\" với vai trò " + roleVi + ".",
-                        "You have been added to project \"" + projectName + "\" as " + roleEn + ".",
-                        "success",
+                        isPendingInvite ? "Lời mời tham gia dự án mới" : "Bạn được thêm vào dự án mới",
+                        isPendingInvite ? "New project invitation" : "Added to a new project",
+                        isPendingInvite
+                                ? "Bạn được mời tham gia dự án \"" + projectName + "\" (" + roleVi + "). Vui lòng Đồng ý hoặc Từ chối."
+                                : "Bạn đã được thêm vào dự án \"" + projectName + "\" với vai trò " + roleVi + ".",
+                        isPendingInvite
+                                ? "You were invited to project \"" + projectName + "\" (" + roleEn + "). Please accept or decline."
+                                : "You have been added to project \"" + projectName + "\" as " + roleEn + ".",
+                        isPendingInvite ? "info" : "success",
                         projectId,
                         "PROJECT"
                 );
@@ -922,6 +930,10 @@ public class TeamFlowService {
             throw new BusinessException("Công việc bắt buộc phải thuộc một dự án hợp lệ!");
         }
 
+        String resolvedProjectId = !targetProjectId.isEmpty() ? targetProjectId : "PRJ-01";
+        String requestedAssignee = wrapper.getAssignedTo() != null ? wrapper.getAssignedTo() : currentUsername;
+        validateAssigneeAccepted(resolvedProjectId, requestedAssignee);
+
         String id = wrapper.getId();
         if (id == null || id.trim().isEmpty()) {
             id = "TSK-" + (100 + taskMap.size() + 1);
@@ -929,10 +941,10 @@ public class TeamFlowService {
 
         TaskItem task = new TaskItem(
                 id,
-                !targetProjectId.isEmpty() ? targetProjectId : "PRJ-01",
+                resolvedProjectId,
                 wrapper.getTitle().trim(),
                 wrapper.getDescription(),
-                wrapper.getAssignedTo() != null ? wrapper.getAssignedTo() : currentUsername,
+                requestedAssignee,
                 wrapper.getAssignedBy() != null ? wrapper.getAssignedBy() : currentUsername,
                 wrapper.getDueDate() != null ? wrapper.getDueDate() : "2026-11-15",
                 wrapper.getPriority() != null ? wrapper.getPriority() : "MEDIUM",
@@ -1041,7 +1053,10 @@ public class TeamFlowService {
             existing.setTitle(wrapper.getTitle().trim());
         }
         if (wrapper.getDescription() != null) existing.setDescription(wrapper.getDescription());
-        if (wrapper.getAssignedTo() != null) existing.setAssignedTo(wrapper.getAssignedTo());
+        if (wrapper.getAssignedTo() != null) {
+            validateAssigneeAccepted(existing.getProjectId(), wrapper.getAssignedTo());
+            existing.setAssignedTo(wrapper.getAssignedTo());
+        }
         if (wrapper.getDueDate() != null) existing.setDueDate(wrapper.getDueDate());
         if (wrapper.getPriority() != null) existing.setPriority(wrapper.getPriority());
         if (wrapper.getChecklistJson() != null) existing.setChecklistJson(wrapper.getChecklistJson());
@@ -1076,6 +1091,32 @@ public class TeamFlowService {
         }
 
         return existing;
+    }
+
+    private void validateAssigneeAccepted(String projectId, String rawAssignedTo) {
+        if (projectId == null || rawAssignedTo == null || rawAssignedTo.trim().isEmpty()) {
+            return;
+        }
+        List<ProjectMember> members = memberMap.get(projectId);
+        if (members == null || members.isEmpty()) {
+            return;
+        }
+        String candidate = rawAssignedTo.trim();
+        String resolvedUser = customUserDetailsService != null
+                ? customUserDetailsService.resolveUsername(candidate)
+                : candidate;
+        for (ProjectMember m : members) {
+            if (!"PENDING".equalsIgnoreCase(m.getStatus())) {
+                continue;
+            }
+            boolean matchUsername = m.getUsername() != null
+                    && (m.getUsername().trim().equalsIgnoreCase(candidate)
+                    || (resolvedUser != null && m.getUsername().trim().equalsIgnoreCase(resolvedUser)));
+            boolean matchFullName = m.getFullName() != null && m.getFullName().trim().equalsIgnoreCase(candidate);
+            if (matchUsername || matchFullName) {
+                throw new BusinessException("Thành viên này chưa đồng ý tham gia dự án, chưa thể giao việc!");
+            }
+        }
     }
 
     /**

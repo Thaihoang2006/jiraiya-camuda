@@ -105,6 +105,11 @@ export default function MembersPage() {
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                {String(m.status || '').toUpperCase() === 'PENDING' && (
+                  <span className="badge badge-yellow">
+                    {isEn ? 'Pending' : 'Chờ xác nhận'}
+                  </span>
+                )}
                 <span className={`badge ${m.role === 'LEADER' ? 'badge-blue' : 'badge-gray'}`}>
                   {m.role === 'LEADER' ? t('role_leader') : t('role_member')}
                 </span>

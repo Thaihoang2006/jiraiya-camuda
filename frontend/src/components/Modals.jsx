@@ -340,13 +340,26 @@ function TaskFormModal({
     initialTask?.projectId ||
     (projects.some((p) => p.id === selectedProjectId) ? selectedProjectId : projects[0]?.id || '');
 
+  const getActiveMembersForProject = (projId) => {
+    const targetProj = projects.find((p) => p.id === projId);
+    const list =
+      Array.isArray(targetProj?.members) && targetProj.members.length > 0
+        ? targetProj.members
+        : members;
+    const active = list.filter((m) => String(m.status || 'ACTIVE').toUpperCase() !== 'PENDING');
+    const pendingCount = list.length - active.length;
+    return { active, pendingCount };
+  };
+
+  const initialMemberInfo = getActiveMembersForProject(defaultProjectId);
+
   const [form, setForm] = useState({
     projectId: defaultProjectId,
     title: initialTask?.title || '',
     type: initialTask?.type || 'TASK',
     priority: initialTask?.priority || 'Medium',
     storyPoints: initialTask?.storyPoints || 3,
-    assignee: initialTask?.assignee || members[0]?.email || members[0]?.name || '',
+    assignee: initialTask?.assignee || initialMemberInfo.active[0]?.email || initialMemberInfo.active[0]?.name || '',
     sprintId: initialTask?.sprintId ?? selectedSprintId ?? '',
     epicId: initialTask?.epicId || '',
     dueDate: initialTask?.dueDate || '2026-12-30',
@@ -357,6 +370,7 @@ function TaskFormModal({
   });
   const [formError, setFormError] = useState('');
 
+  const { active: activeAssignees, pendingCount: pendingAssigneeCount } = getActiveMembersForProject(form.projectId);
   const projectSprints = sprints.filter((s) => s.projectId === form.projectId);
   const projectEpics = epics.filter((e) => e.projectId === form.projectId);
   const projectRepos = repositories.filter((r) => r.projectId === form.projectId);
@@ -429,8 +443,16 @@ function TaskFormModal({
                   className="form-control"
                   value={form.projectId}
                   onChange={(e) => {
+                    const nextPid = e.target.value;
+                    const nextInfo = getActiveMembersForProject(nextPid);
                     setFormError('');
-                    setForm({ ...form, projectId: e.target.value, sprintId: '', epicId: '' });
+                    setForm({
+                      ...form,
+                      projectId: nextPid,
+                      sprintId: '',
+                      epicId: '',
+                      assignee: nextInfo.active[0]?.email || nextInfo.active[0]?.name || '',
+                    });
                   }}
                 >
                   <option value="">{isEn ? '-- Select a project --' : '-- Chọn dự án --'}</option>
@@ -513,9 +535,12 @@ function TaskFormModal({
                 <select
                   className="form-control"
                   value={form.assignee}
-                  onChange={(e) => setForm({ ...form, assignee: e.target.value })}
+                  onChange={(e) => {
+                    setFormError('');
+                    setForm({ ...form, assignee: e.target.value });
+                  }}
                 >
-                  {members.map((m) => {
+                  {activeAssignees.map((m) => {
                     const val = m.email || m.name;
                     const label = m.email && m.email !== m.name ? `${m.name} (${m.email})` : m.name;
                     return (
@@ -525,6 +550,13 @@ function TaskFormModal({
                     );
                   })}
                 </select>
+                {pendingAssigneeCount > 0 && (
+                  <small style={{ color: 'var(--text-muted)', fontSize: 11, display: 'block', marginTop: 4 }}>
+                    {isEn
+                      ? `Hiding ${pendingAssigneeCount} pending member(s) who haven't accepted yet.`
+                      : `Ẩn ${pendingAssigneeCount} thành viên chưa đồng ý tham gia.`}
+                  </small>
+                )}
               </div>
               <div>
                 <label className="form-label">Sprint</label>
