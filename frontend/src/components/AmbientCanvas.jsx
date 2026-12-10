@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { useTheme } from '../context/ThemeContext';
+import ChristmasSnowmanRunner from './ChristmasSnowmanRunner';
 
 const THEME_CONFIGS = {
   pink: {
@@ -418,6 +419,7 @@ export default function AmbientCanvas() {
   const swordRainRef = useRef(null);
   const ascensionRef = useRef(null);
   const shockwavesRef = useRef([]);
+  const snowBurstsRef = useRef([]);
   const pointerRef = useRef({
     targetX: (typeof window !== 'undefined' ? window.innerWidth : 1200) * 0.62,
     targetY: (typeof window !== 'undefined' ? window.innerHeight : 800) * 0.45,
@@ -586,11 +588,41 @@ export default function AmbientCanvas() {
       bannerTimer = window.setTimeout(() => setBreakthroughBanner(null), level >= 5 ? 3800 : 2900);
     };
 
+    const onSnowBurst = (e) => {
+      const detail = e?.detail || {};
+      const bx = Number.isFinite(detail.x) ? detail.x : (window.innerWidth || 1000) * 0.5;
+      const by = Number.isFinite(detail.y) ? detail.y : (window.innerHeight || 700) - 24;
+      const count = Math.min(48, Math.max(8, Number(detail.count || 20)));
+      const burstColors = ['#FFFFFF', '#E0F2FE', '#7DD3FC', '#FBBF24', '#F87171'];
+      for (let i = 0; i < count; i++) {
+        const angle = -Math.PI * 0.12 - Math.random() * Math.PI * 0.76;
+        const speed = 2.6 + Math.random() * 5.2;
+        snowBurstsRef.current.push({
+          x: bx + (Math.random() - 0.5) * 18,
+          y: by + (Math.random() - 0.5) * 10,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.2,
+          size: 3 + Math.random() * 4.5,
+          life: 1,
+          decay: 0.014 + Math.random() * 0.012,
+          angle: Math.random() * Math.PI * 2,
+          spin: (Math.random() - 0.5) * 0.12,
+          color: burstColors[i % burstColors.length],
+          crystal: i % 3 === 0,
+        });
+      }
+      if (snowBurstsRef.current.length > 160) {
+        snowBurstsRef.current = snowBurstsRef.current.slice(-160);
+      }
+    };
+
     window.addEventListener('jiraiya-xianxia-sword-rain', onSwordRain);
     window.addEventListener('jiraiya-xianxia-breakthrough', onBreakthrough);
+    window.addEventListener('jiraiya-xmas-snowburst', onSnowBurst);
     return () => {
       window.removeEventListener('jiraiya-xianxia-sword-rain', onSwordRain);
       window.removeEventListener('jiraiya-xianxia-breakthrough', onBreakthrough);
+      window.removeEventListener('jiraiya-xmas-snowburst', onSnowBurst);
       if (burstTimer) window.clearTimeout(burstTimer);
       if (bannerTimer) window.clearTimeout(bannerTimer);
     };
@@ -600,6 +632,7 @@ export default function AmbientCanvas() {
     swordRainRef.current = null;
     ascensionRef.current = null;
     shockwavesRef.current = [];
+    snowBurstsRef.current = [];
     if (theme !== 'green') setBreakthroughBanner(null);
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
@@ -1024,6 +1057,36 @@ export default function AmbientCanvas() {
           ctx.restore();
         });
 
+        // Interactive Christmas snow burst confetti from snowman & snowball clicks
+        if (cfg.kind === 'christmas' && snowBurstsRef.current.length > 0) {
+          snowBurstsRef.current = snowBurstsRef.current.filter((sb) => {
+            sb.x += sb.vx;
+            sb.y += sb.vy;
+            sb.vy += 0.14;
+            sb.vx *= 0.99;
+            sb.angle += sb.spin;
+            sb.life -= sb.decay;
+            if (sb.life <= 0) return false;
+            ctx.save();
+            ctx.translate(sb.x, sb.y);
+            ctx.rotate(sb.angle);
+            ctx.globalAlpha = Math.max(0, sb.life);
+            ctx.fillStyle = sb.color;
+            ctx.strokeStyle = sb.color;
+            ctx.shadowColor = sb.color === '#FFFFFF' ? '#7DD3FC' : sb.color;
+            ctx.shadowBlur = 8;
+            if (sb.crystal) {
+              drawSnowflakeCrystal(ctx, sb.size * 1.15);
+            } else {
+              ctx.beginPath();
+              ctx.arc(0, 0, sb.size * 0.58, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+            return true;
+          });
+        }
+
         // Cursor-Following Great Sword (Đại Kiếm Ngự Không tiến hóa theo cấp)
         if (cfg.kind === 'xianxia') {
           const ptr = pointerRef.current;
@@ -1248,6 +1311,8 @@ export default function AmbientCanvas() {
               </g>
             </svg>
           </div>
+
+          <ChristmasSnowmanRunner />
         </>
       )}
     </>

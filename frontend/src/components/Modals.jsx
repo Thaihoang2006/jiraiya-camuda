@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useApp } from '../context/AppContext';
+import { useApp, isValidExternalUrl, normalizeExternalUrl } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 
 export default function Modals() {
@@ -1382,6 +1382,7 @@ function RepoFormModal({ projects, selectedProjectId, initialRepo, onClose, show
           </button>
         </div>
         <form
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
             setFormError('');
@@ -1399,15 +1400,15 @@ function RepoFormModal({ projects, selectedProjectId, initialRepo, onClose, show
               showToast?.(msg, 'error');
               return;
             }
-            if (!form.url.trim()) {
+            if (!isValidExternalUrl(form.url)) {
               const msg = isEn
-                ? 'URL cannot be empty or whitespace only.'
-                : 'Đường dẫn URL không được để trống.';
+                ? 'Please enter a complete, valid URL (e.g. https://drive.google.com/... or https://github.com/...).'
+                : 'Vui lòng nhập URL hoàn chỉnh hợp lệ (VD: https://drive.google.com/... hoặc https://github.com/...).';
               setFormError(msg);
               showToast?.(msg, 'error');
               return;
             }
-            onSubmit({ ...form, name: form.name.trim(), url: form.url.trim() });
+            onSubmit({ ...form, name: form.name.trim(), url: normalizeExternalUrl(form.url) });
             onClose();
           }}
         >
@@ -1487,8 +1488,11 @@ function RepoFormModal({ projects, selectedProjectId, initialRepo, onClose, show
                 required
                 className="form-control"
                 value={form.url}
-                onChange={(e) => setForm({ ...form, url: e.target.value })}
-                placeholder="https://..."
+                onChange={(e) => {
+                  setFormError('');
+                  setForm({ ...form, url: e.target.value });
+                }}
+                placeholder="https://drive.google.com/..."
               />
             </div>
           </div>

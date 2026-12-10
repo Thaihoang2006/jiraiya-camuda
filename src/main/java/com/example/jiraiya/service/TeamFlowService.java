@@ -1610,9 +1610,46 @@ public class TeamFlowService {
         return repoMap.get(id);
     }
 
+    public String validateRepositoryUrl(String rawUrl, boolean required) {
+        if (rawUrl == null || rawUrl.trim().isEmpty()) {
+            if (required) {
+                throw new BusinessException("Vui lòng nhập đường dẫn URL hoàn chỉnh hợp lệ (VD: https://drive.google.com/... hoặc https://github.com/...)!");
+            }
+            return null;
+        }
+        String trimmed = rawUrl.trim();
+        if (trimmed.matches("(?i)^https?://+$") || trimmed.matches(".*\\s+.*")) {
+            throw new BusinessException("Vui lòng nhập đường dẫn URL hoàn chỉnh hợp lệ (VD: https://drive.google.com/... hoặc https://github.com/...)!");
+        }
+        try {
+            java.net.URI uri = new java.net.URI(trimmed);
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            if (scheme == null || (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) || host == null) {
+                throw new BusinessException("Vui lòng nhập đường dẫn URL hoàn chỉnh hợp lệ (VD: https://drive.google.com/... hoặc https://github.com/...)!");
+            }
+            String lowerHost = host.toLowerCase(Locale.ROOT);
+            boolean validHost = "localhost".equals(lowerHost)
+                    || lowerHost.matches("^[a-z0-9-]+(\\.[a-z0-9-]+)*\\.[a-z]{2,}$");
+            if (!validHost && lowerHost.matches("^\\d{1,3}(\\.\\d{1,3}){3}$")) {
+                validHost = Arrays.stream(lowerHost.split("\\."))
+                        .allMatch(octet -> Integer.parseInt(octet) <= 255);
+            }
+            if (!validHost) {
+                throw new BusinessException("Vui lòng nhập đường dẫn URL hoàn chỉnh hợp lệ (VD: https://drive.google.com/... hoặc https://github.com/...)!");
+            }
+            return trimmed;
+        } catch (java.net.URISyntaxException ex) {
+            throw new BusinessException("Vui lòng nhập đường dẫn URL hoàn chỉnh hợp lệ (VD: https://drive.google.com/... hoặc https://github.com/...)!");
+        }
+    }
+
     public Repository createRepository(Repository repo) {
         if (repo == null || repo.getName() == null || repo.getName().trim().isEmpty()) {
             throw new BusinessException("Tên kho mã nguồn không được để trống!");
+        }
+        if (repo.getCloneUrl() != null) {
+            repo.setCloneUrl(validateRepositoryUrl(repo.getCloneUrl(), true));
         }
         if (repo.getId() == null || repo.getId().trim().isEmpty()) {
             repo.setId("REPO-" + System.currentTimeMillis() % 100000);
@@ -1638,7 +1675,7 @@ public class TeamFlowService {
                 existing.setName(patch.getName().trim());
             }
             if (patch.getCloneUrl() != null) {
-                existing.setCloneUrl(patch.getCloneUrl().trim());
+                existing.setCloneUrl(validateRepositoryUrl(patch.getCloneUrl(), true));
             }
             if (patch.getDefaultBranch() != null && !patch.getDefaultBranch().trim().isEmpty()) {
                 existing.setDefaultBranch(patch.getDefaultBranch().trim());

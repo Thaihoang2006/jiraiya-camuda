@@ -49,6 +49,9 @@ public class RepositoryRestImpl implements RepositoryRest {
 
     @Override
     public ResponseEntity<Repository> createRepository(Repository repo) {
+        if (repo != null) {
+            repo.setCloneUrl(teamFlowService.validateRepositoryUrl(repo.getCloneUrl(), true));
+        }
         Repository created = teamFlowService.createRepository(repo);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }

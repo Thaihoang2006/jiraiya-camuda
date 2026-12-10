@@ -150,9 +150,30 @@ function normalizeEpic(raw) {
 
 export function normalizeExternalUrl(rawUrl) {
   const s = String(rawUrl || '').trim();
-  if (!s) return '';
+  if (!s || /^https?:\/\/+$/i.test(s)) return '';
   if (/^https?:\/\//i.test(s)) return s;
   return `https://${s.replace(/^\/+/, '')}`;
+}
+
+export function isValidExternalUrl(rawUrl) {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed || /^https?:\/\/+$/i.test(trimmed) || /\s/.test(trimmed)) return false;
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) && !/^https?:\/\//i.test(trimmed)) return false;
+  const candidate = normalizeExternalUrl(trimmed);
+  if (!candidate) return false;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    const host = (parsed.hostname || '').toLowerCase();
+    if (!host) return false;
+    if (host === 'localhost') return true;
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
+      return host.split('.').every((octet) => Number(octet) <= 255);
+    }
+    return /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(host);
+  } catch {
+    return false;
+  }
 }
 
 function normalizeRepo(raw) {
@@ -1635,7 +1656,17 @@ export function AppProvider({ children }) {
 
   const addRepository = useCallback(
     async (repoInput) => {
-      const cleanUrl = normalizeExternalUrl(repoInput.url || repoInput.cloneUrl);
+      const rawUrl = repoInput.url || repoInput.cloneUrl;
+      if (!isValidExternalUrl(rawUrl)) {
+        showToast(
+          isEn
+            ? 'Please enter a complete URL (e.g. https://drive.google.com/...).'
+            : 'Vui lòng nhập đường dẫn URL hoàn chỉnh hợp lệ (VD: https://drive.google.com/...).',
+          'error'
+        );
+        return null;
+      }
+      const cleanUrl = normalizeExternalUrl(rawUrl);
       const newRepo = normalizeRepo({
         id: `REPO-${Date.now().toString().slice(-6)}`,
         projectId: repoInput.projectId || workspace.selectedProjectId,
@@ -1670,7 +1701,17 @@ export function AppProvider({ children }) {
 
   const updateRepository = useCallback(
     async (repoId, patch) => {
-      const cleanUrl = patch.url !== undefined || patch.cloneUrl !== undefined
+      const hasUrlUpdate = patch.url !== undefined || patch.cloneUrl !== undefined;
+      if (hasUrlUpdate && !isValidExternalUrl(patch.url ?? patch.cloneUrl)) {
+        showToast(
+          isEn
+            ? 'Please enter a complete URL (e.g. https://drive.google.com/...).'
+            : 'Vui lòng nhập đường dẫn URL hoàn chỉnh hợp lệ (VD: https://drive.google.com/...).',
+          'error'
+        );
+        return;
+      }
+      const cleanUrl = hasUrlUpdate
         ? normalizeExternalUrl(patch.url ?? patch.cloneUrl)
         : undefined;
       setWorkspace((prev) => ({
