@@ -102,22 +102,39 @@ function drawSnowflakeCrystal(ctx, radius) {
   }
 }
 
-function drawFlyingSword(ctx, len, color) {
-  // Trailing luminous sword-qi ribbon
-  const trailGrad = ctx.createLinearGradient(-len * 2.4, 0, 0, 0);
-  trailGrad.addColorStop(0, 'rgba(94, 234, 212, 0)');
-  trailGrad.addColorStop(1, color === '#FBBF24' ? 'rgba(251, 191, 36, 0.55)' : 'rgba(45, 212, 191, 0.55)');
-  ctx.strokeStyle = trailGrad;
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.moveTo(-len * 2.4, 0);
-  ctx.lineTo(-len * 0.35, 0);
-  ctx.stroke();
+function drawFlyingSword(ctx, len, color, fastMode = false) {
+  const isGold = color === '#FBBF24' || color === '#FEF08A';
+  if (fastMode) {
+    ctx.strokeStyle = isGold ? 'rgba(251, 191, 36, 0.42)' : 'rgba(45, 212, 191, 0.42)';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(-len * 2.1, 0);
+    ctx.lineTo(-len * 0.35, 0);
+    ctx.stroke();
+
+    ctx.strokeStyle = isGold ? 'rgba(251, 191, 36, 0.24)' : 'rgba(94, 234, 212, 0.24)';
+    ctx.lineWidth = 5.4;
+    ctx.beginPath();
+    ctx.moveTo(len * 0.85, 0);
+    ctx.lineTo(-len * 0.3, 0);
+    ctx.stroke();
+  } else {
+    // Trailing luminous sword-qi ribbon
+    const trailGrad = ctx.createLinearGradient(-len * 2.4, 0, 0, 0);
+    trailGrad.addColorStop(0, 'rgba(94, 234, 212, 0)');
+    trailGrad.addColorStop(1, isGold ? 'rgba(251, 191, 36, 0.55)' : 'rgba(45, 212, 191, 0.55)');
+    ctx.strokeStyle = trailGrad;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-len * 2.4, 0);
+    ctx.lineTo(-len * 0.35, 0);
+    ctx.stroke();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 10;
+  }
 
   // Blade
-  ctx.fillStyle = '#ECFEFF';
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 10;
+  ctx.fillStyle = isGold ? '#FEFCE8' : '#ECFEFF';
   ctx.beginPath();
   ctx.moveTo(len * 0.85, 0);
   ctx.lineTo(len * 0.05, -2.6);
@@ -449,38 +466,61 @@ export default function AmbientCanvas() {
     let burstTimer = null;
     let bannerTimer = null;
 
-    const spawnSwordPhalanx = (level) => {
+    const spawnSwordPhalanx = (rawLevel) => {
+      const level = Math.max(0, Math.min(5, Number(rawLevel || 0)));
       const w = window.innerWidth || 1200;
       const h = window.innerHeight || 800;
       const cx = pointerRef.current.active ? pointerRef.current.targetX : w * 0.56;
       const cy = pointerRef.current.active ? pointerRef.current.targetY : h * 0.48;
-      const total = 34 + level * 5;
+      // Progressive sword count per realm: scales dramatically up to 380 screen-flooding swords at level 5
+      const phalanxCounts = [22, 46, 84, 140, 220, 380];
+      const total = phalanxCounts[level] ?? 380;
+      const screenFillCount = level >= 5 ? 200 : level === 4 ? 75 : level === 3 ? 28 : 0;
+      const cursorCount = total - screenFillCount;
+      const maxDepth = 180 + level * 58;
+      const coneScale = 0.68 + level * 0.08;
       const swords = [];
+
       for (let i = 0; i < total; i++) {
-        const depth = rand(26, 235);
-        const coneHalf = 28 + depth * 0.72;
-        const offsetX = -depth + rand(-18, 18);
+        const isScreenSword = i >= cursorCount;
+        const depth = rand(24, maxDepth);
+        const coneHalf = 28 + depth * coneScale;
+        const offsetX = -depth + rand(-20, 20);
         const offsetY = rand(-coneHalf, coneHalf);
-        const angleJitter = rand(-0.11, 0.11);
-        const speedMult = rand(0.88, 1.18);
+        const angleJitter = rand(-0.12, 0.12);
+        const speedMult = rand(0.86, 1.24);
+        const baseX = isScreenSword ? rand(w * 0.02, w * 0.98) : cx + offsetX - rand(40, 120);
+        const baseY = isScreenSword ? rand(h * 0.04, h * 0.96) : cy + offsetY + rand(-30, 30);
         swords.push({
+          followMode: isScreenSword ? 'screen' : 'cursor',
+          baseX,
+          baseY,
           offsetX,
           offsetY,
-          x: cx + offsetX - rand(40, 120),
-          y: cy + offsetY + rand(-30, 30),
+          x: baseX,
+          y: baseY,
           vx: 0,
           vy: 0,
           heading: -0.15 + angleJitter,
           angleJitter,
           followGain: rand(0.085, 0.21),
           bobPhase: rand(0, Math.PI * 2),
-          bobAmp: rand(3, 8),
-          launchDelay: 3350 + depth * 2.2 + rand(0, 260),
+          bobAmp: isScreenSword ? rand(4, 10) : rand(3, 8),
+          launchDelay: isScreenSword
+            ? 2400 + (baseX / Math.max(1, w)) * 850 + rand(0, 420)
+            : 3100 + depth * 1.65 + rand(0, 280),
           launched: false,
-          speed: (14.5 + level * 1.4) * speedMult,
-          size: (19 + level * 2.2) * rand(0.75, 1.32),
-          alpha: rand(0.78, 0.98),
-          color: i % 3 === 0 ? '#FBBF24' : i % 2 === 0 ? '#5EEAD4' : '#2DD4BF',
+          speed: (14.5 + level * 1.6) * speedMult,
+          size: (18 + level * 2.4) * rand(0.75, 1.36),
+          alpha: rand(0.76, 0.98),
+          color:
+            level >= 5 && i % 4 === 0
+              ? '#FEF08A'
+              : i % 3 === 0
+                ? '#FBBF24'
+                : i % 2 === 0
+                  ? '#5EEAD4'
+                  : '#2DD4BF',
         });
       }
       swordRainRef.current = {
@@ -495,19 +535,19 @@ export default function AmbientCanvas() {
       };
       setBursting(true);
       if (burstTimer) window.clearTimeout(burstTimer);
-      burstTimer = window.setTimeout(() => setBursting(false), 4500);
+      burstTimer = window.setTimeout(() => setBursting(false), level >= 5 ? 5200 : 4500);
     };
 
     const spawnScreenAscension = (level) => {
       const w = window.innerWidth || 1200;
       const h = window.innerHeight || 800;
-      const total = level >= 5 ? 78 : 54;
+      const total = level >= 5 ? 280 : 140;
       const swords = [];
       for (let i = 0; i < total; i++) {
-        const sx = rand(w * 0.04, w * 0.96);
-        const sy = rand(h * 0.08, h * 0.94);
-        const launchDelay = 950 + (sy / h) * 650 + rand(0, 380);
-        const dirAngle = -Math.PI / 2 + (sx - w * 0.5) * 0.0005 + rand(-0.09, 0.09);
+        const sx = rand(w * 0.01, w * 0.99);
+        const sy = rand(h * 0.02, h * 0.98);
+        const launchDelay = 800 + (sy / h) * 750 + rand(0, 480);
+        const dirAngle = -Math.PI / 2 + (sx - w * 0.5) * 0.0005 + rand(-0.1, 0.1);
         swords.push({
           x: sx,
           y: sy,
@@ -516,15 +556,15 @@ export default function AmbientCanvas() {
           angle: dirAngle,
           launchDelay,
           launched: false,
-          speed: (14.5 + level * 1.5) * rand(0.85, 1.28),
-          size: level >= 5 ? rand(21, 42) : rand(19, 34),
+          speed: (14.5 + level * 1.7) * rand(0.85, 1.32),
+          size: level >= 5 ? rand(20, 44) : rand(18, 35),
           alpha: rand(0.78, 0.98),
           color: i % 3 === 0 ? '#FBBF24' : i % 2 === 0 ? '#5EEAD4' : '#FEF08A',
         });
       }
       ascensionRef.current = {
         startedAt: performance.now(),
-        duration: level >= 5 ? 4600 : 3600,
+        duration: level >= 5 ? 5000 : 3800,
         level,
         swords,
       };
@@ -569,10 +609,9 @@ export default function AmbientCanvas() {
         });
       }
 
+      spawnSwordPhalanx(level);
       if (level >= 4) {
         spawnScreenAscension(level);
-      } else if (level >= 3) {
-        spawnSwordPhalanx(level);
       }
 
       setBursting(true);
@@ -659,6 +698,22 @@ export default function AmbientCanvas() {
     const windStreaks = cfg.hasWindStreaks
       ? Array.from({ length: 6 }, () => createWindStreak(cfg, canvas.width, canvas.height, true))
       : [];
+    const ambientSwords = [];
+    const spawnAmbientSword = (w, h, randomX) => {
+      const lvl = Math.max(0, Math.min(5, xianxiaLevelRef.current || 0));
+      const vx = rand(2.3 + lvl * 0.32, 3.8 + lvl * 0.45);
+      const vy = rand(-0.65, -0.15);
+      return {
+        x: randomX ? rand(0, w) : -rand(30, 180),
+        y: rand(h * 0.08, h * 0.94),
+        vx,
+        vy,
+        size: rand(17 + lvl * 1.4, 25 + lvl * 2.2),
+        alpha: rand(0.42, 0.78 + lvl * 0.03),
+        color: lvl >= 4 ? pick(['#FBBF24', '#5EEAD4', '#FEF08A']) : pick(['#5EEAD4', '#2DD4BF', '#FBBF24']),
+        angle: Math.atan2(vy, vx),
+      };
+    };
 
     let rafId = 0;
     const ctx = canvas.getContext('2d');
@@ -816,6 +871,7 @@ export default function AmbientCanvas() {
 
           // 4. Full-Screen Immortal Sword Torrent (Vạn Kiếm Triều Tông)
           let ascActive = 0;
+          const ascFast = asc.swords.length > 90;
           asc.swords.forEach((sw) => {
             if (elapsed < sw.launchDelay) {
               ascActive++;
@@ -825,7 +881,7 @@ export default function AmbientCanvas() {
               ctx.translate(sw.x, bobY);
               ctx.rotate(sw.angle);
               ctx.globalAlpha = appear * sw.alpha;
-              drawFlyingSword(ctx, sw.size, sw.color);
+              drawFlyingSword(ctx, sw.size, sw.color, ascFast);
               ctx.restore();
             } else {
               sw.x += Math.cos(sw.angle) * sw.speed;
@@ -836,7 +892,7 @@ export default function AmbientCanvas() {
                 ctx.translate(sw.x, sw.y);
                 ctx.rotate(sw.angle);
                 ctx.globalAlpha = sw.alpha;
-                drawFlyingSword(ctx, sw.size * 1.25, sw.color);
+                drawFlyingSword(ctx, sw.size * 1.25, sw.color, ascFast);
                 ctx.restore();
               }
             }
@@ -890,33 +946,53 @@ export default function AmbientCanvas() {
 
           const cosA = Math.cos(sr.formAngle);
           const sinA = Math.sin(sr.formAngle);
+          const srFast = sr.swords.length > 90;
           let activeCount = 0;
           sr.swords.forEach((sw) => {
             if (elapsed < sw.launchDelay) {
               activeCount++;
-              const gatherScale = Math.min(1, elapsed / 260);
-              const bob = Math.sin(elapsed * 0.0055 + sw.bobPhase) * sw.bobAmp;
-              const rx = sw.offsetX * gatherScale;
-              const ry = (sw.offsetY + bob) * gatherScale;
-              const tx = sr.cx + rx * cosA - ry * sinA;
-              const ty = sr.cy + rx * sinA + ry * cosA;
-              sw.vx = (tx - sw.x) * sw.followGain;
-              sw.vy = (ty - sw.y) * sw.followGain;
-              sw.x += sw.vx;
-              sw.y += sw.vy;
-              const velMag = Math.hypot(sw.vx, sw.vy);
-              const targetHeading = velMag > 3.5 ? Math.atan2(sw.vy, sw.vx) : sr.formAngle + sw.angleJitter;
-              let hDiff = targetHeading - sw.heading;
-              while (hDiff > Math.PI) hDiff -= Math.PI * 2;
-              while (hDiff < -Math.PI) hDiff += Math.PI * 2;
-              sw.heading += hDiff * 0.22;
+              if (sw.followMode === 'screen') {
+                const gatherScale = Math.min(1, elapsed / 360);
+                const bob = Math.sin(elapsed * 0.006 + sw.bobPhase) * sw.bobAmp;
+                sw.x = sw.baseX + Math.cos(elapsed * 0.003 + sw.bobPhase) * 6;
+                sw.y = sw.baseY + bob;
+                const targetHeading = sr.formAngle + sw.angleJitter;
+                let hDiff = targetHeading - sw.heading;
+                while (hDiff > Math.PI) hDiff -= Math.PI * 2;
+                while (hDiff < -Math.PI) hDiff += Math.PI * 2;
+                sw.heading += hDiff * 0.16;
 
-              ctx.save();
-              ctx.translate(sw.x, sw.y);
-              ctx.rotate(sw.heading);
-              ctx.globalAlpha = gatherScale * sw.alpha;
-              drawFlyingSword(ctx, sw.size, sw.color);
-              ctx.restore();
+                ctx.save();
+                ctx.translate(sw.x, sw.y);
+                ctx.rotate(sw.heading);
+                ctx.globalAlpha = gatherScale * sw.alpha;
+                drawFlyingSword(ctx, sw.size, sw.color, srFast);
+                ctx.restore();
+              } else {
+                const gatherScale = Math.min(1, elapsed / 260);
+                const bob = Math.sin(elapsed * 0.0055 + sw.bobPhase) * sw.bobAmp;
+                const rx = sw.offsetX * gatherScale;
+                const ry = (sw.offsetY + bob) * gatherScale;
+                const tx = sr.cx + rx * cosA - ry * sinA;
+                const ty = sr.cy + rx * sinA + ry * cosA;
+                sw.vx = (tx - sw.x) * sw.followGain;
+                sw.vy = (ty - sw.y) * sw.followGain;
+                sw.x += sw.vx;
+                sw.y += sw.vy;
+                const velMag = Math.hypot(sw.vx, sw.vy);
+                const targetHeading = velMag > 3.5 ? Math.atan2(sw.vy, sw.vx) : sr.formAngle + sw.angleJitter;
+                let hDiff = targetHeading - sw.heading;
+                while (hDiff > Math.PI) hDiff -= Math.PI * 2;
+                while (hDiff < -Math.PI) hDiff += Math.PI * 2;
+                sw.heading += hDiff * 0.22;
+
+                ctx.save();
+                ctx.translate(sw.x, sw.y);
+                ctx.rotate(sw.heading);
+                ctx.globalAlpha = gatherScale * sw.alpha;
+                drawFlyingSword(ctx, sw.size, sw.color, srFast);
+                ctx.restore();
+              }
             } else {
               if (!sw.launched) {
                 sw.launched = true;
@@ -933,7 +1009,7 @@ export default function AmbientCanvas() {
                 ctx.translate(sw.x, sw.y);
                 ctx.rotate(sw.heading);
                 ctx.globalAlpha = sw.alpha;
-                drawFlyingSword(ctx, sw.size * 1.2, sw.color);
+                drawFlyingSword(ctx, sw.size * 1.2, sw.color, srFast);
                 ctx.restore();
               }
             }
@@ -941,6 +1017,34 @@ export default function AmbientCanvas() {
           if (activeCount === 0 && gateAlpha <= 0.02) {
             swordRainRef.current = null;
           }
+        }
+
+        // Level-scaled ambient spirit swords gliding across the Xianxia sky
+        if (cfg.kind === 'xianxia') {
+          const lvl = Math.max(0, Math.min(5, xianxiaLevelRef.current || 0));
+          const ambientTargets = [2, 6, 12, 20, 32, 48];
+          const targetCount = ambientTargets[lvl] ?? 48;
+          while (ambientSwords.length < targetCount) {
+            ambientSwords.push(spawnAmbientSword(w, h, ambientSwords.length < targetCount * 0.6));
+          }
+          if (ambientSwords.length > targetCount) {
+            ambientSwords.length = targetCount;
+          }
+          const ambientFast = targetCount > 24;
+          ambientSwords.forEach((sw, idx) => {
+            sw.x += sw.vx;
+            sw.y += sw.vy;
+            if (sw.x > w + 120 || sw.y < -60) {
+              ambientSwords[idx] = spawnAmbientSword(w, h, false);
+              return;
+            }
+            ctx.save();
+            ctx.translate(sw.x, sw.y);
+            ctx.rotate(sw.angle);
+            ctx.globalAlpha = sw.alpha;
+            drawFlyingSword(ctx, sw.size, sw.color, ambientFast);
+            ctx.restore();
+          });
         }
 
         particles.forEach((p, i) => {
