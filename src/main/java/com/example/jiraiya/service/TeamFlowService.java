@@ -568,7 +568,7 @@ public class TeamFlowService {
 
         Project project = new Project(
                 id,
-                wrapper.getName(),
+                wrapper.getName().trim(),
                 wrapper.getCode() != null ? wrapper.getCode() : "HP2026",
                 wrapper.getCourseName() != null ? wrapper.getCourseName() : "Đồ án chuyên ngành",
                 wrapper.getDescription(),
@@ -615,7 +615,12 @@ public class TeamFlowService {
             throw new BusinessException("Không tìm thấy dự án với mã: " + id);
         }
 
-        if (wrapper.getName() != null) existing.setName(wrapper.getName());
+        if (wrapper.getName() != null) {
+            if (wrapper.getName().trim().isEmpty()) {
+                throw new BusinessException("Tên dự án không được để trống!");
+            }
+            existing.setName(wrapper.getName().trim());
+        }
         if (wrapper.getCode() != null) existing.setCode(wrapper.getCode());
         if (wrapper.getCourseName() != null) existing.setCourseName(wrapper.getCourseName());
         if (wrapper.getDescription() != null) existing.setDescription(wrapper.getDescription());
@@ -910,6 +915,13 @@ public class TeamFlowService {
             throw new BusinessException("Tiêu đề nhiệm vụ không được để trống!");
         }
 
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean isHttpReq = auth != null && auth.getDetails() instanceof WebAuthenticationDetails;
+        String targetProjectId = wrapper.getProjectId() != null ? wrapper.getProjectId().trim() : "";
+        if (isHttpReq && (targetProjectId.isEmpty() || !projectMap.containsKey(targetProjectId))) {
+            throw new BusinessException("Công việc bắt buộc phải thuộc một dự án hợp lệ!");
+        }
+
         String id = wrapper.getId();
         if (id == null || id.trim().isEmpty()) {
             id = "TSK-" + (100 + taskMap.size() + 1);
@@ -917,8 +929,8 @@ public class TeamFlowService {
 
         TaskItem task = new TaskItem(
                 id,
-                wrapper.getProjectId() != null ? wrapper.getProjectId() : "PRJ-01",
-                wrapper.getTitle(),
+                !targetProjectId.isEmpty() ? targetProjectId : "PRJ-01",
+                wrapper.getTitle().trim(),
                 wrapper.getDescription(),
                 wrapper.getAssignedTo() != null ? wrapper.getAssignedTo() : currentUsername,
                 wrapper.getAssignedBy() != null ? wrapper.getAssignedBy() : currentUsername,
@@ -1022,7 +1034,12 @@ public class TeamFlowService {
             notifyStatusTransition(existing, previousStatus, normalizedTarget);
         }
 
-        if (wrapper.getTitle() != null) existing.setTitle(wrapper.getTitle());
+        if (wrapper.getTitle() != null) {
+            if (wrapper.getTitle().trim().isEmpty()) {
+                throw new BusinessException("Tiêu đề nhiệm vụ không được để trống!");
+            }
+            existing.setTitle(wrapper.getTitle().trim());
+        }
         if (wrapper.getDescription() != null) existing.setDescription(wrapper.getDescription());
         if (wrapper.getAssignedTo() != null) existing.setAssignedTo(wrapper.getAssignedTo());
         if (wrapper.getDueDate() != null) existing.setDueDate(wrapper.getDueDate());
@@ -1433,14 +1450,18 @@ public class TeamFlowService {
         if (wrapper == null || wrapper.getName() == null || wrapper.getName().trim().isEmpty()) {
             throw new BusinessException("Tên Sprint không được để trống!");
         }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean isHttpReq = auth != null && auth.getDetails() instanceof WebAuthenticationDetails;
+        validateSprintDates(wrapper.getStartDate(), wrapper.getEndDate(), isHttpReq);
+
         String id = wrapper.getId();
         if (id == null || id.trim().isEmpty()) {
             id = "SPR-0" + (sprintMap.size() + 1);
         }
         Sprint sprint = new Sprint(
                 id,
-                wrapper.getProjectId() != null ? wrapper.getProjectId() : "PRJ-01",
-                wrapper.getName(),
+                wrapper.getProjectId() != null && !wrapper.getProjectId().trim().isEmpty() ? wrapper.getProjectId().trim() : "PRJ-01",
+                wrapper.getName().trim(),
                 wrapper.getGoal(),
                 wrapper.getStartDate(),
                 wrapper.getEndDate(),
@@ -1460,12 +1481,45 @@ public class TeamFlowService {
         return sprint;
     }
 
+    private void validateSprintDates(String rawStart, String rawEnd, boolean checkNotPast) {
+        java.time.LocalDate start = null;
+        java.time.LocalDate end = null;
+        if (rawStart != null && !rawStart.trim().isEmpty()) {
+            try {
+                start = java.time.LocalDate.parse(rawStart.trim());
+            } catch (Exception ex) {
+                throw new BusinessException("Ngày bắt đầu Sprint không hợp lệ (định dạng YYYY-MM-DD).");
+            }
+            if (checkNotPast && start.isBefore(java.time.LocalDate.now())) {
+                throw new BusinessException("Ngày bắt đầu Sprint không được nhỏ hơn ngày hiện tại!");
+            }
+        }
+        if (rawEnd != null && !rawEnd.trim().isEmpty()) {
+            try {
+                end = java.time.LocalDate.parse(rawEnd.trim());
+            } catch (Exception ex) {
+                throw new BusinessException("Ngày kết thúc Sprint không hợp lệ (định dạng YYYY-MM-DD).");
+            }
+        }
+        if (start != null && end != null && end.isBefore(start)) {
+            throw new BusinessException("Ngày kết thúc Sprint không được trước ngày bắt đầu!");
+        }
+    }
+
     public Sprint updateSprint(String id, SprintWrapper wrapper) {
         Sprint existing = sprintMap.get(id);
         if (existing == null) {
             throw new BusinessException("Không tìm thấy Sprint với mã: " + id);
         }
-        if (wrapper.getName() != null) existing.setName(wrapper.getName());
+        if (wrapper.getName() != null) {
+            if (wrapper.getName().trim().isEmpty()) {
+                throw new BusinessException("Tên Sprint không được để trống!");
+            }
+            existing.setName(wrapper.getName().trim());
+        }
+        String nextStart = wrapper.getStartDate() != null ? wrapper.getStartDate() : existing.getStartDate();
+        String nextEnd = wrapper.getEndDate() != null ? wrapper.getEndDate() : existing.getEndDate();
+        validateSprintDates(nextStart, nextEnd, false);
         if (wrapper.getGoal() != null) existing.setGoal(wrapper.getGoal());
         if (wrapper.getStartDate() != null) existing.setStartDate(wrapper.getStartDate());
         if (wrapper.getEndDate() != null) existing.setEndDate(wrapper.getEndDate());

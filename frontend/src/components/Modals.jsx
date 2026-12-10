@@ -30,6 +30,7 @@ export default function Modals() {
     addInitiative,
     addRepository,
     updateRepository,
+    showToast,
   } = useApp();
   const { isEn, t } = useLanguage();
 
@@ -65,6 +66,7 @@ export default function Modals() {
         repositories={repositories}
         selectedProjectId={selectedProjectId}
         selectedSprintId={selectedSprintId}
+        showToast={showToast}
         onSubmit={async (formData) => {
           if (type === 'edit-task' && payload) {
             await updateTask(payload.id, formData);
@@ -87,9 +89,10 @@ export default function Modals() {
         session={session}
         courses={courses}
         onClose={closeModal}
+        showToast={showToast}
         onSubmit={async (formData) => {
           if (type === 'edit-project' && payload) {
-            updateProject(payload.id, formData);
+            await updateProject(payload.id, formData);
           } else {
             await addProject(formData);
           }
@@ -102,7 +105,7 @@ export default function Modals() {
   }
 
   if (type === 'create-course') {
-    return <CourseFormModal onClose={closeModal} onSubmit={addCourse} isEn={isEn} t={t} />;
+    return <CourseFormModal onClose={closeModal} onSubmit={addCourse} showToast={showToast} isEn={isEn} t={t} />;
   }
 
   if (type === 'add-member') {
@@ -128,6 +131,7 @@ export default function Modals() {
         selectedProjectId={selectedProjectId}
         onClose={closeModal}
         onSubmit={addSprint}
+        showToast={showToast}
         isEn={isEn}
         t={t}
       />
@@ -157,6 +161,7 @@ export default function Modals() {
         selectedProjectId={selectedProjectId}
         onClose={closeModal}
         onSubmit={addEpic}
+        showToast={showToast}
         isEn={isEn}
         t={t}
       />
@@ -170,6 +175,7 @@ export default function Modals() {
         selectedProjectId={selectedProjectId}
         onClose={closeModal}
         onSubmit={addInitiative}
+        showToast={showToast}
         isEn={isEn}
         t={t}
       />
@@ -184,6 +190,7 @@ export default function Modals() {
         selectedProjectId={payload?.projectId || selectedProjectId}
         initialRepo={isEditRepo ? payload : null}
         onClose={closeModal}
+        showToast={showToast}
         onSubmit={(form) => {
           if (isEditRepo && payload?.id) {
             updateRepository(payload.id, form);
@@ -324,12 +331,17 @@ function TaskFormModal({
   repositories,
   selectedProjectId,
   selectedSprintId,
+  showToast,
   onSubmit,
   t,
   isEn,
 }) {
+  const defaultProjectId =
+    initialTask?.projectId ||
+    (projects.some((p) => p.id === selectedProjectId) ? selectedProjectId : projects[0]?.id || '');
+
   const [form, setForm] = useState({
-    projectId: initialTask?.projectId || selectedProjectId || projects[0]?.id || 'PRJ-01',
+    projectId: defaultProjectId,
     title: initialTask?.title || '',
     type: initialTask?.type || 'TASK',
     priority: initialTask?.priority || 'Medium',
@@ -337,21 +349,49 @@ function TaskFormModal({
     assignee: initialTask?.assignee || members[0]?.email || members[0]?.name || '',
     sprintId: initialTask?.sprintId ?? selectedSprintId ?? '',
     epicId: initialTask?.epicId || '',
-    dueDate: initialTask?.dueDate || '2026-11-28',
+    dueDate: initialTask?.dueDate || '2026-12-30',
     repoId: initialTask?.repoId || '',
     branchName: initialTask?.branchName || '',
     prUrl: initialTask?.prUrl || '',
     description: initialTask?.description || '',
   });
+  const [formError, setFormError] = useState('');
 
   const projectSprints = sprints.filter((s) => s.projectId === form.projectId);
   const projectEpics = epics.filter((e) => e.projectId === form.projectId);
   const projectRepos = repositories.filter((r) => r.projectId === form.projectId);
 
-  const handleSubmit = (e) => {
+  const hasValidProject = Boolean(form.projectId) && projects.some((p) => p.id === form.projectId);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.title.trim()) return;
-    onSubmit(form);
+    setFormError('');
+    if (!hasValidProject) {
+      const msg =
+        projects.length === 0
+          ? isEn
+            ? 'You need to create or join a project before creating a task.'
+            : 'Bạn cần tạo hoặc tham gia dự án trước khi tạo công việc.'
+          : isEn
+            ? 'Please select a project for this task.'
+            : 'Vui lòng chọn dự án cho công việc này.';
+      setFormError(msg);
+      showToast?.(msg, 'error');
+      return;
+    }
+    if (!form.title.trim()) {
+      const msg = isEn
+        ? 'Issue title cannot be empty or whitespace only.'
+        : 'Tiêu đề công việc không được để trống hoặc chỉ chứa khoảng trắng.';
+      setFormError(msg);
+      showToast?.(msg, 'error');
+      return;
+    }
+    try {
+      await onSubmit({ ...form, title: form.title.trim() });
+    } catch (err) {
+      setFormError(err?.message || (isEn ? 'Could not save task.' : 'Không thể lưu công việc.'));
+    }
   };
 
   return (
@@ -370,14 +410,30 @@ function TaskFormModal({
 
         <form onSubmit={handleSubmit}>
           <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
+            {projects.length === 0 && (
+              <div className="auth-error-alert" role="alert" style={{ marginBottom: 0 }}>
+                {isEn
+                  ? 'You have no projects yet. Please create or join a project first before saving a task.'
+                  : 'Bạn chưa có dự án nào. Cần tạo hoặc tham gia một dự án trước khi lưu công việc.'}
+              </div>
+            )}
+            {formError && (
+              <div className="auth-error-alert" role="alert" style={{ marginBottom: 0 }}>
+                {formError}
+              </div>
+            )}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div>
-                <label className="form-label">{isEn ? 'Project' : 'Dự án'}</label>
+                <label className="form-label">{isEn ? 'Project' : 'Dự án'} *</label>
                 <select
                   className="form-control"
                   value={form.projectId}
-                  onChange={(e) => setForm({ ...form, projectId: e.target.value, sprintId: '', epicId: '' })}
+                  onChange={(e) => {
+                    setFormError('');
+                    setForm({ ...form, projectId: e.target.value, sprintId: '', epicId: '' });
+                  }}
                 >
+                  <option value="">{isEn ? '-- Select a project --' : '-- Chọn dự án --'}</option>
                   {projects.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.id} · {p.name}
@@ -407,7 +463,10 @@ function TaskFormModal({
                 required
                 className="form-control"
                 value={form.title}
-                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                onChange={(e) => {
+                  setFormError('');
+                  setForm({ ...form, title: e.target.value });
+                }}
                 placeholder={isEn ? 'Enter issue summary...' : 'Nhập tiêu đề công việc...'}
               />
             </div>
@@ -553,7 +612,12 @@ function TaskFormModal({
             <button type="button" className="btn btn-secondary" onClick={onClose}>
               {t('cancel')}
             </button>
-            <button type="submit" className="btn btn-primary">
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={!hasValidProject}
+              title={!hasValidProject ? (isEn ? 'Select a project first' : 'Vui lòng chọn dự án trước') : undefined}
+            >
               {t('save')}
             </button>
           </div>
@@ -563,7 +627,7 @@ function TaskFormModal({
   );
 }
 
-function ProjectFormModal({ mode, initialProject, session, courses, onClose, onSubmit, t, isEn }) {
+function ProjectFormModal({ mode, initialProject, session, courses, onClose, showToast, onSubmit, t, isEn }) {
   const [form, setForm] = useState({
     name: initialProject?.name || '',
     courseCode: initialProject?.courseCode || courses[0]?.code || '',
@@ -575,6 +639,7 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, onS
     description: initialProject?.description || '',
     inviteMembersText: '',
   });
+  const [formError, setFormError] = useState('');
 
   const handleCourseChange = (code) => {
     const matched = courses.find((c) => c.code === code);
@@ -602,9 +667,17 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, onS
         </div>
 
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            if (!form.name.trim()) return;
+            setFormError('');
+            if (!form.name.trim()) {
+              const msg = isEn
+                ? 'Project name cannot be empty or whitespace only.'
+                : 'Tên dự án không được để trống hoặc chỉ chứa khoảng trắng.';
+              setFormError(msg);
+              showToast?.(msg, 'error');
+              return;
+            }
             const selfEmail = String(session?.email || '').toLowerCase();
             const initialMembers = String(form.inviteMembersText || '')
               .split(',')
@@ -615,16 +688,26 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, onS
                 fullName: username,
                 roleInGroup: 'MEMBER',
               }));
-            onSubmit({
-              ...form,
-              leaderName: session?.name || session?.email || form.leaderName,
-              myRole: 'LEADER',
-              memberCount: initialProject?.memberCount || 1,
-              initialMembers,
-            });
+            try {
+              await onSubmit({
+                ...form,
+                name: form.name.trim(),
+                leaderName: session?.name || session?.email || form.leaderName,
+                myRole: 'LEADER',
+                memberCount: initialProject?.memberCount || 1,
+                initialMembers,
+              });
+            } catch (err) {
+              setFormError(err?.message || (isEn ? 'Could not save project.' : 'Không thể lưu dự án.'));
+            }
           }}
         >
           <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
+            {formError && (
+              <div className="auth-error-alert" role="alert" style={{ marginBottom: 0 }}>
+                {formError}
+              </div>
+            )}
             <div>
               <label className="form-label">{isEn ? 'Project Name' : 'Tên dự án'} *</label>
               <input
@@ -632,7 +715,10 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, onS
                 required
                 className="form-control"
                 value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                onChange={(e) => {
+                  setFormError('');
+                  setForm({ ...form, name: e.target.value });
+                }}
               />
             </div>
 
@@ -703,7 +789,7 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, onS
   );
 }
 
-function CourseFormModal({ onClose, onSubmit, isEn, t }) {
+function CourseFormModal({ onClose, onSubmit, showToast, isEn, t }) {
   const [form, setForm] = useState({
     code: '',
     name: '',
@@ -711,6 +797,7 @@ function CourseFormModal({ onClose, onSubmit, isEn, t }) {
     semester: 'HK1 2026-2027',
     credits: 3,
   });
+  const [formError, setFormError] = useState('');
 
   return (
     <div className="modal-overlay open" onClick={onClose}>
@@ -725,12 +812,25 @@ function CourseFormModal({ onClose, onSubmit, isEn, t }) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (!form.code.trim() || !form.name.trim()) return;
-            onSubmit(form);
+            setFormError('');
+            if (!form.code.trim() || !form.name.trim()) {
+              const msg = isEn
+                ? 'Course code and name cannot be empty or whitespace only.'
+                : 'Mã và tên không được để trống hoặc chỉ chứa khoảng trắng.';
+              setFormError(msg);
+              showToast?.(msg, 'error');
+              return;
+            }
+            onSubmit({ ...form, code: form.code.trim(), name: form.name.trim() });
             onClose();
           }}
         >
           <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
+            {formError && (
+              <div className="auth-error-alert" role="alert" style={{ marginBottom: 0 }}>
+                {formError}
+              </div>
+            )}
             <div>
               <label className="form-label">{isEn ? 'Course Code' : 'Mã môn học'} *</label>
               <input
@@ -738,7 +838,10 @@ function CourseFormModal({ onClose, onSubmit, isEn, t }) {
                 required
                 className="form-control"
                 value={form.code}
-                onChange={(e) => setForm({ ...form, code: e.target.value })}
+                onChange={(e) => {
+                  setFormError('');
+                  setForm({ ...form, code: e.target.value });
+                }}
                 placeholder="SE301"
               />
             </div>
@@ -749,7 +852,10 @@ function CourseFormModal({ onClose, onSubmit, isEn, t }) {
                 required
                 className="form-control"
                 value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                onChange={(e) => {
+                  setFormError('');
+                  setForm({ ...form, name: e.target.value });
+                }}
                 placeholder={isEn ? 'Software Architecture' : 'Kiến trúc phần mềm'}
               />
             </div>
@@ -778,15 +884,28 @@ function CourseFormModal({ onClose, onSubmit, isEn, t }) {
   );
 }
 
-function SprintFormModal({ projects, selectedProjectId, onClose, onSubmit, isEn, t }) {
+function getLocalIsoDate(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function SprintFormModal({ projects, selectedProjectId, onClose, onSubmit, showToast, isEn, t }) {
+  const todayIso = getLocalIsoDate(0);
+  const defaultEndIso = getLocalIsoDate(14);
+  const defaultProjId = projects.some((p) => p.id === selectedProjectId) ? selectedProjectId : projects[0]?.id || '';
   const [form, setForm] = useState({
-    projectId: selectedProjectId,
+    projectId: defaultProjId,
     name: '',
     goal: '',
-    startDate: '2026-12-01',
-    endDate: '2026-12-14',
+    startDate: todayIso,
+    endDate: defaultEndIso,
     status: 'PLANNED',
   });
+  const [formError, setFormError] = useState('');
 
   return (
     <div className="modal-overlay open" onClick={onClose}>
@@ -799,21 +918,66 @@ function SprintFormModal({ projects, selectedProjectId, onClose, onSubmit, isEn,
         </div>
 
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            if (!form.name.trim()) return;
-            onSubmit(form);
-            onClose();
+            setFormError('');
+            if (!form.projectId || !projects.some((p) => p.id === form.projectId)) {
+              const msg = isEn
+                ? 'Please create or select a project before creating a Sprint.'
+                : 'Vui lòng tạo hoặc chọn dự án trước khi tạo chu kỳ Sprint.';
+              setFormError(msg);
+              showToast?.(msg, 'error');
+              return;
+            }
+            if (!form.name.trim()) {
+              const msg = isEn
+                ? 'Sprint name cannot be empty or whitespace only.'
+                : 'Tên Sprint không được để trống hoặc chỉ chứa khoảng trắng.';
+              setFormError(msg);
+              showToast?.(msg, 'error');
+              return;
+            }
+            if (!form.startDate || form.startDate < todayIso) {
+              const msg = isEn
+                ? `Start date cannot be earlier than today (${todayIso}).`
+                : `Ngày bắt đầu không được nhỏ hơn ngày hiện tại (${todayIso}).`;
+              setFormError(msg);
+              showToast?.(msg, 'error');
+              return;
+            }
+            if (!form.endDate || form.endDate < form.startDate) {
+              const msg = isEn
+                ? 'End date cannot be earlier than start date.'
+                : 'Ngày kết thúc không được trước ngày bắt đầu.';
+              setFormError(msg);
+              showToast?.(msg, 'error');
+              return;
+            }
+            try {
+              await onSubmit({ ...form, name: form.name.trim() });
+              onClose();
+            } catch (err) {
+              setFormError(err?.message || (isEn ? 'Could not create sprint.' : 'Không thể tạo chu kỳ Sprint.'));
+            }
           }}
         >
           <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
+            {formError && (
+              <div className="auth-error-alert" role="alert" style={{ marginBottom: 0 }}>
+                {formError}
+              </div>
+            )}
             <div>
               <label className="form-label">{isEn ? 'Project' : 'Dự án'}</label>
               <select
                 className="form-control"
                 value={form.projectId}
-                onChange={(e) => setForm({ ...form, projectId: e.target.value })}
+                onChange={(e) => {
+                  setFormError('');
+                  setForm({ ...form, projectId: e.target.value });
+                }}
               >
+                <option value="">{isEn ? '-- Select a project --' : '-- Chọn dự án --'}</option>
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.id} · {p.name}
@@ -828,7 +992,10 @@ function SprintFormModal({ projects, selectedProjectId, onClose, onSubmit, isEn,
                 required
                 className="form-control"
                 value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                onChange={(e) => {
+                  setFormError('');
+                  setForm({ ...form, name: e.target.value });
+                }}
                 placeholder="Sprint 4"
               />
             </div>
@@ -846,18 +1013,28 @@ function SprintFormModal({ projects, selectedProjectId, onClose, onSubmit, isEn,
                 <label className="form-label">{isEn ? 'Start Date' : 'Ngày bắt đầu'}</label>
                 <input
                   type="date"
+                  required
+                  min={todayIso}
                   className="form-control"
                   value={form.startDate}
-                  onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+                  onChange={(e) => {
+                    setFormError('');
+                    setForm({ ...form, startDate: e.target.value });
+                  }}
                 />
               </div>
               <div>
                 <label className="form-label">{isEn ? 'End Date' : 'Ngày kết thúc'}</label>
                 <input
                   type="date"
+                  required
+                  min={form.startDate || todayIso}
                   className="form-control"
                   value={form.endDate}
-                  onChange={(e) => setForm({ ...form, endDate: e.target.value })}
+                  onChange={(e) => {
+                    setFormError('');
+                    setForm({ ...form, endDate: e.target.value });
+                  }}
                 />
               </div>
             </div>
@@ -932,13 +1109,14 @@ function CompleteSprintModal({ sprint, sprints, tasks, onClose, onConfirm, isEn 
   );
 }
 
-function EpicFormModal({ projects, selectedProjectId, onClose, onSubmit, isEn, t }) {
+function EpicFormModal({ projects, selectedProjectId, onClose, onSubmit, showToast, isEn, t }) {
   const [form, setForm] = useState({
-    projectId: selectedProjectId,
+    projectId: projects.some((p) => p.id === selectedProjectId) ? selectedProjectId : projects[0]?.id || '',
     name: '',
     color: '#7C3AED',
     summary: '',
   });
+  const [formError, setFormError] = useState('');
 
   return (
     <div className="modal-overlay open" onClick={onClose}>
@@ -952,19 +1130,42 @@ function EpicFormModal({ projects, selectedProjectId, onClose, onSubmit, isEn, t
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (!form.name.trim()) return;
-            onSubmit(form);
+            setFormError('');
+            if (!form.projectId) {
+              const msg = isEn ? 'Please select or create a project first.' : 'Vui lòng tạo hoặc chọn dự án trước.';
+              setFormError(msg);
+              showToast?.(msg, 'error');
+              return;
+            }
+            if (!form.name.trim()) {
+              const msg = isEn
+                ? 'Epic name cannot be empty or whitespace only.'
+                : 'Tên Epic không được để trống hoặc chỉ chứa khoảng trắng.';
+              setFormError(msg);
+              showToast?.(msg, 'error');
+              return;
+            }
+            onSubmit({ ...form, name: form.name.trim() });
             onClose();
           }}
         >
           <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
+            {formError && (
+              <div className="auth-error-alert" role="alert" style={{ marginBottom: 0 }}>
+                {formError}
+              </div>
+            )}
             <div>
               <label className="form-label">{isEn ? 'Project' : 'Dự án'}</label>
               <select
                 className="form-control"
                 value={form.projectId}
-                onChange={(e) => setForm({ ...form, projectId: e.target.value })}
+                onChange={(e) => {
+                  setFormError('');
+                  setForm({ ...form, projectId: e.target.value });
+                }}
               >
+                <option value="">{isEn ? '-- Select a project --' : '-- Chọn dự án --'}</option>
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -979,7 +1180,10 @@ function EpicFormModal({ projects, selectedProjectId, onClose, onSubmit, isEn, t
                 required
                 className="form-control"
                 value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                onChange={(e) => {
+                  setFormError('');
+                  setForm({ ...form, name: e.target.value });
+                }}
               />
             </div>
             <div>
@@ -1006,14 +1210,15 @@ function EpicFormModal({ projects, selectedProjectId, onClose, onSubmit, isEn, t
   );
 }
 
-function InitiativeFormModal({ projects, selectedProjectId, onClose, onSubmit, isEn, t }) {
+function InitiativeFormModal({ projects, selectedProjectId, onClose, onSubmit, showToast, isEn, t }) {
   const [form, setForm] = useState({
-    projectId: selectedProjectId,
+    projectId: projects.some((p) => p.id === selectedProjectId) ? selectedProjectId : projects[0]?.id || '',
     title: '',
     description: '',
     status: 'Planned',
     targetDate: '2026-12-30',
   });
+  const [formError, setFormError] = useState('');
 
   return (
     <div className="modal-overlay open" onClick={onClose}>
@@ -1027,19 +1232,42 @@ function InitiativeFormModal({ projects, selectedProjectId, onClose, onSubmit, i
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (!form.title.trim()) return;
-            onSubmit(form);
+            setFormError('');
+            if (!form.projectId) {
+              const msg = isEn ? 'Please select or create a project first.' : 'Vui lòng tạo hoặc chọn dự án trước.';
+              setFormError(msg);
+              showToast?.(msg, 'error');
+              return;
+            }
+            if (!form.title.trim()) {
+              const msg = isEn
+                ? 'Objective title cannot be empty or whitespace only.'
+                : 'Tiêu đề mục tiêu không được để trống hoặc chỉ chứa khoảng trắng.';
+              setFormError(msg);
+              showToast?.(msg, 'error');
+              return;
+            }
+            onSubmit({ ...form, title: form.title.trim() });
             onClose();
           }}
         >
           <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
+            {formError && (
+              <div className="auth-error-alert" role="alert" style={{ marginBottom: 0 }}>
+                {formError}
+              </div>
+            )}
             <div>
               <label className="form-label">{isEn ? 'Project' : 'Dự án'}</label>
               <select
                 className="form-control"
                 value={form.projectId}
-                onChange={(e) => setForm({ ...form, projectId: e.target.value })}
+                onChange={(e) => {
+                  setFormError('');
+                  setForm({ ...form, projectId: e.target.value });
+                }}
               >
+                <option value="">{isEn ? '-- Select a project --' : '-- Chọn dự án --'}</option>
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -1054,7 +1282,10 @@ function InitiativeFormModal({ projects, selectedProjectId, onClose, onSubmit, i
                 required
                 className="form-control"
                 value={form.title}
-                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                onChange={(e) => {
+                  setFormError('');
+                  setForm({ ...form, title: e.target.value });
+                }}
               />
             </div>
             <div>
@@ -1090,15 +1321,16 @@ function InitiativeFormModal({ projects, selectedProjectId, onClose, onSubmit, i
   );
 }
 
-function RepoFormModal({ projects, selectedProjectId, initialRepo, onClose, onSubmit, isEn, t }) {
+function RepoFormModal({ projects, selectedProjectId, initialRepo, onClose, showToast, onSubmit, isEn, t }) {
   const isEdit = Boolean(initialRepo?.id);
   const [form, setForm] = useState({
-    projectId: initialRepo?.projectId || selectedProjectId,
+    projectId: initialRepo?.projectId || (projects.some((p) => p.id === selectedProjectId) ? selectedProjectId : projects[0]?.id || ''),
     name: initialRepo?.name || '',
     provider: initialRepo?.provider || 'Google Drive',
     url: initialRepo?.url || 'https://',
     defaultBranch: initialRepo?.defaultBranch || 'Tài liệu',
   });
+  const [formError, setFormError] = useState('');
 
   return (
     <div className="modal-overlay open" onClick={onClose}>
@@ -1120,12 +1352,39 @@ function RepoFormModal({ projects, selectedProjectId, initialRepo, onClose, onSu
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (!form.name.trim()) return;
-            onSubmit(form);
+            setFormError('');
+            if (!form.projectId) {
+              const msg = isEn ? 'Please select or create a project first.' : 'Vui lòng tạo hoặc chọn dự án trước.';
+              setFormError(msg);
+              showToast?.(msg, 'error');
+              return;
+            }
+            if (!form.name.trim()) {
+              const msg = isEn
+                ? 'Resource name cannot be empty or whitespace only.'
+                : 'Tên tài nguyên không được để trống hoặc chỉ chứa khoảng trắng.';
+              setFormError(msg);
+              showToast?.(msg, 'error');
+              return;
+            }
+            if (!form.url.trim()) {
+              const msg = isEn
+                ? 'URL cannot be empty or whitespace only.'
+                : 'Đường dẫn URL không được để trống.';
+              setFormError(msg);
+              showToast?.(msg, 'error');
+              return;
+            }
+            onSubmit({ ...form, name: form.name.trim(), url: form.url.trim() });
             onClose();
           }}
         >
           <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
+            {formError && (
+              <div className="auth-error-alert" role="alert" style={{ marginBottom: 0 }}>
+                {formError}
+              </div>
+            )}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div>
                 <label className="form-label">{isEn ? 'Project' : 'Dự án'}</label>
@@ -1133,8 +1392,12 @@ function RepoFormModal({ projects, selectedProjectId, initialRepo, onClose, onSu
                   className="form-control"
                   value={form.projectId}
                   disabled={isEdit}
-                  onChange={(e) => setForm({ ...form, projectId: e.target.value })}
+                  onChange={(e) => {
+                    setFormError('');
+                    setForm({ ...form, projectId: e.target.value });
+                  }}
                 >
+                  <option value="">{isEn ? '-- Select a project --' : '-- Chọn dự án --'}</option>
                   {projects.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -1167,7 +1430,10 @@ function RepoFormModal({ projects, selectedProjectId, initialRepo, onClose, onSu
                   required
                   className="form-control"
                   value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  onChange={(e) => {
+                    setFormError('');
+                    setForm({ ...form, name: e.target.value });
+                  }}
                   placeholder={isEn ? 'e.g. Brand Assets, Report...' : 'VD: Tài liệu thiết kế, Báo cáo...'}
                 />
               </div>

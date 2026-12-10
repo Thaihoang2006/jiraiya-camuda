@@ -94,11 +94,50 @@ export default function DashboardPage() {
         </div>
 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-primary" onClick={() => openModal('create-task')}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={projects.length === 0}
+            title={
+              projects.length === 0
+                ? isEn
+                  ? 'Please create or join a project first'
+                  : 'Bạn cần tạo hoặc tham gia dự án trước'
+                : undefined
+            }
+            onClick={() => openModal('create-task')}
+          >
             + {t('btn_create_issue_top')}
           </button>
         </div>
       </div>
+
+      {projects.length === 0 && (
+        <div
+          className="card"
+          role="alert"
+          style={{
+            padding: '12px 16px',
+            marginBottom: 16,
+            border: '1px solid rgba(217, 119, 6, 0.38)',
+            background: 'rgba(254, 243, 199, 0.45)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 10,
+          }}
+        >
+          <span style={{ fontSize: 13.5, fontWeight: 600, color: '#92400E' }}>
+            {isEn
+              ? 'You have no projects yet. Create or join a project before creating tasks.'
+              : 'Bạn chưa có dự án nào. Vui lòng tạo hoặc tham gia dự án trước khi tạo công việc.'}
+          </span>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => openModal('create-project')}>
+            + {isEn ? 'Create Project' : 'Tạo dự án'}
+          </button>
+        </div>
+      )}
 
       {/* 4 Summary Stat Cards */}
       <div className="stats-row">

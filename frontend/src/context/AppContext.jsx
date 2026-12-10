@@ -1018,7 +1018,24 @@ export function AppProvider({ children }) {
 
   const addTask = useCallback(
     async (taskInput) => {
-      const proj = workspace.projects.find((p) => p.id === taskInput.projectId) || workspace.projects[0];
+      const targetProjId = String(taskInput?.projectId || '').trim();
+      const proj = workspace.projects.find((p) => p.id === targetProjId);
+      if (!targetProjId || !proj) {
+        const msg = isEn
+          ? 'Please create or join a project before creating a task.'
+          : 'Bạn cần tạo hoặc tham gia dự án trước khi tạo công việc.';
+        showToast(msg, 'error');
+        throw new Error(msg);
+      }
+      const cleanTitle = String(taskInput?.title || '').trim();
+      if (!cleanTitle) {
+        const msg = isEn
+          ? 'Issue title cannot be empty or whitespace only.'
+          : 'Tiêu đề công việc không được để trống hoặc chỉ chứa khoảng trắng.';
+        showToast(msg, 'error');
+        throw new Error(msg);
+      }
+
       const prefix =
         proj?.id === 'PRJ-01' ? 'BGO' : proj?.id === 'PRJ-02' ? 'AI' : proj?.id === 'PRJ-03' ? 'BK' : 'TSK';
       const nextNum =
@@ -1030,11 +1047,11 @@ export function AppProvider({ children }) {
       const newTask = normalizeTask({
         id: `${prefix}-${nextNum}`,
         issueKey: `${prefix}-${nextNum}`,
-        projectId: taskInput.projectId || workspace.selectedProjectId || 'PRJ-01',
+        projectId: proj.id,
         sprintId: taskInput.sprintId || '',
         epicId: taskInput.epicId || '',
         type: taskInput.type || 'TASK',
-        title: taskInput.title?.trim() || (isEn ? 'Untitled Issue' : 'Công việc mới'),
+        title: cleanTitle,
         description: taskInput.description || '',
         status: normalizeWorkflowStage(taskInput.status || 'TODO'),
         priority: taskInput.priority || 'Medium',
@@ -1068,7 +1085,7 @@ export function AppProvider({ children }) {
       }
       return newTask;
     },
-    [workspace.projects, workspace.tasks, workspace.selectedProjectId, isEn, session, showToast]
+    [workspace.projects, workspace.tasks, isEn, session, showToast]
   );
 
   const updateTask = useCallback(
@@ -1430,24 +1447,65 @@ export function AppProvider({ children }) {
   );
 
   const addSprint = useCallback(
-    (sprintInput) => {
+    async (sprintInput) => {
+      const cleanName = cleanSprintName(sprintInput?.name || '');
+      if (!cleanName) {
+        const msg = isEn
+          ? 'Sprint name cannot be empty or whitespace only.'
+          : 'Tên Sprint không được để trống hoặc chỉ chứa khoảng trắng.';
+        showToast(msg, 'error');
+        throw new Error(msg);
+      }
+      const targetProjId = sprintInput?.projectId || workspace.selectedProjectId;
+      if (!targetProjId || !workspace.projects.some((p) => p.id === targetProjId)) {
+        const msg = isEn
+          ? 'Please create or select a project before creating a Sprint.'
+          : 'Vui lòng tạo hoặc chọn dự án trước khi tạo chu kỳ Sprint.';
+        showToast(msg, 'error');
+        throw new Error(msg);
+      }
+
+      const now = new Date();
+      const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const startDate = sprintInput?.startDate || todayIso;
+      const endDate = sprintInput?.endDate || '';
+      if (startDate < todayIso) {
+        const msg = isEn
+          ? 'Sprint start date cannot be earlier than today.'
+          : 'Ngày bắt đầu chu kỳ Sprint không được nhỏ hơn ngày hiện tại.';
+        showToast(msg, 'error');
+        throw new Error(msg);
+      }
+      if (!endDate || endDate < startDate) {
+        const msg = isEn
+          ? 'Sprint end date cannot be earlier than start date.'
+          : 'Ngày kết thúc chu kỳ Sprint không được trước ngày bắt đầu.';
+        showToast(msg, 'error');
+        throw new Error(msg);
+      }
+
       const newSprint = {
         id: `SPR-${Date.now().toString().slice(-4)}`,
-        projectId: sprintInput.projectId || workspace.selectedProjectId,
-        name: cleanSprintName(sprintInput.name),
+        projectId: targetProjId,
+        name: cleanName,
         goal: sprintInput.goal || '',
         status: sprintInput.status || 'PLANNED',
-        startDate: sprintInput.startDate || '2026-12-01',
-        endDate: sprintInput.endDate || '2026-12-14',
+        startDate,
+        endDate,
       };
       setWorkspace((prev) => ({
         ...prev,
         sprints: [...prev.sprints, newSprint],
       }));
       showToast(isEn ? `Created sprint "${newSprint.name}"` : `Đã tạo chu kỳ "${newSprint.name}"`, 'success');
+      try {
+        await api.createSprint(newSprint);
+      } catch {
+        // ignore if offline
+      }
       return newSprint;
     },
-    [workspace.selectedProjectId, isEn, showToast]
+    [workspace.selectedProjectId, workspace.projects, isEn, showToast]
   );
 
   const startSprint = useCallback(

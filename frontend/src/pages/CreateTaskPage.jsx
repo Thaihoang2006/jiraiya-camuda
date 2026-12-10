@@ -11,11 +11,13 @@ export default function CreateTaskPage() {
     selectedSprintId,
     addTask,
     navigate,
+    showToast,
   } = useApp();
   const { isEn, t } = useLanguage();
 
+  const defaultProjectId = projects.some((p) => p.id === selectedProjectId) ? selectedProjectId : projects[0]?.id || '';
   const [form, setForm] = useState({
-    projectId: selectedProjectId,
+    projectId: defaultProjectId,
     title: '',
     type: 'TASK',
     priority: 'Medium',
@@ -26,12 +28,40 @@ export default function CreateTaskPage() {
     prUrl: '',
     description: '',
   });
+  const [formError, setFormError] = useState('');
+
+  const hasValidProject = Boolean(form.projectId) && projects.some((p) => p.id === form.projectId);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.title.trim()) return;
-    const created = await addTask(form);
-    navigate('issue-detail', created.id);
+    setFormError('');
+    if (!hasValidProject) {
+      const msg =
+        projects.length === 0
+          ? isEn
+            ? 'You need to create or join a project before creating a task.'
+            : 'Bạn cần tạo hoặc tham gia dự án trước khi tạo công việc.'
+          : isEn
+            ? 'Please select a project for this task.'
+            : 'Vui lòng chọn dự án cho công việc này.';
+      setFormError(msg);
+      showToast?.(msg, 'error');
+      return;
+    }
+    if (!form.title.trim()) {
+      const msg = isEn
+        ? 'Issue title cannot be empty or whitespace only.'
+        : 'Tiêu đề công việc không được để trống hoặc chỉ chứa khoảng trắng.';
+      setFormError(msg);
+      showToast?.(msg, 'error');
+      return;
+    }
+    try {
+      const created = await addTask({ ...form, title: form.title.trim() });
+      navigate('issue-detail', created.id);
+    } catch (err) {
+      setFormError(err?.message || (isEn ? 'Could not create task.' : 'Không thể tạo công việc.'));
+    }
   };
 
   return (
@@ -41,6 +71,18 @@ export default function CreateTaskPage() {
       </h1>
 
       <form className="card" style={{ padding: 22, maxWidth: 680, display: 'grid', gap: 14 }} onSubmit={handleSubmit}>
+        {projects.length === 0 && (
+          <div className="auth-error-alert" role="alert" style={{ marginBottom: 0 }}>
+            {isEn
+              ? 'You have no projects yet. Please create or join a project first before saving a task.'
+              : 'Bạn chưa có dự án nào. Cần tạo hoặc tham gia một dự án trước khi lưu công việc.'}
+          </div>
+        )}
+        {formError && (
+          <div className="auth-error-alert" role="alert" style={{ marginBottom: 0 }}>
+            {formError}
+          </div>
+        )}
         <div>
           <label className="form-label">{t('col_title')} *</label>
           <input
@@ -48,18 +90,25 @@ export default function CreateTaskPage() {
             required
             className="form-control"
             value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
+            onChange={(e) => {
+              setFormError('');
+              setForm({ ...form, title: e.target.value });
+            }}
           />
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
           <div>
-            <label className="form-label">{isEn ? 'Project' : 'Dự án'}</label>
+            <label className="form-label">{isEn ? 'Project' : 'Dự án'} *</label>
             <select
               className="form-control"
               value={form.projectId}
-              onChange={(e) => setForm({ ...form, projectId: e.target.value })}
+              onChange={(e) => {
+                setFormError('');
+                setForm({ ...form, projectId: e.target.value });
+              }}
             >
+              <option value="">{isEn ? '-- Select a project --' : '-- Chọn dự án --'}</option>
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -100,7 +149,12 @@ export default function CreateTaskPage() {
           <button type="button" className="btn btn-secondary" onClick={() => navigate('issues')}>
             {t('cancel')}
           </button>
-          <button type="submit" className="btn btn-primary">
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={!hasValidProject}
+            title={!hasValidProject ? (isEn ? 'Select a project first' : 'Vui lòng chọn dự án trước') : undefined}
+          >
             {t('save')}
           </button>
         </div>

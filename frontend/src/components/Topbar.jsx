@@ -167,6 +167,14 @@ export default function Topbar() {
         <button
           type="button"
           className="btn btn-sm btn-primary"
+          disabled={projects.length === 0}
+          title={
+            projects.length === 0
+              ? isEn
+                ? 'Please create or join a project first'
+                : 'Bạn cần tạo hoặc tham gia dự án trước'
+              : undefined
+          }
           onClick={() => openModal('create-task')}
           style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap', flexShrink: 0 }}
         >

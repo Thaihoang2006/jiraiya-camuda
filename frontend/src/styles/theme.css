@@ -5934,3 +5934,12 @@ html[data-ambient-effects="off"] #tf-theme-ambient-canvas {
     }
 }
 
+.btn:disabled,
+button.btn:disabled {
+    opacity: 0.5 !important;
+    cursor: not-allowed !important;
+    transform: none !important;
+    box-shadow: none !important;
+    filter: grayscale(0.2);
+}
+

@@ -20,6 +20,7 @@ export default function SettingsPage() {
   const [jobTitle, setJobTitle] = useState(session?.jobTitle || (isEn ? 'Member' : 'Thành viên'));
   const [phone, setPhone] = useState(session?.phone || '');
   const [bio, setBio] = useState(session?.bio || '');
+  const [profileError, setProfileError] = useState('');
 
   useEffect(() => {
     setName(session?.name || '');
@@ -31,7 +32,15 @@ export default function SettingsPage() {
 
   const handleSaveProfile = (e) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim()) return;
+    setProfileError('');
+    if (!name.trim() || !email.trim()) {
+      const msg = isEn
+        ? 'Full name and email cannot be empty or whitespace only.'
+        : 'Họ tên và email không được để trống hoặc chỉ chứa khoảng trắng.';
+      setProfileError(msg);
+      showToast(msg, 'error');
+      return;
+    }
     setSession((prev) => {
       const updated = {
         ...(prev || {}),
@@ -103,6 +112,11 @@ export default function SettingsPage() {
 
           <div>
             <form onSubmit={handleSaveProfile}>
+              {profileError && (
+                <div className="auth-error-alert" role="alert" style={{ marginBottom: 14 }}>
+                  {profileError}
+                </div>
+              )}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-title)', display: 'block', marginBottom: 6 }}>
