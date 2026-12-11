@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
+import { canManageProject } from '../utils/workflow';
 
 export default function CreateTaskPage() {
   const {
+    session,
     projects,
     sprints,
     members,
@@ -39,7 +41,9 @@ export default function CreateTaskPage() {
   });
   const [formError, setFormError] = useState('');
 
-  const hasValidProject = Boolean(form.projectId) && projects.some((p) => p.id === form.projectId);
+  const selectedProj = projects.find((p) => p.id === form.projectId) || null;
+  const hasValidProject = Boolean(form.projectId) && Boolean(selectedProj);
+  const canManage = canManageProject(selectedProj, session);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -53,6 +57,14 @@ export default function CreateTaskPage() {
           : isEn
             ? 'Please select a project for this task.'
             : 'Vui lòng chọn dự án cho công việc này.';
+      setFormError(msg);
+      showToast?.(msg, 'error');
+      return;
+    }
+    if (!canManage) {
+      const msg = isEn
+        ? 'Only Project Owner or Deputy Lead can create new tasks.'
+        : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền tạo công việc mới.';
       setFormError(msg);
       showToast?.(msg, 'error');
       return;
@@ -85,6 +97,13 @@ export default function CreateTaskPage() {
             {isEn
               ? 'You have no projects yet. Please create or join a project first before saving a task.'
               : 'Bạn chưa có dự án nào. Cần tạo hoặc tham gia một dự án trước khi lưu công việc.'}
+          </div>
+        )}
+        {hasValidProject && !canManage && (
+          <div className="auth-error-alert" role="alert" style={{ marginBottom: 0 }}>
+            {isEn
+              ? 'You are a Member in this project. Only Project Owner or Deputy Lead can create new tasks.'
+              : 'Bạn đang là Thành viên trong dự án này. Chỉ Chủ dự án hoặc Phó dự án mới được tạo công việc.'}
           </div>
         )}
         {formError && (

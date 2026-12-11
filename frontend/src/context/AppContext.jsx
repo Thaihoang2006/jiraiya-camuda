@@ -17,9 +17,12 @@ import {
   DEFAULT_TASKS,
 } from '../data/seedData';
 import {
+  canManageProject,
   canUserTransitionTask,
   cleanSprintName,
   getWorkflowStageLabel,
+  isProjectLeaderOwner,
+  isTaskAssignee,
   normalizeWorkflowStage,
   validateTaskStepTransition,
 } from '../utils/workflow';
@@ -81,6 +84,8 @@ function normalizeMember(raw) {
   const email = raw.username || raw.email || name;
   const roleStr = String(raw.roleInGroup || raw.role || 'MEMBER').toUpperCase();
   const isLeader = roleStr === 'LEADER' || roleStr.includes('TRƯỞNG');
+  const isDeputy = !isLeader && (roleStr === 'DEPUTY' || roleStr.includes('PHÓ'));
+  const normalizedRole = isLeader ? 'LEADER' : isDeputy ? 'DEPUTY' : 'MEMBER';
   const words = String(name).trim().split(/\s+/).filter(Boolean);
   const avatar = words.length >= 2
     ? (words[0][0] + words[words.length - 1][0]).toUpperCase()
@@ -89,8 +94,8 @@ function normalizeMember(raw) {
     id: raw.id || `MBR-${email}`,
     name,
     email,
-    role: isLeader ? 'LEADER' : 'MEMBER',
-    specialty: raw.studentId || raw.specialty || raw.title || (isLeader ? 'Trưởng nhóm' : 'Thành viên'),
+    role: normalizedRole,
+    specialty: raw.studentId || raw.specialty || raw.title || (isLeader ? 'Trưởng nhóm' : isDeputy ? 'Phó dự án' : 'Thành viên'),
     avatar: raw.avatar || avatar,
     status: String(raw.status || 'ACTIVE').toUpperCase(),
   };
@@ -125,6 +130,7 @@ function normalizeProject(raw) {
   const membersArr = Array.isArray(raw.members) ? raw.members : [];
   const roleStr = String(raw.myRole || raw.role || 'LEADER').toUpperCase();
   const isLeader = roleStr.includes('LEADER') || roleStr.includes('TRƯỞNG');
+  const isDeputy = !isLeader && (roleStr === 'DEPUTY' || roleStr.includes('PHÓ'));
   return {
     ...raw,
     id: raw.id,
@@ -135,7 +141,7 @@ function normalizeProject(raw) {
     leaderName: raw.leaderName || '',
     memberCount: raw.memberCount || membersArr.length || 1,
     status: raw.status || 'IN_PROGRESS',
-    myRole: isLeader ? 'LEADER' : 'MEMBER',
+    myRole: isLeader ? 'LEADER' : isDeputy ? 'DEPUTY' : 'MEMBER',
     members: membersArr,
   };
 }
@@ -1046,6 +1052,13 @@ export function AppProvider({ children }) {
         showToast(msg, 'error');
         throw new Error(msg);
       }
+      if (!canManageProject(proj, session)) {
+        const msg = isEn
+          ? 'Only Project Owner or Deputy Lead can create new tasks.'
+          : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền tạo công việc mới.';
+        showToast(msg, 'error');
+        throw new Error(msg);
+      }
       const cleanTitle = String(taskInput?.title || '').trim();
       if (!cleanTitle) {
         const msg = isEn
@@ -1125,9 +1138,45 @@ export function AppProvider({ children }) {
 
   const updateTask = useCallback(
     async (taskId, patch) => {
+      const targetTask = workspace.tasks.find((t) => String(t.id) === String(taskId));
+      const proj = workspace.projects.find((p) => p.id === (patch?.projectId || targetTask?.projectId));
+      const isMgr = canManageProject(proj, session);
+
+      if (!isMgr && targetTask) {
+        if (!isTaskAssignee(targetTask, session)) {
+          const msg = isEn
+            ? 'You can only update your own assigned tasks.'
+            : 'Bạn chỉ được cập nhật công việc được giao cho mình.';
+          showToast(msg, 'error');
+          throw new Error(msg);
+        }
+        const safePatch = {
+          ...(patch?.prUrl !== undefined ? { prUrl: normalizeExternalUrl(patch.prUrl) } : {}),
+          ...(patch?.branchName !== undefined ? { branchName: patch.branchName } : {}),
+          ...(patch?.repoId !== undefined ? { repoId: patch.repoId } : {}),
+        };
+        if (patch?.prUrl && !isValidExternalUrl(patch.prUrl)) {
+          const msg = isEn
+            ? 'Please enter a valid source URL (e.g. https://github.com/...).'
+            : 'Vui lòng nhập đường dẫn link nguồn hợp lệ (VD: https://github.com/...).';
+          showToast(msg, 'error');
+          throw new Error(msg);
+        }
+        const targetDbId = targetTask.dbId || targetTask.id;
+        setWorkspace((prev) => ({
+          ...prev,
+          tasks: prev.tasks.map((t) => (String(t.id) === String(taskId) ? { ...t, ...safePatch } : t)),
+        }));
+        showToast(isEn ? `Updated source link for ${taskId}` : `Đã cập nhật link nguồn ${taskId}`, 'success');
+        try {
+          await api.updateTask(targetDbId, safePatch);
+        } catch (err) {
+          if (err?.message) showToast(err.message, 'error');
+        }
+        return;
+      }
+
       if (patch?.assignee !== undefined) {
-        const targetTask = workspace.tasks.find((t) => String(t.id) === String(taskId));
-        const proj = workspace.projects.find((p) => p.id === (patch.projectId || targetTask?.projectId));
         const candidate = String(patch.assignee || '').trim().toLowerCase();
         if (candidate && proj && Array.isArray(proj.members)) {
           const isPending = proj.members.some(
@@ -1168,11 +1217,20 @@ export function AppProvider({ children }) {
         // ignore
       }
     },
-    [isEn, showToast]
+    [workspace.tasks, workspace.projects, session, isEn, showToast]
   );
 
   const deleteTask = useCallback(
     async (taskId) => {
+      const targetTask = workspace.tasks.find((t) => String(t.id) === String(taskId));
+      const proj = workspace.projects.find((p) => p.id === targetTask?.projectId);
+      if (proj && !canManageProject(proj, session)) {
+        showToast(
+          isEn ? 'Only Project Owner or Deputy Lead can delete tasks.' : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền xóa công việc.',
+          'error'
+        );
+        return;
+      }
       let targetDbId = taskId;
       setWorkspace((prev) => {
         const found = prev.tasks.find((t) => String(t.id) === String(taskId));
@@ -1190,7 +1248,7 @@ export function AppProvider({ children }) {
         // ignore
       }
     },
-    [drawerTaskId, isEn, showToast]
+    [workspace.tasks, workspace.projects, session, drawerTaskId, isEn, showToast]
   );
 
   const toggleTaskChecklistItem = useCallback((taskId, acId) => {
@@ -1385,6 +1443,76 @@ export function AppProvider({ children }) {
     [workspace.selectedProjectId, isEn, showToast]
   );
 
+  const updateProjectMemberRole = useCallback(
+    async (projectId, memberId, nextRole) => {
+      const targetProjId = projectId || workspace.selectedProjectId;
+      const roleUpper = String(nextRole || 'MEMBER').toUpperCase();
+      if (!targetProjId || !memberId) return false;
+      const targetProj = workspace.projects.find((p) => p.id === targetProjId);
+      if (targetProj && !isProjectLeaderOwner(targetProj, session)) {
+        showToast(
+          isEn ? 'Only the Project Owner can grant or revoke Deputy Lead.' : 'Chỉ Chủ dự án mới có quyền cấp hoặc thu hồi vai trò Phó dự án.',
+          'error'
+        );
+        return false;
+      }
+
+      try {
+        await api.updateProjectMemberRole(targetProjId, memberId, roleUpper);
+      } catch (err) {
+        showToast(err?.message || (isEn ? 'Could not update member role.' : 'Không thể cập nhật vai trò thành viên.'), 'error');
+        return false;
+      }
+
+      setWorkspace((prev) => {
+        let nextActiveMembers = prev.members;
+        const nextProjects = prev.projects.map((p) => {
+          if (p.id !== targetProjId) return p;
+          const updatedMembers = (Array.isArray(p.members) ? p.members : []).map((m) =>
+            m.id === memberId || String(m.email || '').toLowerCase() === String(memberId).toLowerCase()
+              ? {
+                  ...m,
+                  role: roleUpper,
+                  specialty:
+                    m.specialty === 'Thành viên' || m.specialty === 'Phó dự án'
+                      ? roleUpper === 'DEPUTY'
+                        ? 'Phó dự án'
+                        : 'Thành viên'
+                      : m.specialty,
+                }
+              : m
+          );
+          if (prev.selectedProjectId === targetProjId) {
+            nextActiveMembers = updatedMembers;
+          }
+          return { ...p, members: updatedMembers };
+        });
+        return {
+          ...prev,
+          projects: nextProjects,
+          members: nextActiveMembers,
+        };
+      });
+
+      showToast(
+        roleUpper === 'DEPUTY'
+          ? isEn
+            ? 'Appointed as Deputy Lead.'
+            : 'Đã cấp quyền Phó dự án.'
+          : roleUpper === 'LEADER'
+            ? isEn
+              ? 'Transferred Project Owner role.'
+              : 'Đã chuyển quyền Chủ dự án.'
+            : isEn
+              ? 'Deputy Lead role revoked.'
+              : 'Đã thu hồi quyền Phó dự án về Thành viên.',
+        'success'
+      );
+      return true;
+    },
+    [workspace.projects, workspace.selectedProjectId, session, isEn, showToast]
+  );
+
   const addProject = useCallback(
     async (projInput) => {
       const nextNum = workspace.projects.length + 1;
@@ -1512,10 +1640,18 @@ export function AppProvider({ children }) {
         throw new Error(msg);
       }
       const targetProjId = sprintInput?.projectId || workspace.selectedProjectId;
-      if (!targetProjId || !workspace.projects.some((p) => p.id === targetProjId)) {
+      const targetProj = workspace.projects.find((p) => p.id === targetProjId);
+      if (!targetProjId || !targetProj) {
         const msg = isEn
           ? 'Please create or select a project before creating a Sprint.'
           : 'Vui lòng tạo hoặc chọn dự án trước khi tạo chu kỳ Sprint.';
+        showToast(msg, 'error');
+        throw new Error(msg);
+      }
+      if (!canManageProject(targetProj, session)) {
+        const msg = isEn
+          ? 'Only Project Owner or Deputy Lead can create Sprints.'
+          : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền tạo chu kỳ Sprint.';
         showToast(msg, 'error');
         throw new Error(msg);
       }
@@ -1656,6 +1792,15 @@ export function AppProvider({ children }) {
 
   const addRepository = useCallback(
     async (repoInput) => {
+      const targetProjId = repoInput.projectId || workspace.selectedProjectId;
+      const targetProj = workspace.projects.find((p) => p.id === targetProjId);
+      if (targetProj && !canManageProject(targetProj, session)) {
+        showToast(
+          isEn ? 'Only Project Owner or Deputy Lead can add resources.' : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền thêm tài nguyên.',
+          'error'
+        );
+        return null;
+      }
       const rawUrl = repoInput.url || repoInput.cloneUrl;
       if (!isValidExternalUrl(rawUrl)) {
         showToast(
@@ -1669,7 +1814,7 @@ export function AppProvider({ children }) {
       const cleanUrl = normalizeExternalUrl(rawUrl);
       const newRepo = normalizeRepo({
         id: `REPO-${Date.now().toString().slice(-6)}`,
-        projectId: repoInput.projectId || workspace.selectedProjectId,
+        projectId: targetProjId,
         name: repoInput.name?.trim(),
         provider: repoInput.provider || 'GitHub',
         url: cleanUrl,
@@ -1681,7 +1826,7 @@ export function AppProvider({ children }) {
         ...prev,
         repositories: [newRepo, ...prev.repositories],
       }));
-      showToast(isEn ? `Linked repository ${newRepo.name}` : `Đã liên kết kho mã nguồn ${newRepo.name}`, 'success');
+      showToast(isEn ? `Linked resource ${newRepo.name}` : `Đã liên kết tài nguyên ${newRepo.name}`, 'success');
       try {
         await api.createRepository({
           id: newRepo.id,
@@ -1696,11 +1841,20 @@ export function AppProvider({ children }) {
       }
       return newRepo;
     },
-    [workspace.selectedProjectId, isEn, showToast]
+    [workspace.selectedProjectId, workspace.projects, session, isEn, showToast]
   );
 
   const updateRepository = useCallback(
     async (repoId, patch) => {
+      const existingRepo = workspace.repositories.find((r) => String(r.id) === String(repoId));
+      const targetProj = workspace.projects.find((p) => p.id === (patch?.projectId || existingRepo?.projectId));
+      if (targetProj && !canManageProject(targetProj, session)) {
+        showToast(
+          isEn ? 'Only Project Owner or Deputy Lead can edit resources.' : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền sửa tài nguyên.',
+          'error'
+        );
+        return;
+      }
       const hasUrlUpdate = patch.url !== undefined || patch.cloneUrl !== undefined;
       if (hasUrlUpdate && !isValidExternalUrl(patch.url ?? patch.cloneUrl)) {
         showToast(
@@ -1726,7 +1880,7 @@ export function AppProvider({ children }) {
             : r
         ),
       }));
-      showToast(isEn ? 'Repository updated!' : 'Đã cập nhật kho mã nguồn!', 'success');
+      showToast(isEn ? 'Resource updated!' : 'Đã cập nhật tài nguyên!', 'success');
       try {
         await api.updateRepository(repoId, {
           name: patch.name?.trim(),
@@ -1738,23 +1892,32 @@ export function AppProvider({ children }) {
         // ignore
       }
     },
-    [isEn, showToast]
+    [workspace.repositories, workspace.projects, session, isEn, showToast]
   );
 
   const deleteRepository = useCallback(
     async (repoId) => {
+      const existingRepo = workspace.repositories.find((r) => String(r.id) === String(repoId));
+      const targetProj = workspace.projects.find((p) => p.id === existingRepo?.projectId);
+      if (targetProj && !canManageProject(targetProj, session)) {
+        showToast(
+          isEn ? 'Only Project Owner or Deputy Lead can remove resources.' : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền gỡ tài nguyên.',
+          'error'
+        );
+        return;
+      }
       setWorkspace((prev) => ({
         ...prev,
         repositories: prev.repositories.filter((r) => String(r.id) !== String(repoId)),
       }));
-      showToast(isEn ? 'Repository removed' : 'Đã gỡ liên kết kho mã nguồn', 'info');
+      showToast(isEn ? 'Resource removed' : 'Đã gỡ liên kết tài nguyên', 'info');
       try {
         await api.deleteRepository(repoId);
       } catch {
         // ignore
       }
     },
-    [isEn, showToast]
+    [workspace.repositories, workspace.projects, session, isEn, showToast]
   );
 
   const markNotificationRead = useCallback((id) => {
@@ -1858,6 +2021,7 @@ export function AppProvider({ children }) {
     updateProject,
     deleteProject,
     addProjectMember,
+    updateProjectMemberRole,
     respondToInvitation,
     removeProjectMember,
     addCourse,

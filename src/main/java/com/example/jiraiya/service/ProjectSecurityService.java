@@ -76,13 +76,35 @@ public class ProjectSecurityService {
                 return true;
             }
         }
-        logger.warn("isLeader DENIED: projectId='{}', authUser='{}', projectFound={}, leaderUsername='{}', memberCount={}",
-                projectId, username, p != null, p != null ? p.getLeaderUsername() : null, members.size());
         return false;
     }
 
     /**
-     * Kiểm tra user hiện tại có phải là thành viên nhóm (Leader, Member), Giảng viên hoặc Admin hay không
+     * Kiểm tra user hiện tại có phải là Phó dự án (DEPUTY) đang hoạt động trong nhóm hay không
+     */
+    public boolean isDeputy(String projectId, Authentication auth) {
+        if (auth == null || projectId == null) return false;
+        String username = auth.getName();
+        List<ProjectMember> members = teamFlowService.getMembersByProjectId(projectId);
+        for (ProjectMember m : members) {
+            if (sameUser(m.getUsername(), username)
+                    && "DEPUTY".equalsIgnoreCase(m.getRoleInGroup())
+                    && !"PENDING".equalsIgnoreCase(m.getStatus())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Kiểm tra user hiện tại là Chủ dự án (LEADER), Phó dự án (DEPUTY) hoặc Admin hệ thống
+     */
+    public boolean isManager(String projectId, Authentication auth) {
+        return isLeader(projectId, auth) || isDeputy(projectId, auth);
+    }
+
+    /**
+     * Kiểm tra user hiện tại có phải là thành viên nhóm (Leader, Deputy, Member), Giảng viên hoặc Admin hay không
      */
     public boolean isMember(String projectId, Authentication auth) {
         if (auth == null) return false;
@@ -104,7 +126,7 @@ public class ProjectSecurityService {
     }
 
     /**
-     * Kiểm tra quyền sửa nhiệm vụ: Nhóm trưởng, người được giao việc (Assignee) hoặc Admin
+     * Kiểm tra quyền sửa nhiệm vụ: Chủ/Phó dự án, người được giao việc (Assignee) hoặc Admin
      */
     public boolean canEditTask(String taskId, Authentication auth) {
         if (auth == null) return false;
@@ -114,17 +136,30 @@ public class ProjectSecurityService {
         if (task == null) return false;
 
         String username = auth.getName();
-        // Nhóm trưởng có quyền sửa
-        if (isLeader(task.getProjectId(), auth)) {
+        // Chủ dự án và Phó dự án có quyền sửa toàn bộ công việc
+        if (isManager(task.getProjectId(), auth)) {
             return true;
         }
 
-        // Thành viên được giao nhiệm vụ hoặc người giao việc có quyền cập nhật tiến độ
+        // Thành viên được giao nhiệm vụ có quyền cập nhật link nguồn, tiến độ, checklist
         if (sameUser(task.getAssignedTo(), username) || sameUser(task.getAssignedBy(), username)) {
             return true;
         }
 
         return false;
+    }
+
+    /**
+     * Kiểm tra quyền xóa nhiệm vụ: chỉ Chủ dự án, Phó dự án hoặc Admin
+     */
+    public boolean canDeleteTask(String taskId, Authentication auth) {
+        if (auth == null) return false;
+        if (hasSystemRole(auth, "ADMIN")) return true;
+
+        TaskItem task = teamFlowService.getTaskById(taskId);
+        if (task == null) return false;
+
+        return isManager(task.getProjectId(), auth);
     }
 
     /**

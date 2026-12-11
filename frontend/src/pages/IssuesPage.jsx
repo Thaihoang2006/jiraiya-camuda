@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { getWorkflowStageLabel, normalizeWorkflowStage, STAGES } from '../utils/workflow';
+import { canManageProject, getWorkflowStageLabel, normalizeWorkflowStage, STAGES } from '../utils/workflow';
 
 export default function IssuesPage({ onlyMine = false }) {
   const {
     session,
+    activeProject,
     projects = [],
     tasks,
     selectedProjectId,
@@ -14,6 +15,7 @@ export default function IssuesPage({ onlyMine = false }) {
     navigate,
   } = useApp();
   const { isEn, t } = useLanguage();
+  const canManage = canManageProject(activeProject, session);
 
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [search, setSearch] = useState('');
@@ -47,21 +49,23 @@ export default function IssuesPage({ onlyMine = false }) {
           </p>
         </div>
 
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={projects.length === 0}
-          title={
-            projects.length === 0
-              ? isEn
-                ? 'Please create or join a project first'
-                : 'Bạn cần tạo hoặc tham gia dự án trước'
-              : undefined
-          }
-          onClick={() => openModal('create-task')}
-        >
-          {t('btn_create_issue')}
-        </button>
+        {canManage && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={projects.length === 0}
+            title={
+              projects.length === 0
+                ? isEn
+                  ? 'Please create or join a project first'
+                  : 'Bạn cần tạo hoặc tham gia dự án trước'
+                : undefined
+            }
+            onClick={() => openModal('create-task')}
+          >
+            {t('btn_create_issue')}
+          </button>
+        )}
       </div>
 
       {projects.length === 0 && (

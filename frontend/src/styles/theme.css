@@ -2513,11 +2513,17 @@ tr:hover td {
     border-radius: 4px;
     font-weight: 600;
 }
-.project-role-badge.leader {
+.project-role-badge.leader,
+.project-role-badge.role-leader {
     background: #FEF3C7;
     color: #92400E;
 }
-.project-role-badge.member {
+.project-role-badge.role-deputy {
+    background: #F3E8FF;
+    color: #6B21A8;
+}
+.project-role-badge.member,
+.project-role-badge.role-member {
     background: #E0E7FF;
     color: #3730A3;
 }

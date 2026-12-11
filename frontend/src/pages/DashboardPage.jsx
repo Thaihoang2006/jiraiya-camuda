@@ -1,11 +1,12 @@
 import React, { useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { cleanSprintName, getInitials, normalizeWorkflowStage } from '../utils/workflow';
+import { canManageProject, cleanSprintName, getInitials, normalizeWorkflowStage } from '../utils/workflow';
 
 export default function DashboardPage() {
   const {
     session,
+    activeProject,
     projects,
     selectedProjectId,
     setSelectedProjectId,
@@ -94,21 +95,23 @@ export default function DashboardPage() {
         </div>
 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={projects.length === 0}
-            title={
-              projects.length === 0
-                ? isEn
-                  ? 'Please create or join a project first'
-                  : 'Bạn cần tạo hoặc tham gia dự án trước'
-                : undefined
-            }
-            onClick={() => openModal('create-task')}
-          >
-            + {t('btn_create_issue_top')}
-          </button>
+          {canManageProject(activeProject, session) && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={projects.length === 0}
+              title={
+                projects.length === 0
+                  ? isEn
+                    ? 'Please create or join a project first'
+                    : 'Bạn cần tạo hoặc tham gia dự án trước'
+                  : undefined
+              }
+              onClick={() => openModal('create-task')}
+            >
+              + {t('btn_create_issue_top')}
+            </button>
+          )}
         </div>
       </div>
 

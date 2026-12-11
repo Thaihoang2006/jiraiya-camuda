@@ -27,8 +27,8 @@ public interface RepositoryRest {
     ResponseEntity<Repository> getRepositoryById(@PathVariable String id);
 
     @PostMapping
-    @Operation(summary = "Tạo hoặc liên kết kho mã nguồn mới")
-    @PreAuthorize("@projectSecurity.isMember(#repo.projectId, authentication) or hasRole('ADMIN')")
+    @Operation(summary = "Tạo hoặc liên kết tài nguyên mới")
+    @PreAuthorize("@projectSecurity.isManager(#repo.projectId, authentication) or hasRole('ADMIN')")
     ResponseEntity<Repository> createRepository(@RequestBody Repository repo);
 
     @PutMapping("/{id}")

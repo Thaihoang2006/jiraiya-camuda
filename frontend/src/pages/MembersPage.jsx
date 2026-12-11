@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { getInitials } from '../utils/workflow';
+import { canManageProject, getInitials, isProjectLeaderOwner } from '../utils/workflow';
 
 export default function MembersPage() {
   const {
@@ -12,10 +12,15 @@ export default function MembersPage() {
     selectedProjectId,
     sendChatMessage,
     openModal,
+    updateProjectMemberRole,
     removeProjectMember,
   } = useApp();
   const { isEn, t } = useLanguage();
   const [chatText, setChatText] = useState('');
+
+  const projId = activeProject?.id || selectedProjectId;
+  const isOwner = isProjectLeaderOwner(activeProject, session);
+  const canManage = canManageProject(activeProject, session);
 
   const displayMembers = useMemo(
     () =>
@@ -56,19 +61,31 @@ export default function MembersPage() {
             <h3 style={{ fontSize: 15.5, fontWeight: 700, margin: 0 }}>
               {isEn ? 'Team Members' : 'Thành viên nhóm'} ({displayMembers.length})
             </h3>
-            <button
-              type="button"
-              className="btn btn-sm btn-primary"
-              disabled={!activeProject && !selectedProjectId}
-              onClick={() => openModal('add-member', { projectId: activeProject?.id || selectedProjectId })}
-            >
-              {isEn ? '+ Add Member' : '+ Thêm thành viên'}
-            </button>
+            {canManage && (
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                disabled={!activeProject && !selectedProjectId}
+                onClick={() => openModal('add-member', { projectId: projId })}
+              >
+                {isEn ? '+ Add Member' : '+ Thêm thành viên'}
+              </button>
+            )}
           </div>
           {displayMembers.map((m) => {
             const isSelf =
               session?.email &&
               String(m.email || '').toLowerCase() === String(session.email).toLowerCase();
+            const isPending = String(m.status || '').toUpperCase() === 'PENDING';
+            const roleUpper = String(m.role || 'MEMBER').toUpperCase();
+            const roleBadgeClass =
+              roleUpper === 'LEADER' ? 'badge-blue' : roleUpper === 'DEPUTY' ? 'badge-purple' : 'badge-gray';
+            const roleLabel =
+              roleUpper === 'LEADER' ? t('role_leader') : roleUpper === 'DEPUTY' ? t('role_deputy') : t('role_member');
+            const canToggleDeputy = isOwner && !isSelf && !isPending && roleUpper !== 'LEADER';
+            const canRemoveMember =
+              canManage && !isSelf && Boolean(projId) && roleUpper !== 'LEADER' && (isOwner || roleUpper !== 'DEPUTY');
+
             return (
             <div
               key={m.id}
@@ -76,6 +93,8 @@ export default function MembersPage() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 8,
                 padding: '10px 0',
                 borderBottom: '1px solid var(--border-subtle)',
               }}
@@ -104,22 +123,36 @@ export default function MembersPage() {
                   </div>
                 </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                {String(m.status || '').toUpperCase() === 'PENDING' && (
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                {isPending && (
                   <span className="badge badge-yellow">
                     {isEn ? 'Pending' : 'Chờ xác nhận'}
                   </span>
                 )}
-                <span className={`badge ${m.role === 'LEADER' ? 'badge-blue' : 'badge-gray'}`}>
-                  {m.role === 'LEADER' ? t('role_leader') : t('role_member')}
-                </span>
-                {!isSelf && (activeProject?.id || selectedProjectId) && (
+                <span className={`badge ${roleBadgeClass}`}>{roleLabel}</span>
+                {canToggleDeputy && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-secondary"
+                    style={{ fontSize: 11.5, padding: '3px 8px' }}
+                    onClick={() => updateProjectMemberRole(projId, m.id, roleUpper === 'DEPUTY' ? 'MEMBER' : 'DEPUTY')}
+                  >
+                    {roleUpper === 'DEPUTY'
+                      ? isEn
+                        ? 'Revoke Deputy'
+                        : 'Thu hồi Phó dự án'
+                      : isEn
+                        ? 'Make Deputy'
+                        : 'Cấp Phó dự án'}
+                  </button>
+                )}
+                {canRemoveMember && (
                   <button
                     type="button"
                     className="btn btn-sm btn-subtle"
                     style={{ color: '#DC2626', padding: '2px 7px' }}
                     title={isEn ? 'Remove member' : 'Xóa thành viên'}
-                    onClick={() => removeProjectMember(activeProject?.id || selectedProjectId, m.id)}
+                    onClick={() => removeProjectMember(projId, m.id)}
                   >
                     ✕
                   </button>

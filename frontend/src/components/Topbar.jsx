@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 import { THEME_OPTIONS, useTheme } from '../context/ThemeContext';
-import { getInitials } from '../utils/workflow';
+import { canManageProject, getInitials } from '../utils/workflow';
 
 const TAB_TITLE_KEYS = {
   dashboard: 'nav_dashboard',
@@ -31,6 +31,7 @@ export default function Topbar() {
     logout,
     route,
     navigate,
+    activeProject,
     projects,
     selectedProjectId,
     setSelectedProjectId,
@@ -164,23 +165,25 @@ export default function Topbar() {
         </div>
 
         {/* Quick Create Button */}
-        <button
-          type="button"
-          className="btn btn-sm btn-primary"
-          disabled={projects.length === 0}
-          title={
-            projects.length === 0
-              ? isEn
-                ? 'Please create or join a project first'
-                : 'Bạn cần tạo hoặc tham gia dự án trước'
-              : undefined
-          }
-          onClick={() => openModal('create-task')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap', flexShrink: 0 }}
-        >
-          <span>+</span>
-          <span className="topbar-create-label">{t('btn_create_issue_top')}</span>
-        </button>
+        {canManageProject(activeProject, session) && (
+          <button
+            type="button"
+            className="btn btn-sm btn-primary"
+            disabled={projects.length === 0}
+            title={
+              projects.length === 0
+                ? isEn
+                  ? 'Please create or join a project first'
+                  : 'Bạn cần tạo hoặc tham gia dự án trước'
+                : undefined
+            }
+            onClick={() => openModal('create-task')}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap', flexShrink: 0 }}
+          >
+            <span>+</span>
+            <span className="topbar-create-label">{t('btn_create_issue_top')}</span>
+          </button>
+        )}
 
         {/* Segmented Language Switcher matching original */}
         <div

@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { normalizeWorkflowStage } from '../utils/workflow';
+import { canManageProject, getUserProjectRole, isProjectLeaderOwner, normalizeWorkflowStage } from '../utils/workflow';
 
 export default function ProjectsPage() {
   const {
+    session,
     projects,
     courses,
     tasks,
@@ -164,15 +165,17 @@ export default function ProjectsPage() {
           const pTasks = tasks.filter((item) => item.projectId === p.id);
           const doneCount = pTasks.filter((item) => normalizeWorkflowStage(item.status) === 'DONE').length;
           const pct = pTasks.length > 0 ? Math.round((doneCount / pTasks.length) * 100) : p.progress || 0;
-          const isLeader = p.myRole === 'LEADER';
+          const projRole = getUserProjectRole(p, session);
+          const isOwner = isProjectLeaderOwner(p, session);
+          const isDeputy = projRole === 'DEPUTY';
 
           return (
             <div key={p.id} className="project-card">
               <div className="project-card-header">
                 <span className="project-code-tag">{p.courseCode || p.id}</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span className={`project-role-badge ${isLeader ? 'role-leader' : 'role-member'}`}>
-                    {isLeader ? t('role_leader') : t('role_member')}
+                  <span className={`project-role-badge ${projRole === 'LEADER' ? 'role-leader' : isDeputy ? 'role-deputy' : 'role-member'}`}>
+                    {projRole === 'LEADER' ? t('role_leader') : isDeputy ? t('role_deputy') : t('role_member')}
                   </span>
                   <span className="badge badge-status-inprogress" style={{ fontSize: 11 }}>
                     {p.status === 'COMPLETED'
@@ -204,17 +207,21 @@ export default function ProjectsPage() {
 
               <div className="project-card-footer">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <button type="button" className="btn btn-sm btn-subtle" onClick={() => openModal('edit-project', p)}>
-                    {t('edit')}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-subtle"
-                    style={{ color: '#DC2626' }}
-                    onClick={() => deleteProject(p.id)}
-                  >
-                    {t('delete')}
-                  </button>
+                  {isOwner && (
+                    <>
+                      <button type="button" className="btn btn-sm btn-subtle" onClick={() => openModal('edit-project', p)}>
+                        {t('edit')}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-subtle"
+                        style={{ color: '#DC2626' }}
+                        onClick={() => deleteProject(p.id)}
+                      >
+                        {t('delete')}
+                      </button>
+                    </>
+                  )}
                 </div>
 
                 <button

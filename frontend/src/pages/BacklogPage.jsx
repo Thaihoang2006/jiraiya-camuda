@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { getWorkflowStageLabel, normalizeWorkflowStage } from '../utils/workflow';
+import { canManageProject, getWorkflowStageLabel, normalizeWorkflowStage } from '../utils/workflow';
 
 export default function BacklogPage() {
   const {
@@ -22,16 +22,10 @@ export default function BacklogPage() {
   const [search, setSearch] = useState('');
   const [leaderScope, setLeaderScope] = useState('MINE');
 
-  const isProjectLeader = useMemo(() => {
-    if (!activeProject) return false;
-    if (String(activeProject.myRole || '').toUpperCase() === 'LEADER') return true;
-    const email = String(session?.email || '').trim().toLowerCase();
-    const leaderUser = String(activeProject.leaderUsername || '').trim().toLowerCase();
-    if (email && leaderUser && email === leaderUser) return true;
-    return (activeProject.members || []).some(
-      (m) => String(m.email || '').trim().toLowerCase() === email && String(m.role || '').toUpperCase() === 'LEADER'
-    );
-  }, [activeProject, session]);
+  const isProjectLeader = useMemo(
+    () => canManageProject(activeProject, session),
+    [activeProject, session]
+  );
 
   const isAssignedToMe = (item) => {
     const assignee = String(item.assignee || '').trim().toLowerCase();
@@ -103,36 +97,40 @@ export default function BacklogPage() {
         </div>
 
         <div style={{ display: 'flex', gap: 8 }}>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={projects.length === 0}
-            title={
-              projects.length === 0
-                ? isEn
-                  ? 'Please create or join a project first'
-                  : 'Bạn cần tạo hoặc tham gia dự án trước'
-                : undefined
-            }
-            onClick={() => openModal('create-epic')}
-          >
-            + Epic
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={projects.length === 0}
-            title={
-              projects.length === 0
-                ? isEn
-                  ? 'Please create or join a project first'
-                  : 'Bạn cần tạo hoặc tham gia dự án trước'
-                : undefined
-            }
-            onClick={() => openModal('create-task')}
-          >
-            {t('btn_create_issue')}
-          </button>
+          {isProjectLeader && (
+            <>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={projects.length === 0}
+                title={
+                  projects.length === 0
+                    ? isEn
+                      ? 'Please create or join a project first'
+                      : 'Bạn cần tạo hoặc tham gia dự án trước'
+                    : undefined
+                }
+                onClick={() => openModal('create-epic')}
+              >
+                + Epic
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={projects.length === 0}
+                title={
+                  projects.length === 0
+                    ? isEn
+                      ? 'Please create or join a project first'
+                      : 'Bạn cần tạo hoặc tham gia dự án trước'
+                    : undefined
+                }
+                onClick={() => openModal('create-task')}
+              >
+                {t('btn_create_issue')}
+              </button>
+            </>
+          )}
         </div>
       </div>
 

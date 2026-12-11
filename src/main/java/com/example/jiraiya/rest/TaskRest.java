@@ -57,7 +57,7 @@ public interface TaskRest {
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Xóa nhiệm vụ",
-               description = "Chỉ Nhóm trưởng hoặc Quản trị viên mới có quyền xóa nhiệm vụ.")
-    @PreAuthorize("@projectSecurity.canEditTask(#id, authentication)")
+               description = "Chỉ Chủ dự án, Phó dự án hoặc Quản trị viên mới có quyền xóa nhiệm vụ.")
+    @PreAuthorize("@projectSecurity.canDeleteTask(#id, authentication)")
     ResponseEntity<String> deleteTask(@PathVariable String id);
 }

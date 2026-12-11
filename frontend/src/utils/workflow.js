@@ -98,29 +98,58 @@ export function isTaskAssignee(task, session) {
   return (Boolean(myEmail) && assignee === myEmail) || (Boolean(myName) && assignee === myName);
 }
 
+export function getUserProjectRole(project, session) {
+  if (!project || !session) return 'MEMBER';
+  const myEmail = String(session.email || '').trim().toLowerCase();
+  const myName = String(session.name || '').trim().toLowerCase();
+
+  const leaderUser = String(project.leaderUsername || '').trim().toLowerCase();
+  if (myEmail && leaderUser && myEmail === leaderUser) return 'LEADER';
+
+  if (Array.isArray(project.members)) {
+    const matched = project.members.find(
+      (m) =>
+        String(m.status || 'ACTIVE').toUpperCase() !== 'PENDING' &&
+        ((myEmail && String(m.email || '').trim().toLowerCase() === myEmail) ||
+          (myName && String(m.name || '').trim().toLowerCase() === myName))
+    );
+    if (matched) {
+      const r = String(matched.role || matched.roleInGroup || 'MEMBER').toUpperCase();
+      if (r === 'LEADER' || r.includes('TRƯỞNG')) return 'LEADER';
+      if (r === 'DEPUTY' || r.includes('PHÓ')) return 'DEPUTY';
+      return 'MEMBER';
+    }
+  }
+
+  const fallback = String(project.myRole || 'MEMBER').toUpperCase();
+  if (fallback === 'LEADER' || fallback.includes('TRƯỞNG')) return 'LEADER';
+  if (fallback === 'DEPUTY' || fallback.includes('PHÓ')) return 'DEPUTY';
+  return 'MEMBER';
+}
+
+export function isProjectLeaderOwner(project, session) {
+  if (!session) return false;
+  if (String(session.role || '').toUpperCase().includes('ADMIN')) return true;
+  return getUserProjectRole(project, session) === 'LEADER';
+}
+
+export function canManageProject(project, session) {
+  if (!session) return false;
+  if (String(session.role || '').toUpperCase().includes('ADMIN')) return true;
+  if (!project) return false;
+  const role = getUserProjectRole(project, session);
+  return role === 'LEADER' || role === 'DEPUTY';
+}
+
 export function isProjectLeaderOrAssigner(task, session, project) {
   if (!session) return false;
   const role = String(session.role || '').toUpperCase();
   if (role.includes('ADMIN')) return true;
 
+  if (canManageProject(project, session)) return true;
+
   const myEmail = String(session.email || '').trim().toLowerCase();
   const myName = String(session.name || '').trim().toLowerCase();
-
-  if (project) {
-    if (String(project.myRole || '').toUpperCase() === 'LEADER') return true;
-    const leaderUser = String(project.leaderUsername || '').trim().toLowerCase();
-    if (myEmail && leaderUser && myEmail === leaderUser) return true;
-    if (Array.isArray(project.members)) {
-      const leaderMatch = project.members.some(
-        (m) =>
-          String(m.role || '').toUpperCase() === 'LEADER' &&
-          ((myEmail && String(m.email || '').trim().toLowerCase() === myEmail) ||
-            (myName && String(m.name || '').trim().toLowerCase() === myName))
-      );
-      if (leaderMatch) return true;
-    }
-  }
-
   const assignedBy = String(task?.assignedBy || '').trim().toLowerCase();
   if (assignedBy && ((myEmail && assignedBy === myEmail) || (myName && assignedBy === myName))) {
     return true;
@@ -157,8 +186,8 @@ export function canUserTransitionTask(task, targetRawStatus, session, project, i
     return {
       allowed: false,
       reason: isEn
-        ? 'Only the project leader or assigner can review, test, and mark tasks as Done.'
-        : 'Chỉ chủ dự án hoặc người giao việc mới có quyền duyệt từ Chờ duyệt → Kiểm thử → Hoàn thành.',
+        ? 'Only the project leader, deputy lead, or assigner can review, test, and mark tasks as Done.'
+        : 'Chỉ Chủ dự án, Phó dự án hoặc người giao việc mới có quyền duyệt từ Chờ duyệt → Kiểm thử → Hoàn thành.',
     };
   }
 

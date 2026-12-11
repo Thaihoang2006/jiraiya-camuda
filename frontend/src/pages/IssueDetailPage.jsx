@@ -1,7 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { useApp, normalizeExternalUrl } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { canUserTransitionTask, getWorkflowStageLabel, normalizeWorkflowStage, STAGES } from '../utils/workflow';
+import {
+  canManageProject,
+  canUserTransitionTask,
+  getWorkflowStageLabel,
+  isTaskAssignee,
+  normalizeWorkflowStage,
+  STAGES,
+} from '../utils/workflow';
 
 const STEP_LIST = [STAGES.TODO, STAGES.DOING, STAGES.IN_REVIEW, STAGES.TESTING, STAGES.DONE];
 
@@ -36,6 +43,8 @@ export default function IssueDetailPage() {
   const stage = normalizeWorkflowStage(task.status);
   const currentStepIndex = STEP_LIST.indexOf(stage);
   const project = projects.find((p) => p.id === task.projectId);
+  const canManage = canManageProject(project, session);
+  const canUpdateSource = canManage || isTaskAssignee(task, session);
   const sprint = sprints.find((s) => s.id === task.sprintId);
   const repo =
     repositories.find((r) => r.id === task.repoId) ||
@@ -49,19 +58,23 @@ export default function IssueDetailPage() {
           ← {t('nav_sprint_board')}
         </button>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => openModal('edit-task', task)}>
-            {t('quick_edit')}
-          </button>
-          <button
-            type="button"
-            className="btn btn-danger btn-sm"
-            onClick={() => {
-              deleteTask(task.id);
-              navigate('issues');
-            }}
-          >
-            {t('delete')}
-          </button>
+          {canUpdateSource && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => openModal('edit-task', task)}>
+              {canManage ? t('quick_edit') : (isEn ? 'Update Source Link' : 'Cập nhật link nguồn')}
+            </button>
+          )}
+          {canManage && (
+            <button
+              type="button"
+              className="btn btn-danger btn-sm"
+              onClick={() => {
+                deleteTask(task.id);
+                navigate('issues');
+              }}
+            >
+              {t('delete')}
+            </button>
+          )}
         </div>
       </div>
 

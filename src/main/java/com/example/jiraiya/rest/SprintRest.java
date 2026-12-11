@@ -30,7 +30,7 @@ public interface SprintRest {
 
     @PostMapping
     @Operation(summary = "Tạo mới một Sprint")
-    @PreAuthorize("hasRole('STUDENT') or hasRole('ADMIN')")
+    @PreAuthorize("@projectSecurity.isManager(#wrapper.projectId, authentication) or hasRole('ADMIN')")
     ResponseEntity<Sprint> createSprint(@Valid @RequestBody SprintWrapper wrapper);
 
     @PutMapping("/{id}")

@@ -194,4 +194,49 @@ public class SecurityAndUserServicesOptimizationTest {
         assertThrows(UsernameNotFoundException.class, () ->
                 userDetailsService.loadUserByUsername("completely_unknown_user"));
     }
+
+    @Test
+    @DisplayName("Deputy role: promote active member, verify isManager & canDeleteTask, revoke back to member")
+    void testDeputyRoleLifecycleAndPermissions() {
+        String testUser = "deputy_test_" + System.currentTimeMillis() + "@sv.edu.vn";
+        teamFlowService.removeMember("PRJ-01", "deputy_test@sv.edu.vn");
+        com.example.jiraiya.wrapper.MemberWrapper mWrap = new com.example.jiraiya.wrapper.MemberWrapper();
+        mWrap.setUsername(testUser);
+        mWrap.setFullName("Deputy Test");
+        mWrap.setRoleInGroup("MEMBER");
+        mWrap.setStatus("PENDING");
+        com.example.jiraiya.entity.ProjectMember added = teamFlowService.addMember("PRJ-01", mWrap);
+
+        try {
+            Authentication depAuth = new UsernamePasswordAuthenticationToken(
+                    testUser, "pwd", Collections.singletonList(new SimpleGrantedAuthority("ROLE_STUDENT")));
+
+            // Cannot promote PENDING member to DEPUTY
+            assertThrows(com.example.jiraiya.exception.BusinessException.class,
+                    () -> teamFlowService.updateMemberRole("PRJ-01", added.getId(), "DEPUTY"));
+
+            // Accept invitation -> ACTIVE -> promote to DEPUTY
+            teamFlowService.respondToInvitation("PRJ-01", added.getId(), testUser, true);
+            teamFlowService.updateMemberRole("PRJ-01", added.getId(), "DEPUTY");
+
+            assertFalse(projectSecurityService.isLeader("PRJ-01", depAuth));
+            assertTrue(projectSecurityService.isDeputy("PRJ-01", depAuth));
+            assertTrue(projectSecurityService.isManager("PRJ-01", depAuth));
+
+            List<TaskItem> prjTasks = teamFlowService.getTasks("PRJ-01", null, null);
+            if (!prjTasks.isEmpty()) {
+                assertTrue(projectSecurityService.canDeleteTask(prjTasks.get(0).getId(), depAuth));
+            }
+
+            // Revoke DEPUTY back to MEMBER
+            teamFlowService.updateMemberRole("PRJ-01", added.getId(), "MEMBER");
+            assertFalse(projectSecurityService.isDeputy("PRJ-01", depAuth));
+            assertFalse(projectSecurityService.isManager("PRJ-01", depAuth));
+            if (!prjTasks.isEmpty()) {
+                assertFalse(projectSecurityService.canDeleteTask(prjTasks.get(0).getId(), depAuth));
+            }
+        } finally {
+            teamFlowService.removeMember("PRJ-01", added.getId());
+        }
+    }
 }

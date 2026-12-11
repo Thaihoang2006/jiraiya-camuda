@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { cleanSprintName, getWorkflowStageLabel, normalizeWorkflowStage, STAGES } from '../utils/workflow';
+import { canManageProject, cleanSprintName, getWorkflowStageLabel, normalizeWorkflowStage, STAGES } from '../utils/workflow';
 import IssueCard from '../components/IssueCard';
 
 const BOARD_COLUMNS = [
@@ -15,6 +15,7 @@ const BOARD_COLUMNS = [
 export default function SprintBoardPage() {
   const {
     session,
+    activeProject,
     projects = [],
     sprints,
     epics,
@@ -35,6 +36,8 @@ export default function SprintBoardPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [draggedTaskId, setDraggedTaskId] = useState(null);
   const [dragOverCol, setDragOverCol] = useState(null);
+
+  const canManage = canManageProject(activeProject, session);
 
   const projectSprints = useMemo(
     () => sprints.filter((s) => s.projectId === selectedProjectId),
@@ -175,22 +178,24 @@ export default function SprintBoardPage() {
           <button type="button" className="btn btn-secondary" onClick={() => navigate('reports')}>
             {t('scrum_burndown')}
           </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={projects.length === 0}
-            title={
-              projects.length === 0
-                ? isEn
-                  ? 'Please create or join a project first'
-                  : 'Bạn cần tạo hoặc tham gia dự án trước'
-                : undefined
-            }
-            onClick={() => openModal('create-task')}
-          >
-            {t('scrum_add_issue')}
-          </button>
-          {currentSprint?.status === 'ACTIVE' && (
+          {canManage && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={projects.length === 0}
+              title={
+                projects.length === 0
+                  ? isEn
+                    ? 'Please create or join a project first'
+                    : 'Bạn cần tạo hoặc tham gia dự án trước'
+                  : undefined
+              }
+              onClick={() => openModal('create-task')}
+            >
+              {t('scrum_add_issue')}
+            </button>
+          )}
+          {canManage && currentSprint?.status === 'ACTIVE' && (
             <button type="button" className="btn btn-secondary" onClick={() => openModal('complete-sprint', currentSprint)}>
               ✓ {t('sprint_complete_btn')}
             </button>

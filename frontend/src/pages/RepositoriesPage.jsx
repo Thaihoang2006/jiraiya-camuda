@@ -1,9 +1,12 @@
 import React, { useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
+import { canManageProject } from '../utils/workflow';
 
 export default function RepositoriesPage() {
   const {
+    session,
+    activeProject,
     repositories,
     selectedProjectId,
     navigate,
@@ -11,6 +14,7 @@ export default function RepositoriesPage() {
     deleteRepository,
   } = useApp();
   const { isEn, t } = useLanguage();
+  const canManage = canManageProject(activeProject, session);
 
   const projectRepos = useMemo(
     () => repositories.filter((r) => r.projectId === selectedProjectId),
@@ -26,9 +30,11 @@ export default function RepositoriesPage() {
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>{t('repos_subtitle')}</p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => openModal('link-repo')}>
-          {t('repos_btn_link')}
-        </button>
+        {canManage && (
+          <button type="button" className="btn btn-primary" onClick={() => openModal('link-repo')}>
+            {t('repos_btn_link')}
+          </button>
+        )}
       </div>
 
       <div
@@ -55,9 +61,11 @@ export default function RepositoriesPage() {
                 ? 'No resources or links added to this project yet.'
                 : 'Chưa có tài nguyên hoặc liên kết nào cho dự án này.'}
             </p>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => openModal('link-repo')}>
-              {t('repos_btn_link')}
-            </button>
+            {canManage && (
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => openModal('link-repo')}>
+                {t('repos_btn_link')}
+              </button>
+            )}
           </div>
         ) : (
           projectRepos.map((repo) => {
@@ -65,26 +73,28 @@ export default function RepositoriesPage() {
               <div key={repo.id} className="course-card">
                 <div className="course-card-header">
                   <span className="course-code">{repo.provider}</span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <button
-                      type="button"
-                      className="btn btn-subtle btn-sm"
-                      style={{ padding: '2px 7px' }}
-                      title={isEn ? 'Edit resource link' : 'Chỉnh sửa'}
-                      onClick={() => openModal('edit-repo', repo)}
-                    >
-                      {isEn ? 'Edit' : 'Sửa'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-subtle btn-sm"
-                      style={{ color: '#DC2626', padding: '2px 7px' }}
-                      title={isEn ? 'Remove resource link' : 'Gỡ liên kết'}
-                      onClick={() => deleteRepository(repo.id)}
-                    >
-                      ✕
-                    </button>
-                  </div>
+                  {canManage && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <button
+                        type="button"
+                        className="btn btn-subtle btn-sm"
+                        style={{ padding: '2px 7px' }}
+                        title={isEn ? 'Edit resource link' : 'Chỉnh sửa'}
+                        onClick={() => openModal('edit-repo', repo)}
+                      >
+                        {isEn ? 'Edit' : 'Sửa'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-subtle btn-sm"
+                        style={{ color: '#DC2626', padding: '2px 7px' }}
+                        title={isEn ? 'Remove resource link' : 'Gỡ liên kết'}
+                        onClick={() => deleteRepository(repo.id)}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <h3 className="course-name">{repo.name}</h3>
@@ -103,7 +113,7 @@ export default function RepositoriesPage() {
                     <a href={repo.url} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">
                       {isEn ? 'Open Link ↗' : 'Mở liên kết ↗'}
                     </a>
-                  ) : (
+                  ) : canManage ? (
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
@@ -111,6 +121,8 @@ export default function RepositoriesPage() {
                     >
                       {isEn ? 'Add URL' : 'Gắn URL'}
                     </button>
+                  ) : (
+                    <span />
                   )}
                   <button
                     type="button"

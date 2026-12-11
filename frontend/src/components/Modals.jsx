@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useApp, isValidExternalUrl, normalizeExternalUrl } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
+import { canManageProject, isProjectLeaderOwner } from '../utils/workflow';
 
 export default function Modals() {
   const {
@@ -58,6 +59,7 @@ export default function Modals() {
       <TaskFormModal
         mode={type}
         initialTask={payload}
+        session={session}
         onClose={closeModal}
         projects={projects}
         sprints={sprints}
@@ -113,6 +115,7 @@ export default function Modals() {
       <AddMemberModal
         projectId={payload?.projectId || selectedProjectId}
         projects={projects}
+        session={session}
         onClose={closeModal}
         onSubmit={async (targetProjectId, formData) => {
           await addProjectMember(targetProjectId, formData);
@@ -323,6 +326,7 @@ function GlobalSearchModal({ onClose, tasks, projects, repositories, openDrawer,
 function TaskFormModal({
   mode,
   initialTask,
+  session,
   onClose,
   projects,
   sprints,
@@ -375,7 +379,11 @@ function TaskFormModal({
   const projectEpics = epics.filter((e) => e.projectId === form.projectId);
   const projectRepos = repositories.filter((r) => r.projectId === form.projectId);
 
-  const hasValidProject = Boolean(form.projectId) && projects.some((p) => p.id === form.projectId);
+  const selectedProj = projects.find((p) => p.id === form.projectId) || null;
+  const canManageSelectedProj = canManageProject(selectedProj, session);
+  const isMemberLinkOnlyMode = mode === 'edit-task' && Boolean(selectedProj) && !canManageSelectedProj;
+  const hasValidProject = Boolean(form.projectId) && Boolean(selectedProj);
+  const canSubmitTask = hasValidProject && (mode === 'edit-task' || canManageSelectedProj);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -393,7 +401,15 @@ function TaskFormModal({
       showToast?.(msg, 'error');
       return;
     }
-    if (!form.title.trim()) {
+    if (mode === 'create-task' && !canManageSelectedProj) {
+      const msg = isEn
+        ? 'Only Project Owner or Deputy Lead can create new tasks.'
+        : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền tạo công việc mới.';
+      setFormError(msg);
+      showToast?.(msg, 'error');
+      return;
+    }
+    if (!isMemberLinkOnlyMode && !form.title.trim()) {
       const msg = isEn
         ? 'Issue title cannot be empty or whitespace only.'
         : 'Tiêu đề công việc không được để trống hoặc chỉ chứa khoảng trắng.';
@@ -401,8 +417,24 @@ function TaskFormModal({
       showToast?.(msg, 'error');
       return;
     }
+    if (form.prUrl && form.prUrl.trim() && !isValidExternalUrl(form.prUrl)) {
+      const msg = isEn
+        ? 'Please enter a complete, valid source URL (e.g. https://github.com/...).'
+        : 'Vui lòng nhập đường dẫn link nguồn hoàn chỉnh hợp lệ (VD: https://github.com/...).';
+      setFormError(msg);
+      showToast?.(msg, 'error');
+      return;
+    }
     try {
-      await onSubmit({ ...form, title: form.title.trim() });
+      if (isMemberLinkOnlyMode) {
+        await onSubmit({
+          repoId: form.repoId,
+          branchName: form.branchName.trim(),
+          prUrl: form.prUrl.trim(),
+        });
+      } else {
+        await onSubmit({ ...form, title: form.title.trim() });
+      }
     } catch (err) {
       setFormError(err?.message || (isEn ? 'Could not save task.' : 'Không thể lưu công việc.'));
     }
@@ -413,9 +445,13 @@ function TaskFormModal({
       <div className="modal-window" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h3>
-            {mode === 'edit-task'
-              ? `${t('quick_edit')} · ${initialTask?.id}`
-              : t('modal_create_task_title')}
+            {isMemberLinkOnlyMode
+              ? isEn
+                ? `Update Source Link · ${initialTask?.id}`
+                : `Cập nhật link nguồn · ${initialTask?.id}`
+              : mode === 'edit-task'
+                ? `${t('quick_edit')} · ${initialTask?.id}`
+                : t('modal_create_task_title')}
           </h3>
           <button type="button" className="modal-close-btn" onClick={onClose}>
             ✕
@@ -431,6 +467,30 @@ function TaskFormModal({
                   : 'Bạn chưa có dự án nào. Cần tạo hoặc tham gia một dự án trước khi lưu công việc.'}
               </div>
             )}
+            {mode === 'create-task' && hasValidProject && !canManageSelectedProj && (
+              <div className="auth-error-alert" role="alert" style={{ marginBottom: 0 }}>
+                {isEn
+                  ? 'You are a Member in this project. Only Project Owner or Deputy Lead can create tasks.'
+                  : 'Bạn đang là Thành viên trong dự án này. Chỉ Chủ dự án hoặc Phó dự án mới được tạo công việc.'}
+              </div>
+            )}
+            {isMemberLinkOnlyMode && (
+              <div
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: 8,
+                  background: 'rgba(37,99,235,0.07)',
+                  border: '1px solid rgba(37,99,235,0.22)',
+                  color: 'var(--color-royal)',
+                  fontSize: 12.5,
+                  fontWeight: 500,
+                }}
+              >
+                {isEn
+                  ? 'Member permission: you can update the linked resource, branch/reference, and source URL for your assigned task.'
+                  : 'Quyền Thành viên: bạn chỉ được cập nhật tài nguyên, nhánh/mục tham chiếu và link nguồn cho công việc được giao.'}
+              </div>
+            )}
             {formError && (
               <div className="auth-error-alert" role="alert" style={{ marginBottom: 0 }}>
                 {formError}
@@ -442,6 +502,7 @@ function TaskFormModal({
                 <select
                   className="form-control"
                   value={form.projectId}
+                  disabled={isMemberLinkOnlyMode}
                   onChange={(e) => {
                     const nextPid = e.target.value;
                     const nextInfo = getActiveMembersForProject(nextPid);
@@ -468,6 +529,7 @@ function TaskFormModal({
                 <select
                   className="form-control"
                   value={form.type}
+                  disabled={isMemberLinkOnlyMode}
                   onChange={(e) => setForm({ ...form, type: e.target.value })}
                 >
                   <option value="STORY">STORY</option>
@@ -483,6 +545,7 @@ function TaskFormModal({
               <input
                 type="text"
                 required
+                disabled={isMemberLinkOnlyMode}
                 className="form-control"
                 value={form.title}
                 onChange={(e) => {
@@ -499,6 +562,7 @@ function TaskFormModal({
                 <select
                   className="form-control"
                   value={form.priority}
+                  disabled={isMemberLinkOnlyMode}
                   onChange={(e) => setForm({ ...form, priority: e.target.value })}
                 >
                   <option value="Critical">Critical</option>
@@ -513,6 +577,7 @@ function TaskFormModal({
                   type="number"
                   min={1}
                   max={21}
+                  disabled={isMemberLinkOnlyMode}
                   className="form-control"
                   value={form.storyPoints}
                   onChange={(e) => setForm({ ...form, storyPoints: Number(e.target.value) })}
@@ -522,6 +587,7 @@ function TaskFormModal({
                 <label className="form-label">{isEn ? 'Due Date' : 'Hạn'}</label>
                 <input
                   type="date"
+                  disabled={isMemberLinkOnlyMode}
                   className="form-control"
                   value={form.dueDate}
                   onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
@@ -535,6 +601,7 @@ function TaskFormModal({
                 <select
                   className="form-control"
                   value={form.assignee}
+                  disabled={isMemberLinkOnlyMode}
                   onChange={(e) => {
                     setFormError('');
                     setForm({ ...form, assignee: e.target.value });
@@ -563,6 +630,7 @@ function TaskFormModal({
                 <select
                   className="form-control"
                   value={form.sprintId}
+                  disabled={isMemberLinkOnlyMode}
                   onChange={(e) => setForm({ ...form, sprintId: e.target.value })}
                 >
                   <option value="">Backlog</option>
@@ -578,6 +646,7 @@ function TaskFormModal({
                 <select
                   className="form-control"
                   value={form.epicId}
+                  disabled={isMemberLinkOnlyMode}
                   onChange={(e) => setForm({ ...form, epicId: e.target.value })}
                 >
                   <option value="">{isEn ? 'None' : 'Không gắn'}</option>
@@ -624,8 +693,11 @@ function TaskFormModal({
                 type="text"
                 className="form-control"
                 value={form.prUrl}
-                onChange={(e) => setForm({ ...form, prUrl: e.target.value })}
-                placeholder="https://..."
+                onChange={(e) => {
+                  setFormError('');
+                  setForm({ ...form, prUrl: e.target.value });
+                }}
+                placeholder="https://github.com/... hoặc https://drive.google.com/..."
               />
             </div>
 
@@ -633,6 +705,7 @@ function TaskFormModal({
               <label className="form-label">{t('task_description')}</label>
               <textarea
                 rows={3}
+                disabled={isMemberLinkOnlyMode}
                 className="form-control"
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
@@ -647,8 +720,8 @@ function TaskFormModal({
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={!hasValidProject}
-              title={!hasValidProject ? (isEn ? 'Select a project first' : 'Vui lòng chọn dự án trước') : undefined}
+              disabled={!canSubmitTask}
+              title={!canSubmitTask ? (isEn ? 'Requires Owner or Deputy permission' : 'Cần quyền Chủ/Phó dự án') : undefined}
             >
               {t('save')}
             </button>
@@ -1511,7 +1584,7 @@ function RepoFormModal({ projects, selectedProjectId, initialRepo, onClose, show
 }
 
 
-function AddMemberModal({ projectId, projects, onClose, onSubmit, isEn, t }) {
+function AddMemberModal({ projectId, projects, session, onClose, onSubmit, isEn, t }) {
   const [targetProjectId, setTargetProjectId] = useState(projectId || projects[0]?.id || '');
   const [username, setUsername] = useState('');
   const [fullName, setFullName] = useState('');
@@ -1519,6 +1592,9 @@ function AddMemberModal({ projectId, projects, onClose, onSubmit, isEn, t }) {
   const [roleInGroup, setRoleInGroup] = useState('MEMBER');
   const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const selectedProj = projects.find((p) => p.id === targetProjectId) || null;
+  const isOwner = isProjectLeaderOwner(selectedProj, session);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -1613,7 +1689,8 @@ function AddMemberModal({ projectId, projects, onClose, onSubmit, isEn, t }) {
                   onChange={(e) => setRoleInGroup(e.target.value)}
                 >
                   <option value="MEMBER">{t('role_member')}</option>
-                  <option value="LEADER">{t('role_leader')}</option>
+                  {isOwner && <option value="DEPUTY">{t('role_deputy')}</option>}
+                  {isOwner && <option value="LEADER">{t('role_leader')}</option>}
                 </select>
               </div>
               <div>

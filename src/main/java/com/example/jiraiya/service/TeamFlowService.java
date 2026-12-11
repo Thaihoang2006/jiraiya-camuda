@@ -679,6 +679,71 @@ public class TeamFlowService {
     // 2. THÀNH VIÊN & PHÂN QUYỀN NHÓM (MEMBERS)
     // ==========================================
 
+    private boolean isHttpRequest(Authentication auth) {
+        return auth != null && auth.isAuthenticated() && auth.getDetails() instanceof WebAuthenticationDetails;
+    }
+
+    private boolean isAdminAuth(Authentication auth) {
+        if (auth == null) return false;
+        for (GrantedAuthority ga : auth.getAuthorities()) {
+            if ("ROLE_ADMIN".equals(ga.getAuthority())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isProjectLeaderUser(String projectId, String username) {
+        if (projectId == null || username == null || username.trim().isEmpty()) return false;
+        String cleanUser = username.trim();
+        Project proj = projectMap.get(projectId);
+        if (proj != null && proj.getLeaderUsername() != null && proj.getLeaderUsername().trim().equalsIgnoreCase(cleanUser)) {
+            return true;
+        }
+        List<ProjectMember> members = memberMap.get(projectId);
+        if (members != null) {
+            for (ProjectMember m : members) {
+                if (m.getUsername() != null && m.getUsername().trim().equalsIgnoreCase(cleanUser)
+                        && "LEADER".equalsIgnoreCase(m.getRoleInGroup())
+                        && !"PENDING".equalsIgnoreCase(m.getStatus())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isProjectDeputyUser(String projectId, String username) {
+        if (projectId == null || username == null || username.trim().isEmpty()) return false;
+        String cleanUser = username.trim();
+        List<ProjectMember> members = memberMap.get(projectId);
+        if (members != null) {
+            for (ProjectMember m : members) {
+                if (m.getUsername() != null && m.getUsername().trim().equalsIgnoreCase(cleanUser)
+                        && "DEPUTY".equalsIgnoreCase(m.getRoleInGroup())
+                        && !"PENDING".equalsIgnoreCase(m.getStatus())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isProjectManagerAuth(String projectId, Authentication auth) {
+        if (auth == null) return false;
+        if (isAdminAuth(auth)) return true;
+        String username = auth.getName();
+        return isProjectLeaderUser(projectId, username) || isProjectDeputyUser(projectId, username);
+    }
+
+    private String safeTrim(String val) {
+        return val == null ? "" : val.trim();
+    }
+
+    private boolean sameText(String a, String b) {
+        return safeTrim(a).equals(safeTrim(b));
+    }
+
     public List<ProjectMember> getMembersByProjectId(String projectId) {
         List<ProjectMember> list = memberMap.get(projectId);
         return list != null ? new ArrayList<>(list) : Collections.emptyList();
@@ -689,6 +754,22 @@ public class TeamFlowService {
             throw new BusinessException("Tài khoản thành viên không hợp lệ!");
         }
         String cleanUsername = wrapper.getUsername().trim();
+
+        String requestedRole = wrapper.getRoleInGroup() != null && !wrapper.getRoleInGroup().trim().isEmpty()
+                ? wrapper.getRoleInGroup().trim().toUpperCase()
+                : "MEMBER";
+        if (!"LEADER".equals(requestedRole) && !"DEPUTY".equals(requestedRole) && !"MEMBER".equals(requestedRole)) {
+            requestedRole = "MEMBER";
+        }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (isHttpRequest(auth) && !isAdminAuth(auth) && !isProjectLeaderUser(projectId, auth.getName())) {
+            if (!isProjectDeputyUser(projectId, auth.getName())) {
+                throw new BusinessException("Chỉ Chủ dự án hoặc Phó dự án mới có quyền mời thành viên!");
+            }
+            if (!"MEMBER".equals(requestedRole)) {
+                throw new BusinessException("Phó dự án chỉ được mời thành viên với vai trò Thành viên!");
+            }
+        }
 
         List<ProjectMember> members = memberMap.computeIfAbsent(projectId, k -> new ArrayList<>());
         for (ProjectMember m : members) {
@@ -708,9 +789,7 @@ public class TeamFlowService {
                 wrapper.getStudentId() != null && !wrapper.getStudentId().trim().isEmpty()
                         ? wrapper.getStudentId()
                         : "SV" + (System.currentTimeMillis() % 10000),
-                wrapper.getRoleInGroup() != null && !wrapper.getRoleInGroup().trim().isEmpty()
-                        ? wrapper.getRoleInGroup().toUpperCase()
-                        : "MEMBER"
+                requestedRole
         );
 
         String status = wrapper.getStatus() != null && !wrapper.getStatus().trim().isEmpty()
@@ -724,8 +803,9 @@ public class TeamFlowService {
             Project proj = projectMap.get(projectId);
             String projectName = proj != null && proj.getName() != null ? proj.getName() : projectId;
             boolean isLeaderRole = "LEADER".equalsIgnoreCase(member.getRoleInGroup());
-            String roleVi = isLeaderRole ? "Trưởng nhóm" : "Thành viên";
-            String roleEn = isLeaderRole ? "Team Leader" : "Member";
+            boolean isDeputyRole = "DEPUTY".equalsIgnoreCase(member.getRoleInGroup());
+            String roleVi = isLeaderRole ? "Trưởng nhóm" : (isDeputyRole ? "Phó dự án" : "Thành viên");
+            String roleEn = isLeaderRole ? "Team Leader" : (isDeputyRole ? "Deputy Lead" : "Member");
             if (notificationService != null) {
                 boolean isPendingInvite = "PENDING".equalsIgnoreCase(status);
                 notificationService.createNotification(
@@ -761,18 +841,79 @@ public class TeamFlowService {
         if (members == null) {
             throw new BusinessException("Dự án chưa có danh sách thành viên!");
         }
+        String normalizedRole = newRole != null ? newRole.trim().toUpperCase() : "";
+        if (!"LEADER".equals(normalizedRole) && !"DEPUTY".equals(normalizedRole) && !"MEMBER".equals(normalizedRole)) {
+            throw new BusinessException("Vai trò không hợp lệ! Chỉ chấp nhận LEADER, DEPUTY hoặc MEMBER.");
+        }
 
+        Project p = projectMap.get(projectId);
         for (ProjectMember m : members) {
-            if (m.getId().equals(memberId) || m.getUsername().equalsIgnoreCase(memberId)) {
-                m.setRoleInGroup(newRole.toUpperCase());
+            if (m.getId().equals(memberId) || (m.getUsername() != null && m.getUsername().equalsIgnoreCase(memberId))) {
+                if ("PENDING".equalsIgnoreCase(m.getStatus()) && ("DEPUTY".equals(normalizedRole) || "LEADER".equals(normalizedRole))) {
+                    throw new BusinessException("Thành viên chưa đồng ý tham gia dự án, chưa thể cấp vai trò này!");
+                }
+                boolean isPrimaryOwner = p != null && p.getLeaderUsername() != null && m.getUsername() != null
+                        && p.getLeaderUsername().trim().equalsIgnoreCase(m.getUsername().trim());
+                if (isPrimaryOwner && !"LEADER".equals(normalizedRole)) {
+                    throw new BusinessException("Không thể hạ vai trò của Chủ dự án hiện tại!");
+                }
+
+                String prevRole = m.getRoleInGroup() != null ? m.getRoleInGroup().toUpperCase() : "MEMBER";
+                m.setRoleInGroup(normalizedRole);
                 mergeToDb(m);
-                // Nếu đổi thành LEADER, cập nhật luôn thông tin leader của dự án
-                if ("LEADER".equalsIgnoreCase(newRole)) {
-                    Project p = projectMap.get(projectId);
-                    if (p != null) {
-                        p.setLeaderUsername(m.getUsername());
-                        p.setLeaderName(m.getFullName());
-                        mergeToDb(p);
+
+                if ("LEADER".equals(normalizedRole) && p != null) {
+                    String oldLeaderUser = p.getLeaderUsername();
+                    p.setLeaderUsername(m.getUsername());
+                    p.setLeaderName(m.getFullName());
+                    mergeToDb(p);
+                    if (oldLeaderUser != null && !oldLeaderUser.trim().equalsIgnoreCase(safeTrim(m.getUsername()))) {
+                        for (ProjectMember other : members) {
+                            if (other != m && other.getUsername() != null
+                                    && other.getUsername().trim().equalsIgnoreCase(oldLeaderUser.trim())
+                                    && "LEADER".equalsIgnoreCase(other.getRoleInGroup())) {
+                                other.setRoleInGroup("MEMBER");
+                                mergeToDb(other);
+                            }
+                        }
+                    }
+                }
+
+                if (notificationService != null && m.getUsername() != null && !prevRole.equals(normalizedRole)) {
+                    String projectName = p != null && p.getName() != null ? p.getName() : projectId;
+                    if ("DEPUTY".equals(normalizedRole)) {
+                        notificationService.createNotification(
+                                m.getUsername(),
+                                "Bạn được bổ nhiệm làm Phó dự án",
+                                "Appointed as Deputy Lead",
+                                "Chủ dự án đã cấp quyền Phó dự án cho bạn trong \"" + projectName + "\".",
+                                "You were appointed Deputy Lead in \"" + projectName + "\".",
+                                "success",
+                                projectId,
+                                "PROJECT"
+                        );
+                    } else if ("DEPUTY".equals(prevRole) && "MEMBER".equals(normalizedRole)) {
+                        notificationService.createNotification(
+                                m.getUsername(),
+                                "Quyền Phó dự án đã được thu hồi",
+                                "Deputy Lead role revoked",
+                                "Vai trò của bạn trong \"" + projectName + "\" đã chuyển về Thành viên.",
+                                "Your role in \"" + projectName + "\" was changed back to Member.",
+                                "warning",
+                                projectId,
+                                "PROJECT"
+                        );
+                    } else if ("LEADER".equals(normalizedRole)) {
+                        notificationService.createNotification(
+                                m.getUsername(),
+                                "Bạn đã được chuyển quyền Chủ dự án",
+                                "Promoted to Project Owner",
+                                "Bạn hiện là Chủ dự án của \"" + projectName + "\".",
+                                "You are now the Project Owner of \"" + projectName + "\".",
+                                "success",
+                                projectId,
+                                "PROJECT"
+                        );
                     }
                 }
                 return m;
@@ -791,6 +932,25 @@ public class TeamFlowService {
         if (target.isEmpty()) return false;
 
         ProjectMember memberToRemove = target.get();
+        Project p = projectMap.get(projectId);
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (isHttpRequest(auth) && !isAdminAuth(auth)) {
+            boolean callerIsLeader = isProjectLeaderUser(projectId, auth.getName());
+            boolean callerIsDeputy = isProjectDeputyUser(projectId, auth.getName());
+            if (!callerIsLeader && !callerIsDeputy) {
+                throw new BusinessException("Chỉ Chủ dự án hoặc Phó dự án mới có quyền xóa thành viên!");
+            }
+            boolean targetIsOwner = p != null && p.getLeaderUsername() != null && memberToRemove.getUsername() != null
+                    && p.getLeaderUsername().trim().equalsIgnoreCase(memberToRemove.getUsername().trim());
+            String targetRole = memberToRemove.getRoleInGroup() != null ? memberToRemove.getRoleInGroup().toUpperCase() : "MEMBER";
+            if (targetIsOwner || "LEADER".equals(targetRole)) {
+                throw new BusinessException("Không thể xóa Chủ dự án khỏi nhóm!");
+            }
+            if (!callerIsLeader && "DEPUTY".equals(targetRole)) {
+                throw new BusinessException("Phó dự án không thể xóa Phó dự án khác!");
+            }
+        }
+
         members.remove(memberToRemove);
         if (entityManager != null) {
             try {
@@ -924,13 +1084,16 @@ public class TeamFlowService {
         }
 
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean isHttpReq = auth != null && auth.getDetails() instanceof WebAuthenticationDetails;
+        boolean isHttpReq = isHttpRequest(auth);
         String targetProjectId = wrapper.getProjectId() != null ? wrapper.getProjectId().trim() : "";
         if (isHttpReq && (targetProjectId.isEmpty() || !projectMap.containsKey(targetProjectId))) {
             throw new BusinessException("Công việc bắt buộc phải thuộc một dự án hợp lệ!");
         }
 
         String resolvedProjectId = !targetProjectId.isEmpty() ? targetProjectId : "PRJ-01";
+        if (isHttpReq && !isProjectManagerAuth(resolvedProjectId, auth)) {
+            throw new BusinessException("Chỉ Chủ dự án hoặc Phó dự án mới có quyền tạo công việc!");
+        }
         String requestedAssignee = wrapper.getAssignedTo() != null ? wrapper.getAssignedTo() : currentUsername;
         validateAssigneeAccepted(resolvedProjectId, requestedAssignee);
 
@@ -1034,6 +1197,45 @@ public class TeamFlowService {
         }
         if (existing == null) {
             throw new BusinessException("Không tìm thấy nhiệm vụ với mã: " + id);
+        }
+
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean isHttpReq = isHttpRequest(auth);
+        boolean isManager = !isHttpReq || isProjectManagerAuth(existing.getProjectId(), auth);
+        if (!isManager) {
+            String authName = safeTrim(auth.getName());
+            String authFullName = "";
+            if (customUserDetailsService != null) {
+                CustomUserDetailsService.UserInfo info = customUserDetailsService.findUserInfo(authName);
+                if (info != null && info.getFullName() != null) {
+                    authFullName = info.getFullName().trim();
+                }
+            }
+            String assignedTo = safeTrim(existing.getAssignedTo());
+            boolean isAssignee = !assignedTo.isEmpty()
+                    && (assignedTo.equalsIgnoreCase(authName) || (!authFullName.isEmpty() && assignedTo.equalsIgnoreCase(authFullName)));
+            if (!isAssignee) {
+                throw new BusinessException("Bạn không có quyền chỉnh sửa công việc này!");
+            }
+
+            boolean modifiedRestrictedField =
+                    (wrapper.getTitle() != null && !sameText(wrapper.getTitle(), existing.getTitle()))
+                    || (wrapper.getDescription() != null && !sameText(wrapper.getDescription(), existing.getDescription()))
+                    || (wrapper.getAssignedTo() != null && !sameText(wrapper.getAssignedTo(), existing.getAssignedTo()))
+                    || (wrapper.getDueDate() != null && !sameText(wrapper.getDueDate(), existing.getDueDate()))
+                    || (wrapper.getPriority() != null && !safeTrim(wrapper.getPriority()).equalsIgnoreCase(safeTrim(existing.getPriority())))
+                    || (wrapper.getIssueType() != null && !safeTrim(wrapper.getIssueType()).equalsIgnoreCase(safeTrim(existing.getIssueType())))
+                    || (wrapper.getEpicKey() != null && !sameText(wrapper.getEpicKey(), existing.getEpicKey()))
+                    || (wrapper.getStoryPoints() != null && !Objects.equals(wrapper.getStoryPoints(), existing.getStoryPoints()))
+                    || (wrapper.getSprintId() != null && !sameText(wrapper.getSprintId(), existing.getSprintId()))
+                    || (wrapper.getProjectId() != null && !sameText(wrapper.getProjectId(), existing.getProjectId()));
+            if (modifiedRestrictedField) {
+                throw new BusinessException("Thành viên chỉ được cập nhật link nguồn, nhánh, tiến độ, checklist và bình luận của công việc được giao!");
+            }
+        }
+
+        if (wrapper.getPrUrl() != null && !wrapper.getPrUrl().trim().isEmpty()) {
+            wrapper.setPrUrl(validateRepositoryUrl(wrapper.getPrUrl(), false));
         }
 
         if (wrapper.getStatus() != null && !wrapper.getStatus().trim().isEmpty()) {
@@ -1247,27 +1449,13 @@ public class TeamFlowService {
                         + ") mới có quyền chuyển trạng thái thực hiện!");
             }
         } else if (isReviewOrQaStep) {
-            Project proj = projectMap.get(existing.getProjectId());
-            boolean isLeader = proj != null && proj.getLeaderUsername() != null
-                    && proj.getLeaderUsername().trim().equalsIgnoreCase(authName);
-            if (!isLeader) {
-                List<ProjectMember> members = memberMap.get(existing.getProjectId());
-                if (members != null) {
-                    for (ProjectMember m : members) {
-                        if (m.getUsername() != null && m.getUsername().trim().equalsIgnoreCase(authName)
-                                && "LEADER".equalsIgnoreCase(m.getRoleInGroup())) {
-                            isLeader = true;
-                            break;
-                        }
-                    }
-                }
-            }
+            boolean isManager = isProjectManagerAuth(existing.getProjectId(), auth);
             boolean isAssigner = existing.getAssignedBy() != null
                     && !existing.getAssignedBy().trim().isEmpty()
                     && (existing.getAssignedBy().trim().equalsIgnoreCase(authName)
                         || (!authFullName.isEmpty() && existing.getAssignedBy().trim().equalsIgnoreCase(authFullName)));
-            if (!isLeader && !isAssigner) {
-                throw new BusinessException("Chỉ chủ dự án hoặc người giao việc mới có quyền duyệt từ Chờ duyệt → Kiểm thử → Hoàn thành!");
+            if (!isManager && !isAssigner) {
+                throw new BusinessException("Chỉ Chủ dự án, Phó dự án hoặc người giao việc mới có quyền duyệt từ Chờ duyệt → Kiểm thử → Hoàn thành!");
             }
         }
     }
@@ -1382,16 +1570,28 @@ public class TeamFlowService {
             }
         }
 
-        // 2. Thông báo cho chủ dự án (gom nhóm theo task để tránh spam)
+        // 2. Thông báo cho chủ dự án và các phó dự án (gom nhóm theo task để tránh spam)
         Project project = task.getProjectId() != null ? projectMap.get(task.getProjectId()) : null;
-        String leader = project != null && project.getLeaderUsername() != null
-                ? project.getLeaderUsername().trim()
-                : "";
-        if (!leader.isEmpty() && (actor.isEmpty() || !leader.equalsIgnoreCase(actor))) {
-            String actorDisplay = !rawAssignee.isEmpty() ? rawAssignee : (!actor.isEmpty() ? actor : "Thành viên");
+        Set<String> managerRecipients = new LinkedHashSet<>();
+        if (project != null && project.getLeaderUsername() != null && !project.getLeaderUsername().trim().isEmpty()) {
+            managerRecipients.add(project.getLeaderUsername().trim());
+        }
+        List<ProjectMember> projMembers = task.getProjectId() != null ? memberMap.get(task.getProjectId()) : null;
+        if (projMembers != null) {
+            for (ProjectMember pm : projMembers) {
+                if (pm.getUsername() != null && !pm.getUsername().trim().isEmpty()
+                        && !"PENDING".equalsIgnoreCase(pm.getStatus())
+                        && ("LEADER".equalsIgnoreCase(pm.getRoleInGroup()) || "DEPUTY".equalsIgnoreCase(pm.getRoleInGroup()))) {
+                    managerRecipients.add(pm.getUsername().trim());
+                }
+            }
+        }
+        String actorDisplay = !rawAssignee.isEmpty() ? rawAssignee : (!actor.isEmpty() ? actor : "Thành viên");
+        for (String mgr : managerRecipients) {
+            if (!actor.isEmpty() && mgr.equalsIgnoreCase(actor)) continue;
             if ("TODO".equals(previousStatus) && toDoing) {
                 notificationService.upsertTaskNotification(
-                        leader,
+                        mgr,
                         actorDisplay + " đã chuyển sang Đang làm: " + key,
                         actorDisplay + " moved to In Progress: " + key,
                         "\"" + label + "\" đang được thực hiện.",
@@ -1401,7 +1601,7 @@ public class TeamFlowService {
                 );
             } else if (toDoing && ("IN_REVIEW".equals(previousStatus) || "TESTING".equals(previousStatus))) {
                 notificationService.upsertTaskNotification(
-                        leader,
+                        mgr,
                         "Kiểm thử / duyệt lỗi, quay lại Đang làm: " + key,
                         "Returned to In Progress: " + key,
                         "\"" + label + "\" đã quay lại Đang làm để sửa.",
@@ -1411,7 +1611,7 @@ public class TeamFlowService {
                 );
             } else if ("DOING".equals(previousStatus) && "IN_REVIEW".equals(nextStatus)) {
                 notificationService.upsertTaskNotification(
-                        leader,
+                        mgr,
                         actorDisplay + " đang chờ được duyệt: " + key,
                         actorDisplay + " requested review: " + key,
                         "\"" + label + "\" đang chờ bạn duyệt.",
@@ -1421,7 +1621,7 @@ public class TeamFlowService {
                 );
             } else if ("TESTING".equals(previousStatus) && "DONE".equals(nextStatus)) {
                 notificationService.upsertTaskNotification(
-                        leader,
+                        mgr,
                         "Công việc đã hoàn thành: " + key,
                         "Task completed: " + key,
                         "\"" + label + "\" đã hoàn thành.",
@@ -1492,7 +1692,13 @@ public class TeamFlowService {
             throw new BusinessException("Tên Sprint không được để trống!");
         }
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean isHttpReq = auth != null && auth.getDetails() instanceof WebAuthenticationDetails;
+        boolean isHttpReq = isHttpRequest(auth);
+        String resolvedProjectId = wrapper.getProjectId() != null && !wrapper.getProjectId().trim().isEmpty()
+                ? wrapper.getProjectId().trim()
+                : "PRJ-01";
+        if (isHttpReq && !isProjectManagerAuth(resolvedProjectId, auth)) {
+            throw new BusinessException("Chỉ Chủ dự án hoặc Phó dự án mới có quyền tạo chu kỳ Sprint!");
+        }
         validateSprintDates(wrapper.getStartDate(), wrapper.getEndDate(), isHttpReq);
 
         String id = wrapper.getId();
@@ -1501,7 +1707,7 @@ public class TeamFlowService {
         }
         Sprint sprint = new Sprint(
                 id,
-                wrapper.getProjectId() != null && !wrapper.getProjectId().trim().isEmpty() ? wrapper.getProjectId().trim() : "PRJ-01",
+                resolvedProjectId,
                 wrapper.getName().trim(),
                 wrapper.getGoal(),
                 wrapper.getStartDate(),
@@ -1552,6 +1758,10 @@ public class TeamFlowService {
         if (existing == null) {
             throw new BusinessException("Không tìm thấy Sprint với mã: " + id);
         }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (isHttpRequest(auth) && !isProjectManagerAuth(existing.getProjectId(), auth)) {
+            throw new BusinessException("Chỉ Chủ dự án hoặc Phó dự án mới có quyền chỉnh sửa Sprint!");
+        }
         if (wrapper.getName() != null) {
             if (wrapper.getName().trim().isEmpty()) {
                 throw new BusinessException("Tên Sprint không được để trống!");
@@ -1579,10 +1789,15 @@ public class TeamFlowService {
     }
 
     public boolean deleteSprint(String id) {
-        Sprint removed = sprintMap.remove(id);
-        if (removed == null) {
+        Sprint existing = sprintMap.get(id);
+        if (existing == null) {
             return false;
         }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (isHttpRequest(auth) && !isProjectManagerAuth(existing.getProjectId(), auth)) {
+            throw new BusinessException("Chỉ Chủ dự án hoặc Phó dự án mới có quyền xóa Sprint!");
+        }
+        Sprint removed = sprintMap.remove(id);
         if (entityManager != null) {
             try {
                 Sprint managed = entityManager.find(Sprint.class, id);
@@ -1648,6 +1863,10 @@ public class TeamFlowService {
         if (repo == null || repo.getName() == null || repo.getName().trim().isEmpty()) {
             throw new BusinessException("Tên kho mã nguồn không được để trống!");
         }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (isHttpRequest(auth) && !isProjectManagerAuth(repo.getProjectId(), auth)) {
+            throw new BusinessException("Chỉ Chủ dự án hoặc Phó dự án mới có quyền thêm Tài nguyên & Liên kết!");
+        }
         if (repo.getCloneUrl() != null) {
             repo.setCloneUrl(validateRepositoryUrl(repo.getCloneUrl(), true));
         }
@@ -1669,6 +1888,10 @@ public class TeamFlowService {
         Repository existing = repoMap.get(id);
         if (existing == null) {
             throw new BusinessException("Không tìm thấy kho mã nguồn với mã: " + id);
+        }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (isHttpRequest(auth) && !isProjectManagerAuth(existing.getProjectId(), auth)) {
+            throw new BusinessException("Chỉ Chủ dự án hoặc Phó dự án mới có quyền sửa Tài nguyên & Liên kết!");
         }
         if (patch != null) {
             if (patch.getName() != null && !patch.getName().trim().isEmpty()) {
@@ -1698,10 +1921,15 @@ public class TeamFlowService {
     }
 
     public boolean deleteRepository(String id) {
-        Repository removed = repoMap.remove(id);
-        if (removed == null) {
+        Repository existing = repoMap.get(id);
+        if (existing == null) {
             return false;
         }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (isHttpRequest(auth) && !isProjectManagerAuth(existing.getProjectId(), auth)) {
+            throw new BusinessException("Chỉ Chủ dự án hoặc Phó dự án mới có quyền gỡ Tài nguyên & Liên kết!");
+        }
+        Repository removed = repoMap.remove(id);
         if (entityManager != null) {
             try {
                 Repository managed = entityManager.find(Repository.class, id);

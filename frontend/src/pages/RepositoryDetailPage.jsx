@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { getWorkflowStageLabel, normalizeWorkflowStage } from '../utils/workflow';
+import { canManageProject, getWorkflowStageLabel, normalizeWorkflowStage } from '../utils/workflow';
 
 const STAGE_BADGE_MAP = {
   DONE: 'badge-green',
@@ -15,6 +15,7 @@ const STAGE_BADGE_MAP = {
 
 export default function RepositoryDetailPage() {
   const {
+    session,
     route,
     repositories,
     projects,
@@ -36,6 +37,7 @@ export default function RepositoryDetailPage() {
     () => (repo ? projects.find((p) => p.id === repo.projectId) : null),
     [projects, repo]
   );
+  const canManage = canManageProject(project, session);
 
   const projectTasks = useMemo(() => {
     if (!repo) return [];
@@ -104,9 +106,11 @@ export default function RepositoryDetailPage() {
           )}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => openModal('edit-repo', repo)}>
-            {isEn ? 'Edit Link' : 'Sửa liên kết'}
-          </button>
+          {canManage && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => openModal('edit-repo', repo)}>
+              {isEn ? 'Edit Link' : 'Sửa liên kết'}
+            </button>
+          )}
           {repo.url && (
             <>
               <button type="button" className="btn btn-secondary btn-sm" onClick={handleCopyUrl}>
@@ -117,14 +121,16 @@ export default function RepositoryDetailPage() {
               </a>
             </>
           )}
-          <button
-            type="button"
-            className="btn btn-subtle btn-sm"
-            style={{ color: '#DC2626' }}
-            onClick={handleDelete}
-          >
-            {isEn ? 'Remove' : 'Gỡ bỏ'}
-          </button>
+          {canManage && (
+            <button
+              type="button"
+              className="btn btn-subtle btn-sm"
+              style={{ color: '#DC2626' }}
+              onClick={handleDelete}
+            >
+              {isEn ? 'Remove' : 'Gỡ bỏ'}
+            </button>
+          )}
         </div>
       </div>
 
@@ -186,13 +192,15 @@ export default function RepositoryDetailPage() {
             <h3 style={{ fontSize: 15.5, fontWeight: 700, margin: 0 }}>
               {isEn ? 'Project Tasks' : 'Công việc trong dự án'} ({projectTasks.length})
             </h3>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => openModal('create-task', { projectId: repo.projectId })}
-            >
-              + {isEn ? 'New Task' : 'Tạo việc'}
-            </button>
+            {canManage && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => openModal('create-task', { projectId: repo.projectId })}
+              >
+                + {isEn ? 'New Task' : 'Tạo việc'}
+              </button>
+            )}
           </div>
           {projectTasks.length === 0 ? (
             <div style={{ fontSize: 13, color: 'var(--text-muted)', padding: '12px 0' }}>

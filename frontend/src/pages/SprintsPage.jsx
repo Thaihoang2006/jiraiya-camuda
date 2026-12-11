@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { cleanSprintName, normalizeWorkflowStage } from '../utils/workflow';
+import { canManageProject, cleanSprintName, normalizeWorkflowStage } from '../utils/workflow';
 
 export default function SprintsPage() {
   const {
+    session,
+    activeProject,
     sprints,
     tasks,
     selectedProjectId,
@@ -15,6 +17,7 @@ export default function SprintsPage() {
     openDrawer,
   } = useApp();
   const { isEn, t } = useLanguage();
+  const canManage = canManageProject(activeProject, session);
 
   const [cycleFilter, setCycleFilter] = useState('all'); // 'all' | 'active' | 'future' | 'completed'
   const [viewMode, setViewMode] = useState('table'); // 'table' | 'cards'
@@ -76,9 +79,11 @@ export default function SprintsPage() {
           <button type="button" className="btn btn-secondary" onClick={() => navigate('sprint-board')} style={{ fontSize: 13 }}>
             {t('sprints_btn_board')}
           </button>
-          <button type="button" className="btn btn-primary" onClick={() => openModal('create-sprint')} style={{ fontSize: 13, fontWeight: 600 }}>
-            {t('sprints_btn_create')}
-          </button>
+          {canManage && (
+            <button type="button" className="btn btn-primary" onClick={() => openModal('create-sprint')} style={{ fontSize: 13, fontWeight: 600 }}>
+              {t('sprints_btn_create')}
+            </button>
+          )}
         </div>
       </div>
 
@@ -274,17 +279,19 @@ export default function SprintsPage() {
                                     >
                                       Board →
                                     </button>
-                                    <button
-                                      type="button"
-                                      className="btn btn-sm btn-secondary"
-                                      style={{ color: '#15803D' }}
-                                      onClick={() => openModal('complete-sprint', sp)}
-                                    >
-                                      ✓ {isEn ? 'Complete' : 'Đóng'}
-                                    </button>
+                                    {canManage && (
+                                      <button
+                                        type="button"
+                                        className="btn btn-sm btn-secondary"
+                                        style={{ color: '#15803D' }}
+                                        onClick={() => openModal('complete-sprint', sp)}
+                                      >
+                                        ✓ {isEn ? 'Complete' : 'Đóng'}
+                                      </button>
+                                    )}
                                   </>
                                 )}
-                                {(sp.status === 'FUTURE' || sp.status === 'PLANNED' || !sp.status) && (
+                                {(sp.status === 'FUTURE' || sp.status === 'PLANNED' || !sp.status) && canManage && (
                                   <button type="button" className="btn btn-sm btn-secondary" onClick={() => startSprint(sp.id)}>
                                     ▶ {isEn ? 'Start' : 'Bắt đầu'}
                                   </button>

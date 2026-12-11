@@ -1,7 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { useApp, normalizeExternalUrl } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { getInitials, getWorkflowStageLabel, normalizeWorkflowStage } from '../utils/workflow';
+import {
+  canManageProject,
+  getInitials,
+  getWorkflowStageLabel,
+  isTaskAssignee,
+  normalizeWorkflowStage,
+} from '../utils/workflow';
 
 function getStageBadgeClass(stage) {
   switch (stage) {
@@ -22,6 +28,7 @@ function getStageBadgeClass(stage) {
 
 export default function IssueQuickDrawer() {
   const {
+    session,
     drawerTaskId,
     closeDrawer,
     tasks,
@@ -82,6 +89,9 @@ export default function IssueQuickDrawer() {
 
   const stage = normalizeWorkflowStage(task.status);
   const stageLabel = getWorkflowStageLabel(stage, isEn);
+  const taskProject = projects.find((p) => p.id === task.projectId) || null;
+  const canManage = canManageProject(taskProject, session);
+  const canUpdateSource = canManage || isTaskAssignee(task, session);
 
   const handleTransition = async (targetStage) => {
     setSubmitting(true);
@@ -340,18 +350,29 @@ export default function IssueQuickDrawer() {
               <div className="drawer-section-title" style={{ margin: 0 }}>
                 {t('git_source_panel_title')}
               </div>
-              {repo && (
-                <button
-                  type="button"
-                  className="btn btn-subtle btn-sm"
-                  onClick={() => {
-                    closeDrawer();
-                    navigate('repo-detail', repo.id);
-                  }}
-                >
-                  {repo.name} ↗
-                </button>
-              )}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                {canUpdateSource && (
+                  <button
+                    type="button"
+                    className="btn btn-subtle btn-sm"
+                    onClick={() => openModal('edit-task', task)}
+                  >
+                    {isEn ? 'Edit Link' : 'Sửa link'}
+                  </button>
+                )}
+                {repo && (
+                  <button
+                    type="button"
+                    className="btn btn-subtle btn-sm"
+                    onClick={() => {
+                      closeDrawer();
+                      navigate('repo-detail', repo.id);
+                    }}
+                  >
+                    {repo.name} ↗
+                  </button>
+                )}
+              </div>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, fontSize: 12, marginBottom: 8 }}>
@@ -466,13 +487,15 @@ export default function IssueQuickDrawer() {
         </div>
 
         <div className="drawer-footer">
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => openModal('edit-task', task)}
-          >
-            {t('quick_edit')}
-          </button>
+          {canUpdateSource && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => openModal('edit-task', task)}
+            >
+              {canManage ? t('quick_edit') : (isEn ? 'Update Source Link' : 'Cập nhật link nguồn')}
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-primary btn-sm"

@@ -1,7 +1,12 @@
 import React, { useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { getWorkflowStageLabel, normalizeWorkflowStage } from '../utils/workflow';
+import {
+  canManageProject,
+  getWorkflowStageLabel,
+  isProjectLeaderOwner,
+  normalizeWorkflowStage,
+} from '../utils/workflow';
 
 export default function ProjectDetailPage() {
   const {
@@ -17,6 +22,7 @@ export default function ProjectDetailPage() {
     navigate,
     openDrawer,
     openModal,
+    updateProjectMemberRole,
     removeProjectMember,
   } = useApp();
   const { isEn, t } = useLanguage();
@@ -34,6 +40,8 @@ export default function ProjectDetailPage() {
   const projectRepos = repositories.filter((r) => r.projectId === project.id);
   const projectMembers =
     Array.isArray(project.members) && project.members.length > 0 ? project.members : members;
+  const isOwner = isProjectLeaderOwner(project, session);
+  const canManage = canManageProject(project, session);
 
   return (
     <section className="view-section">
@@ -59,13 +67,15 @@ export default function ProjectDetailPage() {
           >
             {t('nav_sprint_board')}
           </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => openModal('create-task')}
-          >
-            {t('btn_create_issue')}
-          </button>
+          {canManage && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => openModal('create-task', { projectId: project.id })}
+            >
+              {t('btn_create_issue')}
+            </button>
+          )}
         </div>
       </div>
 
@@ -94,18 +104,29 @@ export default function ProjectDetailPage() {
             <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>
               {t('nav_members')} ({project.memberCount || projectMembers.length})
             </h3>
-            <button
-              type="button"
-              className="btn btn-sm btn-primary"
-              onClick={() => openModal('add-member', { projectId: project.id })}
-            >
-              {isEn ? '+ Add Member' : '+ Thêm thành viên'}
-            </button>
+            {canManage && (
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                onClick={() => openModal('add-member', { projectId: project.id })}
+              >
+                {isEn ? '+ Add Member' : '+ Thêm thành viên'}
+              </button>
+            )}
           </div>
           {projectMembers.map((m) => {
             const isSelf =
               session?.email &&
               String(m.email || '').toLowerCase() === String(session.email).toLowerCase();
+            const isPending = String(m.status || '').toUpperCase() === 'PENDING';
+            const roleUpper = String(m.role || 'MEMBER').toUpperCase();
+            const roleBadgeClass =
+              roleUpper === 'LEADER' ? 'badge-blue' : roleUpper === 'DEPUTY' ? 'badge-purple' : 'badge-gray';
+            const roleLabel =
+              roleUpper === 'LEADER' ? t('role_leader') : roleUpper === 'DEPUTY' ? t('role_deputy') : t('role_member');
+            const canToggleDeputy = isOwner && !isSelf && !isPending && roleUpper !== 'LEADER';
+            const canRemoveMember =
+              canManage && !isSelf && roleUpper !== 'LEADER' && (isOwner || roleUpper !== 'DEPUTY');
             return (
               <div
                 key={m.id}
@@ -113,6 +134,7 @@ export default function ProjectDetailPage() {
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
+                  flexWrap: 'wrap',
                   padding: '8px 0',
                   borderBottom: '1px solid var(--border-subtle)',
                   fontSize: 13,
@@ -122,16 +144,32 @@ export default function ProjectDetailPage() {
                 <span>
                   <strong>{m.name}</strong> <span style={{ color: 'var(--text-muted)' }}>({m.email})</span>
                 </span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  {String(m.status || '').toUpperCase() === 'PENDING' && (
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                  {isPending && (
                     <span className="badge badge-yellow">
                       {isEn ? 'Pending' : 'Chờ xác nhận'}
                     </span>
                   )}
-                  <span className={`badge ${m.role === 'LEADER' ? 'badge-blue' : 'badge-gray'}`}>
-                    {m.role === 'LEADER' ? t('role_leader') : t('role_member')}
-                  </span>
-                  {!isSelf && (
+                  <span className={`badge ${roleBadgeClass}`}>{roleLabel}</span>
+                  {canToggleDeputy && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-secondary"
+                      style={{ fontSize: 11.5, padding: '2px 7px' }}
+                      onClick={() =>
+                        updateProjectMemberRole(project.id, m.id, roleUpper === 'DEPUTY' ? 'MEMBER' : 'DEPUTY')
+                      }
+                    >
+                      {roleUpper === 'DEPUTY'
+                        ? isEn
+                          ? 'Revoke Deputy'
+                          : 'Thu hồi Phó'
+                        : isEn
+                          ? 'Make Deputy'
+                          : 'Cấp Phó'}
+                    </button>
+                  )}
+                  {canRemoveMember && (
                     <button
                       type="button"
                       className="btn btn-sm btn-subtle"
@@ -151,17 +189,19 @@ export default function ProjectDetailPage() {
         <div className="card" style={{ padding: 18 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
             <h3 style={{ fontSize: 15, fontWeight: 700 }}>{t('nav_repositories')}</h3>
-            <button
-              type="button"
-              className="btn btn-sm btn-primary"
-              onClick={() => openModal('link-repo', { projectId: project.id })}
-            >
-              {t('repos_btn_link')}
-            </button>
+            {canManage && (
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                onClick={() => openModal('link-repo', { projectId: project.id })}
+              >
+                {t('repos_btn_link')}
+              </button>
+            )}
           </div>
           {projectRepos.length === 0 ? (
             <div style={{ fontSize: 13, color: 'var(--text-muted)', padding: '12px 0' }}>
-              {isEn ? 'No repositories linked yet.' : 'Chưa có kho mã nguồn nào được liên kết.'}
+              {isEn ? 'No resource links added yet.' : 'Chưa có tài nguyên hoặc liên kết nào.'}
             </div>
           ) : (
             projectRepos.map((repo) => (
@@ -193,13 +233,15 @@ export default function ProjectDetailPage() {
                       {isEn ? 'Open ↗' : 'Mở link ↗'}
                     </a>
                   )}
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-subtle"
-                    onClick={() => openModal('edit-repo', repo)}
-                  >
-                    {isEn ? 'Edit' : 'Sửa'}
-                  </button>
+                  {canManage && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-subtle"
+                      onClick={() => openModal('edit-repo', repo)}
+                    >
+                      {isEn ? 'Edit' : 'Sửa'}
+                    </button>
+                  )}
                 </div>
               </div>
             ))

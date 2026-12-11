@@ -62,13 +62,13 @@ public interface ProjectRest {
 
     @PostMapping("/{id}/members")
     @Operation(summary = "Thêm thành viên mới vào nhóm đồ án",
-               description = "Chỉ Nhóm trưởng (LEADER) hoặc Admin mới có quyền thêm thành viên.")
-    @PreAuthorize("@projectSecurity.isLeader(#id, authentication) or hasRole('ADMIN')")
+               description = "Chỉ Chủ dự án (LEADER), Phó dự án (DEPUTY) hoặc Admin mới có quyền thêm thành viên.")
+    @PreAuthorize("@projectSecurity.isManager(#id, authentication) or hasRole('ADMIN')")
     ResponseEntity<ProjectMember> addMember(@PathVariable String id, @Valid @RequestBody MemberWrapper wrapper);
 
     @PutMapping("/{id}/members/{memberId}/role")
-    @Operation(summary = "Cập nhật vai trò thành viên (ví dụ: Chuyển quyền Nhóm trưởng - LEADER hoặc Thành viên - MEMBER)",
-               description = "Chỉ Nhóm trưởng (LEADER) hiện tại hoặc Quản trị viên mới có quyền đổi vai trò.")
+    @Operation(summary = "Cập nhật vai trò thành viên (LEADER, DEPUTY, MEMBER)",
+               description = "Chỉ Chủ dự án (LEADER) hoặc Quản trị viên mới có quyền cấp/thu hồi vai trò Phó dự án hoặc chuyển quyền Nhóm trưởng.")
     @PreAuthorize("@projectSecurity.isLeader(#id, authentication) or hasRole('ADMIN')")
     ResponseEntity<ProjectMember> updateMemberRole(
             @PathVariable String id,
@@ -77,8 +77,8 @@ public interface ProjectRest {
 
     @DeleteMapping("/{id}/members/{memberId}")
     @Operation(summary = "Xóa thành viên khỏi nhóm đồ án",
-               description = "Chỉ Nhóm trưởng (LEADER) hoặc Quản trị viên có quyền xóa thành viên.")
-    @PreAuthorize("@projectSecurity.isLeader(#id, authentication) or hasRole('ADMIN')")
+               description = "Chủ dự án (LEADER), Phó dự án (DEPUTY) hoặc Quản trị viên có quyền xóa thành viên thường.")
+    @PreAuthorize("@projectSecurity.isManager(#id, authentication) or hasRole('ADMIN')")
     ResponseEntity<String> removeMember(@PathVariable String id, @PathVariable String memberId);
 
     @GetMapping("/invitations")
