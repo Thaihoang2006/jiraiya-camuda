@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { canManageProject, getWorkflowStageLabel, normalizeWorkflowStage, STAGES } from '../utils/workflow';
+import { canManageProject, getWorkflowStageLabel, isTaskAssignee, normalizeWorkflowStage, STAGES } from '../utils/workflow';
 
 export default function IssuesPage({ onlyMine = false }) {
   const {
@@ -22,10 +22,9 @@ export default function IssuesPage({ onlyMine = false }) {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const myName = (session?.name || '').toLowerCase();
     return tasks.filter((item) => {
       if (item.projectId !== selectedProjectId) return false;
-      if (onlyMine && myName && !(item.assignee || '').toLowerCase().includes(myName)) {
+      if (onlyMine && !isTaskAssignee(item, session)) {
         return false;
       }
       const st = normalizeWorkflowStage(item.status);

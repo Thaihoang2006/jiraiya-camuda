@@ -778,17 +778,29 @@ public class TeamFlowService {
             }
         }
 
+        CustomUserDetailsService.UserInfo resolvedUser = customUserDetailsService != null
+                ? customUserDetailsService.findUserInfo(cleanUsername)
+                : null;
+        String requestedFullName = wrapper.getFullName() != null ? wrapper.getFullName().trim() : "";
+        String resolvedFullName = (!requestedFullName.isEmpty() && !requestedFullName.equalsIgnoreCase(cleanUsername))
+                ? requestedFullName
+                : (resolvedUser != null && resolvedUser.getFullName() != null && !resolvedUser.getFullName().trim().isEmpty()
+                        ? resolvedUser.getFullName().trim()
+                        : cleanUsername);
+        String requestedStudentId = wrapper.getStudentId() != null ? wrapper.getStudentId().trim() : "";
+        String resolvedStudentId = !requestedStudentId.isEmpty()
+                ? requestedStudentId
+                : (resolvedUser != null && resolvedUser.getStudentId() != null && !resolvedUser.getStudentId().trim().isEmpty()
+                        ? resolvedUser.getStudentId().trim()
+                        : "SV" + (System.currentTimeMillis() % 10000));
+
         String memberId = "MBR-" + System.currentTimeMillis() + "-" + members.size();
         ProjectMember member = new ProjectMember(
                 memberId,
                 projectId,
                 cleanUsername,
-                wrapper.getFullName() != null && !wrapper.getFullName().trim().isEmpty()
-                        ? wrapper.getFullName().trim()
-                        : cleanUsername,
-                wrapper.getStudentId() != null && !wrapper.getStudentId().trim().isEmpty()
-                        ? wrapper.getStudentId()
-                        : "SV" + (System.currentTimeMillis() % 10000),
+                resolvedFullName,
+                resolvedStudentId,
                 requestedRole
         );
 
@@ -1020,6 +1032,10 @@ public class TeamFlowService {
         result.put("projectId", projectId);
         result.put("memberId", target.getId());
         result.put("accepted", accept);
+
+        if (notificationService != null && target.getUsername() != null) {
+            notificationService.markTargetRead(target.getUsername(), "PROJECT", projectId);
+        }
 
         if (accept) {
             target.setStatus("ACTIVE");
@@ -1449,13 +1465,8 @@ public class TeamFlowService {
                         + ") mới có quyền chuyển trạng thái thực hiện!");
             }
         } else if (isReviewOrQaStep) {
-            boolean isManager = isProjectManagerAuth(existing.getProjectId(), auth);
-            boolean isAssigner = existing.getAssignedBy() != null
-                    && !existing.getAssignedBy().trim().isEmpty()
-                    && (existing.getAssignedBy().trim().equalsIgnoreCase(authName)
-                        || (!authFullName.isEmpty() && existing.getAssignedBy().trim().equalsIgnoreCase(authFullName)));
-            if (!isManager && !isAssigner) {
-                throw new BusinessException("Chỉ Chủ dự án, Phó dự án hoặc người giao việc mới có quyền duyệt từ Chờ duyệt → Kiểm thử → Hoàn thành!");
+            if (!isProjectManagerAuth(existing.getProjectId(), auth)) {
+                throw new BusinessException("Chỉ Chủ dự án hoặc Phó dự án mới có quyền duyệt từ Chờ duyệt → Kiểm thử → Hoàn thành!");
             }
         }
     }

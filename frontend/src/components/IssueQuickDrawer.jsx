@@ -3,6 +3,7 @@ import { useApp, normalizeExternalUrl } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 import {
   canManageProject,
+  canUserTransitionTask,
   getInitials,
   getWorkflowStageLabel,
   isTaskAssignee,
@@ -92,6 +93,17 @@ export default function IssueQuickDrawer() {
   const taskProject = projects.find((p) => p.id === task.projectId) || null;
   const canManage = canManageProject(taskProject, session);
   const canUpdateSource = canManage || isTaskAssignee(task, session);
+  const nextTransitionTarget =
+    stage === 'TODO'
+      ? 'DOING'
+      : stage === 'DOING'
+        ? 'IN_REVIEW'
+        : stage === 'IN_REVIEW'
+          ? 'TESTING'
+          : stage === 'TESTING'
+            ? 'DONE'
+            : stage;
+  const stageActionCheck = canUserTransitionTask(task, nextTransitionTarget, session, taskProject, isEn);
 
   const handleTransition = async (targetStage) => {
     setSubmitting(true);
@@ -194,7 +206,7 @@ export default function IssueQuickDrawer() {
                     : 'Kiểm tra tiêu chí nghiệm thu và xác nhận Đạt để hoàn tất công việc.')}
               </p>
 
-              {(stage === 'IN_REVIEW' || stage === 'TESTING') && (
+              {(stage === 'IN_REVIEW' || stage === 'TESTING') && stageActionCheck.allowed && (
                 <input
                   type="text"
                   className="form-control"
@@ -205,7 +217,22 @@ export default function IssueQuickDrawer() {
                 />
               )}
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {!stageActionCheck.allowed ? (
+                <div
+                  style={{
+                    fontSize: 12,
+                    color: '#9A3412',
+                    background: '#FFF7ED',
+                    border: '1px solid #FED7AA',
+                    borderRadius: 8,
+                    padding: '8px 10px',
+                    fontWeight: 500,
+                  }}
+                >
+                  🔒 {stageActionCheck.reason}
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {stage === 'TODO' && (
                   <button
                     type="button"
@@ -271,7 +298,8 @@ export default function IssueQuickDrawer() {
                     </button>
                   </>
                 )}
-              </div>
+                </div>
+              )}
             </div>
           ) : (
             <div

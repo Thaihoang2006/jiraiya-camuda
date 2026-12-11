@@ -189,4 +189,34 @@ public class NotificationService {
             }
         }
     }
+
+    public void markTargetRead(String username, String targetType, String targetId) {
+        if (username == null || targetType == null || targetId == null) return;
+        String key = username.trim().toLowerCase();
+        String normType = targetType.trim().toUpperCase();
+        String normId = targetId.trim();
+        CopyOnWriteArrayList<AppNotification> cached = notificationStore.get(key);
+        if (cached != null) {
+            for (AppNotification n : cached) {
+                if (normType.equalsIgnoreCase(String.valueOf(n.getTargetType()))
+                        && normId.equalsIgnoreCase(String.valueOf(n.getTargetId()))) {
+                    n.setUnread(false);
+                }
+            }
+        }
+        if (entityManager != null && transactionManager != null) {
+            try {
+                new TransactionTemplate(transactionManager).executeWithoutResult(status ->
+                        entityManager.createQuery(
+                                        "UPDATE AppNotification n SET n.unread = false WHERE LOWER(n.recipientUsername) = :user AND UPPER(n.targetType) = :ttype AND LOWER(n.targetId) = LOWER(:tid) AND n.unread = true")
+                                .setParameter("user", key)
+                                .setParameter("ttype", normType)
+                                .setParameter("tid", normId)
+                                .executeUpdate()
+                );
+            } catch (Exception ex) {
+                logger.warn("Could not mark target notifications read for '{}': {}", key, ex.getMessage());
+            }
+        }
+    }
 }

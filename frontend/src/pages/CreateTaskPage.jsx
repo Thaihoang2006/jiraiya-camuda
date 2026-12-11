@@ -40,6 +40,7 @@ export default function CreateTaskPage() {
     description: '',
   });
   const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const selectedProj = projects.find((p) => p.id === form.projectId) || null;
   const hasValidProject = Boolean(form.projectId) && Boolean(selectedProj);
@@ -47,6 +48,7 @@ export default function CreateTaskPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setFormError('');
     if (!hasValidProject) {
       const msg =
@@ -77,11 +79,14 @@ export default function CreateTaskPage() {
       showToast?.(msg, 'error');
       return;
     }
+    setSubmitting(true);
     try {
       const created = await addTask({ ...form, title: form.title.trim() });
       navigate('issue-detail', created.id);
     } catch (err) {
       setFormError(err?.message || (isEn ? 'Could not create task.' : 'Không thể tạo công việc.'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -205,10 +210,20 @@ export default function CreateTaskPage() {
           <button
             type="submit"
             className="btn btn-primary"
-            disabled={!hasValidProject}
-            title={!hasValidProject ? (isEn ? 'Select a project first' : 'Vui lòng chọn dự án trước') : undefined}
+            disabled={!hasValidProject || !canManage || submitting}
+            title={
+              !hasValidProject
+                ? isEn
+                  ? 'Select a project first'
+                  : 'Vui lòng chọn dự án trước'
+                : !canManage
+                  ? isEn
+                    ? 'Requires Owner or Deputy permission'
+                    : 'Cần quyền Chủ/Phó dự án'
+                  : undefined
+            }
           >
-            {t('save')}
+            {submitting ? (isEn ? 'Saving...' : 'Đang lưu...') : t('save')}
           </button>
         </div>
       </form>

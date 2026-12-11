@@ -996,6 +996,7 @@ label {
 /* Main Workspace */
 .app-main {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -1096,7 +1097,9 @@ label {
 /* Content Area */
 .app-content {
     flex: 1;
+    min-width: 0;
     overflow-y: auto;
+    overflow-x: hidden;
     padding: 24px 28px 48px;
 }
 
@@ -5828,8 +5831,10 @@ html[data-ambient-effects="off"] #tf-theme-ambient-canvas {
 /* React Toast Stack */
 .toast-container {
     position: fixed;
-    top: 82px;
+    top: auto;
+    bottom: 84px;
     right: 20px;
+    max-width: calc(100vw - 40px);
     z-index: 3000;
     display: flex;
     flex-direction: column;
@@ -6106,5 +6111,40 @@ button.btn:disabled {
     transform: none !important;
     box-shadow: none !important;
     filter: grayscale(0.2);
+}
+
+.form-control:disabled,
+select.form-control:disabled,
+input.form-control:disabled,
+textarea.form-control:disabled {
+    opacity: 0.72;
+    cursor: not-allowed;
+    background-color: #F1F5F9;
+}
+
+.view-section {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.table-responsive {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.view-section .page-header .btn,
+.view-section > div:first-child .btn-primary {
+    white-space: nowrap;
+}
+
+@media (min-width: 1201px) {
+    .project-context-wrapper {
+        max-width: 260px !important;
+    }
+    .project-context-select {
+        max-width: 230px !important;
+    }
 }
 

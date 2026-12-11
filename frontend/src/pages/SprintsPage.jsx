@@ -7,6 +7,7 @@ export default function SprintsPage() {
   const {
     session,
     activeProject,
+    projects,
     sprints,
     tasks,
     selectedProjectId,
@@ -34,6 +35,8 @@ export default function SprintsPage() {
   );
 
   const activeSprint = allSprints.find((sp) => sp.status === 'ACTIVE') || allSprints[0];
+  const activeSprintIsRunning = activeSprint?.status === 'ACTIVE';
+  const activeSprintIsDone = activeSprint?.status === 'COMPLETED';
   const activeTasks = activeSprint ? projTasks.filter((item) => item.sprintId === activeSprint.id) : [];
   const activeCommittedSP = activeTasks.reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
   const activeDoneTasks = activeTasks.filter((item) => normalizeWorkflowStage(item.status) === 'DONE');
@@ -162,6 +165,23 @@ export default function SprintsPage() {
         </div>
       </div>
 
+      {projects.length === 0 && (
+        <div
+          className="auth-error-alert"
+          role="alert"
+          style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}
+        >
+          <span>
+            {isEn
+              ? 'You need to create or join a project before planning Sprints.'
+              : 'Bạn cần tạo hoặc tham gia dự án trước khi lập kế hoạch Sprint.'}
+          </span>
+          <button type="button" className="btn btn-sm btn-primary" onClick={() => navigate('projects')}>
+            {isEn ? 'Go to Projects' : 'Đi tới Dự án'}
+          </button>
+        </div>
+      )}
+
       {/* 4 Compact Metrics */}
       <div id="sprints-planning-metrics" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 18 }}>
         <div className="card" style={{ padding: '12px 16px', border: '1px solid var(--border-color)', borderRadius: 8 }}>
@@ -169,7 +189,22 @@ export default function SprintsPage() {
           <div style={{ fontSize: 17, fontWeight: 700, color: '#0F172A', marginTop: 4 }}>
             {activeSprint ? cleanSprintName(activeSprint.name) : isEn ? 'None' : 'Chưa có'}
           </div>
-          <div style={{ fontSize: 11, fontWeight: 600, color: '#D97706', marginTop: 2 }}>● {t('sprint_active')}</div>
+          <div
+            style={{
+              fontSize: 11,
+              fontWeight: 600,
+              color: activeSprintIsRunning ? '#D97706' : activeSprintIsDone ? '#10B981' : '#64748B',
+              marginTop: 2,
+            }}
+          >
+            {activeSprintIsRunning
+              ? `● ${t('sprint_active')}`
+              : activeSprintIsDone
+                ? `✓ ${isEn ? 'Completed' : 'Đã hoàn thành'}`
+                : activeSprint
+                  ? `○ ${isEn ? 'Planned (Not started)' : 'Kế hoạch (Chưa bắt đầu)'}`
+                  : `— ${isEn ? 'No Sprint yet' : 'Chưa có Sprint'}`}
+          </div>
         </div>
         <div className="card" style={{ padding: '12px 16px', border: '1px solid var(--border-color)', borderRadius: 8 }}>
           <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('sprints_metric_committed')}</div>
@@ -201,13 +236,22 @@ export default function SprintsPage() {
                 <th style={{ padding: '12px 14px', minWidth: 200 }}>{isEn ? 'Name' : 'Tên Sprint'}</th>
                 <th style={{ padding: '12px 12px', whiteSpace: 'nowrap' }}>{isEn ? 'Dates' : 'Thời gian'}</th>
                 <th style={{ padding: '12px 12px', width: 70 }}>{isEn ? 'Length' : 'Độ dài'}</th>
-                <th style={{ padding: '12px 12px', width: 65 }}>Issues</th>
+                <th style={{ padding: '12px 12px', width: 85, whiteSpace: 'nowrap' }}>{isEn ? 'Issues' : 'Công việc'}</th>
                 <th style={{ padding: '12px 14px', minWidth: 165 }}>{isEn ? 'Progress' : 'Tiến độ'}</th>
-                <th style={{ padding: '12px 14px', width: 145, textAlign: 'right' }}>{isEn ? 'Actions' : 'Thao tác'}</th>
+                <th style={{ padding: '12px 14px', minWidth: 165, textAlign: 'right', whiteSpace: 'nowrap' }}>{isEn ? 'Actions' : 'Thao tác'}</th>
               </tr>
             </thead>
             <tbody>
-              {groups.map((grp) => {
+              {displaySprints.length === 0 ? (
+                <tr>
+                  <td colSpan={6} style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 13.5 }}>
+                    {isEn
+                      ? 'No Sprints in this view yet.'
+                      : 'Chưa có chu kỳ Sprint nào trong mục này.'}
+                  </td>
+                </tr>
+              ) : (
+                groups.map((grp) => {
                 if (grp.items.length === 0) return null;
                 return (
                   <React.Fragment key={grp.key}>
@@ -266,7 +310,7 @@ export default function SprintsPage() {
                               </div>
                             </td>
                             <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
+                              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6, flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
                                 {sp.status === 'ACTIVE' && (
                                   <>
                                     <button
@@ -342,13 +386,19 @@ export default function SprintsPage() {
                     })}
                   </React.Fragment>
                 );
-              })}
+              })
+              )}
             </tbody>
           </table>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {displaySprints.map((sp) => {
+          {displaySprints.length === 0 ? (
+            <div className="card" style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 13.5 }}>
+              {isEn ? 'No Sprints in this view yet.' : 'Chưa có chu kỳ Sprint nào trong mục này.'}
+            </div>
+          ) : (
+            displaySprints.map((sp) => {
             const spTasks = projTasks.filter((item) => item.sprintId === sp.id);
             const totalSP = spTasks.reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
             const doneSP = spTasks
@@ -387,7 +437,8 @@ export default function SprintsPage() {
                 </div>
               </div>
             );
-          })}
+            })
+          )}
         </div>
       )}
     </section>

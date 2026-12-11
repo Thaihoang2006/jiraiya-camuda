@@ -326,7 +326,22 @@ function normalizeMessages(raw) {
 function normalizeTask(raw, fallback = null) {
   const base = fallback || {};
   const issueKey = raw.issueKey || base.issueKey || raw.id || base.id;
-  const rawChecklist = raw.acceptanceCriteria || raw.checklist || base.acceptanceCriteria || base.checklist || [];
+  let parsedChecklistJson = null;
+  if (typeof raw.checklistJson === 'string' && raw.checklistJson.trim()) {
+    try {
+      const parsed = JSON.parse(raw.checklistJson);
+      if (Array.isArray(parsed)) parsedChecklistJson = parsed;
+    } catch {
+      // ignore malformed checklistJson
+    }
+  }
+  const rawChecklist =
+    (Array.isArray(raw.acceptanceCriteria) && raw.acceptanceCriteria.length > 0 ? raw.acceptanceCriteria : null) ||
+    (Array.isArray(raw.checklist) && raw.checklist.length > 0 ? raw.checklist : null) ||
+    parsedChecklistJson ||
+    base.acceptanceCriteria ||
+    base.checklist ||
+    [];
   const acceptanceCriteria = rawChecklist.map((ac, idx) => ({
     id: ac.id || `AC-${issueKey}-${idx}`,
     text: ac.text,
@@ -1125,6 +1140,7 @@ export function AppProvider({ children }) {
           ...newTask,
           assignedTo: newTask.assignee,
           assignedBy: session?.email || session?.name || '',
+          checklistJson: JSON.stringify(newTask.acceptanceCriteria || []),
         });
         if (created && created.id) {
           savedTask = normalizeTask({ ...newTask, ...created });
@@ -1266,20 +1282,37 @@ export function AppProvider({ children }) {
     [workspace.tasks, workspace.projects, session, drawerTaskId, isEn, showToast]
   );
 
-  const toggleTaskChecklistItem = useCallback((taskId, acId) => {
-    setWorkspace((prev) => ({
-      ...prev,
-      tasks: prev.tasks.map((t) => {
-        if (String(t.id) !== String(taskId)) return t;
-        return {
-          ...t,
-          acceptanceCriteria: (t.acceptanceCriteria || []).map((ac) =>
+  const toggleTaskChecklistItem = useCallback(
+    async (taskId, acId) => {
+      const targetTask = workspace.tasks.find((t) => String(t.id) === String(taskId));
+      const nextCriteria = (targetTask?.acceptanceCriteria || []).map((ac) =>
+        ac.id === acId ? { ...ac, done: !ac.done } : ac
+      );
+      setWorkspace((prev) => ({
+        ...prev,
+        tasks: prev.tasks.map((t) => {
+          if (String(t.id) !== String(taskId)) return t;
+          const updated = (t.acceptanceCriteria || []).map((ac) =>
             ac.id === acId ? { ...ac, done: !ac.done } : ac
-          ),
-        };
-      }),
-    }));
-  }, []);
+          );
+          return {
+            ...t,
+            acceptanceCriteria: updated,
+          };
+        }),
+      }));
+      if (targetTask) {
+        try {
+          await api.updateTask(targetTask.dbId || targetTask.id, {
+            checklistJson: JSON.stringify(nextCriteria),
+          });
+        } catch {
+          // Keep optimistic checklist update if offline
+        }
+      }
+    },
+    [workspace.tasks]
+  );
 
   const addTaskComment = useCallback(
     async (taskId, text) => {
@@ -1401,6 +1434,11 @@ export function AppProvider({ children }) {
         ...(accept ? { selectedProjectId: projectId } : {}),
         invitations: (prev.invitations || []).filter(
           (inv) => !(inv.projectId === projectId && inv.memberId === memberId)
+        ),
+        notifications: (prev.notifications || []).map((n) =>
+          String(n.targetType || '').toUpperCase() === 'PROJECT' && String(n.targetId) === String(projectId)
+            ? { ...n, unread: false }
+            : n
         ),
       }));
       showToast(
@@ -1726,9 +1764,10 @@ export function AppProvider({ children }) {
   );
 
   const startSprint = useCallback(
-    (sprintId) => {
+    async (sprintId) => {
       const target = workspace.sprints.find((s) => s.id === sprintId);
-      const targetProj = workspace.projects.find((p) => p.id === target?.projectId);
+      if (!target) return;
+      const targetProj = workspace.projects.find((p) => p.id === target.projectId);
       if (targetProj && !canManageProject(targetProj, session)) {
         showToast(
           isEn ? 'Only Project Owner or Deputy Lead can start Sprints.' : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền bắt đầu Sprint.',
@@ -1736,29 +1775,36 @@ export function AppProvider({ children }) {
         );
         return;
       }
-      setWorkspace((prev) => {
-        const sp = prev.sprints.find((s) => s.id === sprintId);
-        if (!sp) return prev;
-        return {
-          ...prev,
-          sprints: prev.sprints.map((s) => {
-            if (s.projectId !== sp.projectId) return s;
-            if (s.id === sprintId) return { ...s, status: 'ACTIVE' };
-            if (s.status === 'ACTIVE') return { ...s, status: 'PLANNED' };
-            return s;
-          }),
-          selectedSprintId: sprintId,
-        };
-      });
-      showToast(isEn ? 'Sprint started!' : 'Đã bắt đầu chu kỳ Sprint!', 'success');
+      const demotedSprints = workspace.sprints.filter(
+        (s) => s.projectId === target.projectId && s.id !== sprintId && s.status === 'ACTIVE'
+      );
+      setWorkspace((prev) => ({
+        ...prev,
+        sprints: prev.sprints.map((s) => {
+          if (s.projectId !== target.projectId) return s;
+          if (s.id === sprintId) return { ...s, status: 'ACTIVE' };
+          if (s.status === 'ACTIVE') return { ...s, status: 'PLANNED' };
+          return s;
+        }),
+        selectedSprintId: sprintId,
+      }));
+      try {
+        await api.updateSprint(sprintId, { status: 'ACTIVE' });
+        await Promise.all(demotedSprints.map((s) => api.updateSprint(s.id, { status: 'PLANNED' })));
+        showToast(isEn ? 'Sprint started!' : 'Đã bắt đầu chu kỳ Sprint!', 'success');
+      } catch (err) {
+        showToast(err?.message || (isEn ? 'Could not start Sprint.' : 'Không thể bắt đầu chu kỳ Sprint.'), 'error');
+        syncFromBackend({ silentAuthError: true });
+      }
     },
-    [workspace.sprints, workspace.projects, session, isEn, showToast]
+    [workspace.sprints, workspace.projects, session, isEn, showToast, syncFromBackend]
   );
 
   const completeSprint = useCallback(
-    (sprintId, moveIncompleteTo = 'backlog') => {
+    async (sprintId, moveIncompleteTo = 'backlog') => {
       const target = workspace.sprints.find((s) => s.id === sprintId);
-      const targetProj = workspace.projects.find((p) => p.id === target?.projectId);
+      if (!target) return;
+      const targetProj = workspace.projects.find((p) => p.id === target.projectId);
       if (targetProj && !canManageProject(targetProj, session)) {
         showToast(
           isEn ? 'Only Project Owner or Deputy Lead can complete Sprints.' : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền đóng Sprint.',
@@ -1766,6 +1812,10 @@ export function AppProvider({ children }) {
         );
         return;
       }
+      const nextSprintId = moveIncompleteTo === 'backlog' ? '' : moveIncompleteTo;
+      const incompleteTasks = workspace.tasks.filter(
+        (t) => t.sprintId === sprintId && normalizeWorkflowStage(t.status) !== 'DONE'
+      );
       setWorkspace((prev) => ({
         ...prev,
         sprints: prev.sprints.map((s) => (s.id === sprintId ? { ...s, status: 'COMPLETED' } : s)),
@@ -1773,13 +1823,24 @@ export function AppProvider({ children }) {
           if (t.sprintId !== sprintId || normalizeWorkflowStage(t.status) === 'DONE') return t;
           return {
             ...t,
-            sprintId: moveIncompleteTo === 'backlog' ? '' : moveIncompleteTo,
+            sprintId: nextSprintId,
           };
         }),
       }));
-      showToast(isEn ? 'Sprint completed!' : 'Đã hoàn thành chu kỳ Sprint!', 'success');
+      try {
+        await api.updateSprint(sprintId, { status: 'COMPLETED' });
+        await Promise.all(
+          incompleteTasks.map((t) =>
+            api.updateTask(t.dbId || t.id, { sprintId: nextSprintId })
+          )
+        );
+        showToast(isEn ? 'Sprint completed!' : 'Đã hoàn thành chu kỳ Sprint!', 'success');
+      } catch (err) {
+        showToast(err?.message || (isEn ? 'Could not complete Sprint.' : 'Không thể hoàn thành chu kỳ Sprint.'), 'error');
+        syncFromBackend({ silentAuthError: true });
+      }
     },
-    [workspace.sprints, workspace.projects, session, isEn, showToast]
+    [workspace.sprints, workspace.projects, workspace.tasks, session, isEn, showToast, syncFromBackend]
   );
 
   const addEpic = useCallback(

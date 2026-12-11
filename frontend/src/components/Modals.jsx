@@ -373,6 +373,7 @@ function TaskFormModal({
     description: initialTask?.description || '',
   });
   const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const { active: activeAssignees, pendingCount: pendingAssigneeCount } = getActiveMembersForProject(form.projectId);
   const projectSprints = sprints.filter((s) => s.projectId === form.projectId);
@@ -387,6 +388,7 @@ function TaskFormModal({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setFormError('');
     if (!hasValidProject) {
       const msg =
@@ -425,6 +427,7 @@ function TaskFormModal({
       showToast?.(msg, 'error');
       return;
     }
+    setSubmitting(true);
     try {
       if (isMemberLinkOnlyMode) {
         await onSubmit({
@@ -437,12 +440,14 @@ function TaskFormModal({
       }
     } catch (err) {
       setFormError(err?.message || (isEn ? 'Could not save task.' : 'Không thể lưu công việc.'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
     <div className="modal-overlay open" onClick={onClose}>
-      <div className="modal-window" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
+      <div className="modal-window" role="dialog" aria-modal="true" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h3>
             {isMemberLinkOnlyMode
@@ -497,7 +502,7 @@ function TaskFormModal({
               </div>
             )}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <label className="form-label">{isEn ? 'Project' : 'Dự án'} *</label>
                 <select
                   className="form-control"
@@ -524,7 +529,7 @@ function TaskFormModal({
                   ))}
                 </select>
               </div>
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <label className="form-label">{t('col_type')}</label>
                 <select
                   className="form-control"
@@ -596,7 +601,7 @@ function TaskFormModal({
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <label className="form-label">{t('col_assignee')}</label>
                 <select
                   className="form-control"
@@ -625,7 +630,7 @@ function TaskFormModal({
                   </small>
                 )}
               </div>
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <label className="form-label">Sprint</label>
                 <select
                   className="form-control"
@@ -641,7 +646,7 @@ function TaskFormModal({
                   ))}
                 </select>
               </div>
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <label className="form-label">Epic</label>
                 <select
                   className="form-control"
@@ -720,10 +725,10 @@ function TaskFormModal({
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={!canSubmitTask}
+              disabled={!canSubmitTask || submitting}
               title={!canSubmitTask ? (isEn ? 'Requires Owner or Deputy permission' : 'Cần quyền Chủ/Phó dự án') : undefined}
             >
-              {t('save')}
+              {submitting ? (isEn ? 'Saving...' : 'Đang lưu...') : t('save')}
             </button>
           </div>
         </form>
@@ -745,6 +750,7 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, sho
     inviteMembersText: '',
   });
   const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const handleCourseChange = (code) => {
     const matched = courses.find((c) => c.code === code);
@@ -757,7 +763,7 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, sho
 
   return (
     <div className="modal-overlay open" onClick={onClose}>
-      <div className="modal-window" style={{ maxWidth: 540 }} onClick={(e) => e.stopPropagation()}>
+      <div className="modal-window" role="dialog" aria-modal="true" style={{ maxWidth: 540 }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h3>
             {mode === 'edit-project'
@@ -774,6 +780,7 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, sho
         <form
           onSubmit={async (e) => {
             e.preventDefault();
+            if (submitting) return;
             setFormError('');
             if (!form.name.trim()) {
               const msg = isEn
@@ -793,6 +800,7 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, sho
                 fullName: username,
                 roleInGroup: 'MEMBER',
               }));
+            setSubmitting(true);
             try {
               await onSubmit({
                 ...form,
@@ -804,6 +812,8 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, sho
               });
             } catch (err) {
               setFormError(err?.message || (isEn ? 'Could not save project.' : 'Không thể lưu dự án.'));
+            } finally {
+              setSubmitting(false);
             }
           }}
         >
@@ -884,8 +894,8 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, sho
             <button type="button" className="btn btn-secondary" onClick={onClose}>
               {t('cancel')}
             </button>
-            <button type="submit" className="btn btn-primary">
-              {t('save')}
+            <button type="submit" className="btn btn-primary" disabled={submitting}>
+              {submitting ? (isEn ? 'Saving...' : 'Đang lưu...') : t('save')}
             </button>
           </div>
         </form>
@@ -903,6 +913,7 @@ function CourseFormModal({ onClose, onSubmit, showToast, isEn, t }) {
     credits: 3,
   });
   const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   return (
     <div className="modal-overlay open" onClick={onClose}>
@@ -1011,10 +1022,11 @@ function SprintFormModal({ projects, selectedProjectId, onClose, onSubmit, showT
     status: 'PLANNED',
   });
   const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   return (
     <div className="modal-overlay open" onClick={onClose}>
-      <div className="modal-window" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
+      <div className="modal-window" role="dialog" aria-modal="true" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h3>{isEn ? 'Create New Sprint' : 'Tạo chu kỳ Sprint mới'}</h3>
           <button type="button" className="modal-close-btn" onClick={onClose}>
@@ -1025,6 +1037,7 @@ function SprintFormModal({ projects, selectedProjectId, onClose, onSubmit, showT
         <form
           onSubmit={async (e) => {
             e.preventDefault();
+            if (submitting) return;
             setFormError('');
             if (!form.projectId || !projects.some((p) => p.id === form.projectId)) {
               const msg = isEn
@@ -1058,11 +1071,14 @@ function SprintFormModal({ projects, selectedProjectId, onClose, onSubmit, showT
               showToast?.(msg, 'error');
               return;
             }
+            setSubmitting(true);
             try {
               await onSubmit({ ...form, name: form.name.trim() });
               onClose();
             } catch (err) {
               setFormError(err?.message || (isEn ? 'Could not create sprint.' : 'Không thể tạo chu kỳ Sprint.'));
+            } finally {
+              setSubmitting(false);
             }
           }}
         >
@@ -1149,8 +1165,8 @@ function SprintFormModal({ projects, selectedProjectId, onClose, onSubmit, showT
             <button type="button" className="btn btn-secondary" onClick={onClose}>
               {t('cancel')}
             </button>
-            <button type="submit" className="btn btn-primary">
-              {t('save')}
+            <button type="submit" className="btn btn-primary" disabled={submitting}>
+              {submitting ? (isEn ? 'Saving...' : 'Đang lưu...') : t('save')}
             </button>
           </div>
         </form>
@@ -1168,7 +1184,7 @@ function CompleteSprintModal({ sprint, sprints, tasks, onClose, onConfirm, isEn 
 
   return (
     <div className="modal-overlay open" onClick={onClose}>
-      <div className="modal-window" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
+      <div className="modal-window" role="dialog" aria-modal="true" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h3>{isEn ? `Complete ${sprint.name}` : `Hoàn thành ${sprint.name}`}</h3>
           <button type="button" className="modal-close-btn" onClick={onClose}>
@@ -1222,6 +1238,7 @@ function EpicFormModal({ projects, selectedProjectId, onClose, onSubmit, showToa
     summary: '',
   });
   const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   return (
     <div className="modal-overlay open" onClick={onClose}>
@@ -1324,6 +1341,7 @@ function InitiativeFormModal({ projects, selectedProjectId, onClose, onSubmit, s
     targetDate: '2026-12-30',
   });
   const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   return (
     <div className="modal-overlay open" onClick={onClose}>
@@ -1436,10 +1454,11 @@ function RepoFormModal({ projects, selectedProjectId, initialRepo, onClose, show
     defaultBranch: initialRepo?.defaultBranch || 'Tài liệu',
   });
   const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   return (
     <div className="modal-overlay open" onClick={onClose}>
-      <div className="modal-window" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
+      <div className="modal-window" role="dialog" aria-modal="true" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h3>
             {isEdit
@@ -1456,8 +1475,9 @@ function RepoFormModal({ projects, selectedProjectId, initialRepo, onClose, show
         </div>
         <form
           noValidate
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
+            if (submitting) return;
             setFormError('');
             if (!form.projectId) {
               const msg = isEn ? 'Please select or create a project first.' : 'Vui lòng tạo hoặc chọn dự án trước.';
@@ -1481,8 +1501,15 @@ function RepoFormModal({ projects, selectedProjectId, initialRepo, onClose, show
               showToast?.(msg, 'error');
               return;
             }
-            onSubmit({ ...form, name: form.name.trim(), url: normalizeExternalUrl(form.url) });
-            onClose();
+            setSubmitting(true);
+            try {
+              await onSubmit({ ...form, name: form.name.trim(), url: normalizeExternalUrl(form.url) });
+              onClose();
+            } catch (err) {
+              setFormError(err?.message || (isEn ? 'Could not save resource link.' : 'Không thể lưu liên kết.'));
+            } finally {
+              setSubmitting(false);
+            }
           }}
         >
           <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
@@ -1573,8 +1600,8 @@ function RepoFormModal({ projects, selectedProjectId, initialRepo, onClose, show
             <button type="button" className="btn btn-secondary" onClick={onClose}>
               {t('cancel')}
             </button>
-            <button type="submit" className="btn btn-primary">
-              {t('save')}
+            <button type="submit" className="btn btn-primary" disabled={submitting}>
+              {submitting ? (isEn ? 'Saving...' : 'Đang lưu...') : t('save')}
             </button>
           </div>
         </form>

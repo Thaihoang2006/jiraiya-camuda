@@ -74,8 +74,22 @@ export default function Topbar() {
     };
   }, [openModal]);
 
+  useEffect(() => {
+    setNotifOpen(false);
+    setUserMenuOpen(false);
+  }, [route.tab, route.param]);
+
   const unreadCount = notifications.filter((n) => n.unread).length + invitations.length;
+  const pendingInviteProjIds = new Set((invitations || []).map((inv) => String(inv.projectId)));
   const filteredNotifications = notifications.filter((n) => {
+    if (
+      String(n.targetType || '').toUpperCase() === 'PROJECT' &&
+      pendingInviteProjIds.has(String(n.targetId)) &&
+      (String(n.title || '').toLowerCase().includes('lời mời') ||
+        String(n.titleEn || '').toLowerCase().includes('invitation'))
+    ) {
+      return false;
+    }
     if (notifTab === 'unread') return Boolean(n.unread);
     if (notifTab === 'action') return n.type === 'warning';
     return true;
@@ -107,10 +121,13 @@ export default function Topbar() {
           <select
             id="global-project-context-select"
             className="project-context-select"
-            value={selectedProjectId}
+            value={selectedProjectId || ''}
             onChange={(e) => setSelectedProjectId(e.target.value)}
             aria-label="Select project"
           >
+            {projects.length === 0 && (
+              <option value="">{isEn ? '-- Select a project --' : '-- Chọn dự án --'}</option>
+            )}
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.id} · {p.name}

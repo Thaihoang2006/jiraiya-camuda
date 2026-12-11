@@ -146,15 +146,7 @@ export function isProjectLeaderOrAssigner(task, session, project) {
   const role = String(session.role || '').toUpperCase();
   if (role.includes('ADMIN')) return true;
 
-  if (canManageProject(project, session)) return true;
-
-  const myEmail = String(session.email || '').trim().toLowerCase();
-  const myName = String(session.name || '').trim().toLowerCase();
-  const assignedBy = String(task?.assignedBy || '').trim().toLowerCase();
-  if (assignedBy && ((myEmail && assignedBy === myEmail) || (myName && assignedBy === myName))) {
-    return true;
-  }
-  return false;
+  return canManageProject(project, session);
 }
 
 export function canUserTransitionTask(task, targetRawStatus, session, project, isEn = false) {
@@ -182,12 +174,12 @@ export function canUserTransitionTask(task, targetRawStatus, session, project, i
   }
 
   if (current === 'IN_REVIEW' || current === 'TESTING' || current === 'DONE') {
-    if (isProjectLeaderOrAssigner(task, session, project)) return { allowed: true };
+    if (canManageProject(project, session)) return { allowed: true };
     return {
       allowed: false,
       reason: isEn
-        ? 'Only the project leader, deputy lead, or assigner can review, test, and mark tasks as Done.'
-        : 'Chỉ Chủ dự án, Phó dự án hoặc người giao việc mới có quyền duyệt từ Chờ duyệt → Kiểm thử → Hoàn thành.',
+        ? 'Only the project owner or deputy lead can review, test, and mark tasks as Done.'
+        : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền duyệt từ Chờ duyệt → Kiểm thử → Hoàn thành.',
     };
   }
 

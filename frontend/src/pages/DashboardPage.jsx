@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { canManageProject, cleanSprintName, getInitials, normalizeWorkflowStage } from '../utils/workflow';
+import { canManageProject, cleanSprintName, getInitials, getUserProjectRole, isTaskAssignee, normalizeWorkflowStage } from '../utils/workflow';
 
 export default function DashboardPage() {
   const {
@@ -56,8 +56,7 @@ export default function DashboardPage() {
   );
   const attentionCount = new Set([...overdueTasks.map((x) => x.id), ...highPriorityTasks.map((x) => x.id)]).size;
 
-  const myName = session?.name || 'Thái Hoàng Nguyễn';
-  const myTasks = uncompletedTasks.filter((item) => (item.assignee || '').includes(myName));
+  const myTasks = uncompletedTasks.filter((item) => isTaskAssignee(item, session));
 
   const reviewTasks = filteredTasks.filter((item) => {
     const st = normalizeWorkflowStage(item.status);
@@ -210,12 +209,39 @@ export default function DashboardPage() {
                   style={{
                     fontSize: 11,
                     fontWeight: 700,
-                    background: '#FEF3C7',
-                    color: '#B45309',
-                    border: '1px solid #FCD34D',
+                    background:
+                      activeSprint?.status === 'ACTIVE'
+                        ? '#FEF3C7'
+                        : activeSprint?.status === 'COMPLETED'
+                          ? '#DCFCE7'
+                          : '#EFF6FF',
+                    color:
+                      activeSprint?.status === 'ACTIVE'
+                        ? '#B45309'
+                        : activeSprint?.status === 'COMPLETED'
+                          ? '#15803D'
+                          : '#1D4ED8',
+                    border:
+                      activeSprint?.status === 'ACTIVE'
+                        ? '1px solid #FCD34D'
+                        : activeSprint?.status === 'COMPLETED'
+                          ? '1px solid #86EFAC'
+                          : '1px solid #BFDBFE',
                   }}
                 >
-                  {t('sprint_active')}
+                  {activeSprint?.status === 'ACTIVE'
+                    ? t('sprint_active')
+                    : activeSprint?.status === 'COMPLETED'
+                      ? isEn
+                        ? 'Completed'
+                        : 'Đã hoàn thành'
+                      : activeSprint
+                        ? isEn
+                          ? 'Planned'
+                          : 'Kế hoạch'
+                        : isEn
+                          ? 'None'
+                          : 'Chưa có'}
                 </span>
               </div>
               <button type="button" className="btn btn-sm btn-secondary" onClick={() => navigate('sprint-board')}>
@@ -296,7 +322,15 @@ export default function DashboardPage() {
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>
                       {p.courseName} · {isEn ? 'Role' : 'Vai trò'}:{' '}
-                      <strong>{p.myRole === 'LEADER' ? t('role_leader') : t('role_member')}</strong> ·{' '}
+                      <strong>
+                        {(() => {
+                          const r = getUserProjectRole(p, session);
+                          if (r === 'LEADER') return t('role_leader');
+                          if (r === 'DEPUTY') return t('role_deputy');
+                          return t('role_member');
+                        })()}
+                      </strong>{' '}
+                      ·{' '}
                       {isEn ? 'Due' : 'Hạn nộp'}: {p.dueDate || '2026-12-20'}
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: 600, marginBottom: 4 }}>
