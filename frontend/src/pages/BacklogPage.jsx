@@ -211,9 +211,11 @@ export default function BacklogPage() {
         <div className="epic-panel" id="backlog-epic-sidebar">
           <div className="epic-panel-header">
             <strong style={{ fontSize: 13.5 }}>EPICS</strong>
-            <button type="button" className="btn btn-subtle btn-sm" onClick={() => openModal('create-epic')}>
-              +
-            </button>
+            {isProjectLeader && (
+              <button type="button" className="btn btn-subtle btn-sm" onClick={() => openModal('create-epic')}>
+                +
+              </button>
+            )}
           </div>
           <div className="epic-list">
             <div
@@ -301,6 +303,7 @@ export default function BacklogPage() {
                         <select
                           className="form-control"
                           value={item.sprintId || ''}
+                          disabled={!isProjectLeader}
                           onChange={(e) => updateTask(item.id, { sprintId: e.target.value })}
                           style={{ width: 130, fontSize: 12, padding: '4px 8px' }}
                           aria-label="Move to sprint"

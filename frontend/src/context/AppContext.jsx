@@ -61,21 +61,22 @@ const VALID_TABS = new Set([
   'my-tasks',
 ]);
 
-function buildSelfMember(sess) {
+function buildSelfMember(sess, role = 'MEMBER') {
   const displayName = sess?.name || sess?.email || 'Thành viên';
   const email = sess?.email || '';
   const words = String(displayName).trim().split(/\s+/).filter(Boolean);
   const avatar = words.length >= 2
     ? (words[0][0] + words[words.length - 1][0]).toUpperCase()
     : displayName.slice(0, 2).toUpperCase();
+  const normalizedRole = role === 'LEADER' || role === 'DEPUTY' ? role : 'MEMBER';
   return {
     id: 'MBR-SELF',
     name: displayName,
     email,
-    role: 'LEADER',
-    specialty: sess?.department || 'Thành viên',
+    role: normalizedRole,
+    specialty: sess?.department || (normalizedRole === 'LEADER' ? 'Trưởng nhóm' : normalizedRole === 'DEPUTY' ? 'Phó dự án' : 'Thành viên'),
     avatar,
-    status: 'active',
+    status: 'ACTIVE',
   };
 }
 
@@ -128,7 +129,7 @@ function buildEmptyWorkspaceForUser(sess) {
 
 function normalizeProject(raw) {
   const membersArr = Array.isArray(raw.members) ? raw.members : [];
-  const roleStr = String(raw.myRole || raw.role || 'LEADER').toUpperCase();
+  const roleStr = String(raw.myRole || raw.role || 'MEMBER').toUpperCase();
   const isLeader = roleStr.includes('LEADER') || roleStr.includes('TRƯỞNG');
   const isDeputy = !isLeader && (roleStr === 'DEPUTY' || roleStr.includes('PHÓ'));
   return {
@@ -689,11 +690,11 @@ export function AppProvider({ children }) {
       const membersByProjectId = new Map(memberEntries);
 
       const currentEmail = String(session?.email || '').trim().toLowerCase();
+      const currentName = String(session?.name || '').trim().toLowerCase();
       const isCustomUser = Boolean(currentEmail && !SEEDED_USERNAMES.has(currentEmail));
 
       setWorkspace((prev) => {
         if (isCustomUser) {
-          const selfMember = buildSelfMember(session);
           const prevProjectsById = new Map(
             (Array.isArray(prev.projects) ? prev.projects : []).map((p) => [p.id, p])
           );
@@ -703,20 +704,23 @@ export function AppProvider({ children }) {
             const prevProj = prevProjectsById.get(norm.id);
             const remoteMembers = membersByProjectId.get(norm.id) || [];
             const myRemoteMember = remoteMembers.find(
-              (m) => String(m.email || '').trim().toLowerCase() === currentEmail
+              (m) =>
+                (currentEmail && String(m.email || '').trim().toLowerCase() === currentEmail) ||
+                (currentName && String(m.name || '').trim().toLowerCase() === currentName)
             );
             if (myRemoteMember && String(myRemoteMember.status).toUpperCase() === 'PENDING') {
               return;
             }
+            const isOwnerByUsername = Boolean(
+              currentEmail && norm.leaderUsername && String(norm.leaderUsername).trim().toLowerCase() === currentEmail
+            );
+            const myRole = isOwnerByUsername ? 'LEADER' : myRemoteMember?.role || 'MEMBER';
             const mergedMembers =
               remoteMembers.length > 0
                 ? remoteMembers
                 : Array.isArray(prevProj?.members) && prevProj.members.length > 0
                   ? prevProj.members
-                  : [selfMember];
-            const myRole =
-              myRemoteMember?.role ||
-              (String(norm.leaderUsername || '').trim().toLowerCase() === currentEmail ? 'LEADER' : norm.myRole || 'MEMBER');
+                  : [buildSelfMember(session, myRole)];
             nextProjectsById.set(norm.id, {
               ...(prevProj || {}),
               ...norm,
@@ -751,7 +755,7 @@ export function AppProvider({ children }) {
             ? prev.selectedProjectId
             : nextProjects[0]?.id || '';
           const activeMembers =
-            nextProjects.find((p) => p.id === selectedProjectId)?.members || [selfMember];
+            nextProjects.find((p) => p.id === selectedProjectId)?.members || [buildSelfMember(session, 'MEMBER')];
 
           const mergedIds = new Set(remoteNotifications.map((n) => n.id));
           const localOnlyNotifs = (prev.notifications || []).filter((n) => !mergedIds.has(n.id));
@@ -1115,23 +1119,34 @@ export function AppProvider({ children }) {
         comments: [],
       });
 
-      setWorkspace((prev) => ({
-        ...prev,
-        tasks: [newTask, ...prev.tasks],
-      }));
-
-      showToast(isEn ? `Created issue ${newTask.id}` : `Đã tạo công việc ${newTask.id}`, 'success');
-
+      let savedTask = newTask;
       try {
-        await api.createTask({
+        const created = await api.createTask({
           ...newTask,
           assignedTo: newTask.assignee,
           assignedBy: session?.email || session?.name || '',
         });
-      } catch {
-        // ignore
+        if (created && created.id) {
+          savedTask = normalizeTask({ ...newTask, ...created });
+        }
+      } catch (err) {
+        const isSeededDemo = Boolean(session?.email && SEEDED_USERNAMES.has(String(session.email).toLowerCase()));
+        if (err?.status || !isSeededDemo) {
+          const msg =
+            err?.message ||
+            (isEn ? 'You do not have permission to create tasks.' : 'Bạn không có quyền tạo công việc này.');
+          showToast(msg, 'error');
+          throw err;
+        }
       }
-      return newTask;
+
+      setWorkspace((prev) => ({
+        ...prev,
+        tasks: [savedTask, ...prev.tasks],
+      }));
+
+      showToast(isEn ? `Created issue ${savedTask.id}` : `Đã tạo công việc ${savedTask.id}`, 'success');
+      return savedTask;
     },
     [workspace.projects, workspace.tasks, isEn, session, showToast]
   );
@@ -1231,22 +1246,22 @@ export function AppProvider({ children }) {
         );
         return;
       }
-      let targetDbId = taskId;
-      setWorkspace((prev) => {
-        const found = prev.tasks.find((t) => String(t.id) === String(taskId));
-        if (found) targetDbId = found.dbId || found.id;
-        return {
-          ...prev,
-          tasks: prev.tasks.filter((t) => String(t.id) !== String(taskId)),
-        };
-      });
-      if (drawerTaskId === taskId) setDrawerTaskId(null);
-      showToast(isEn ? `Deleted ${taskId}` : `Đã xóa công việc ${taskId}`, 'info');
+      const targetDbId = targetTask?.dbId || taskId;
       try {
         await api.deleteTask(targetDbId);
-      } catch {
-        // ignore
+      } catch (err) {
+        const isSeededDemo = Boolean(session?.email && SEEDED_USERNAMES.has(String(session.email).toLowerCase()));
+        if (err?.status || !isSeededDemo) {
+          showToast(err?.message || (isEn ? 'Could not delete task.' : 'Không thể xóa công việc.'), 'error');
+          return;
+        }
       }
+      setWorkspace((prev) => ({
+        ...prev,
+        tasks: prev.tasks.filter((t) => String(t.id) !== String(taskId)),
+      }));
+      if (drawerTaskId === taskId) setDrawerTaskId(null);
+      showToast(isEn ? `Deleted ${taskId}` : `Đã xóa công việc ${taskId}`, 'info');
     },
     [workspace.tasks, workspace.projects, session, drawerTaskId, isEn, showToast]
   );
@@ -1517,7 +1532,7 @@ export function AppProvider({ children }) {
     async (projInput) => {
       const nextNum = workspace.projects.length + 1;
       const leaderDisplay = session?.name || session?.email || '';
-      const selfMember = buildSelfMember({ ...(session || {}), name: leaderDisplay });
+      const selfMember = buildSelfMember({ ...(session || {}), name: leaderDisplay }, 'LEADER');
       const newProj = normalizeProject({
         id: `PRJ-0${nextNum}-${Date.now().toString().slice(-3)}`,
         courseCode: projInput.courseCode || '',
@@ -1684,30 +1699,50 @@ export function AppProvider({ children }) {
         startDate,
         endDate,
       };
+      let savedSprint = newSprint;
+      try {
+        const created = await api.createSprint(newSprint);
+        if (created && created.id) {
+          savedSprint = { ...created, name: cleanSprintName(created.name) };
+        }
+      } catch (err) {
+        const isSeededDemo = Boolean(session?.email && SEEDED_USERNAMES.has(String(session.email).toLowerCase()));
+        if (err?.status || !isSeededDemo) {
+          const msg =
+            err?.message ||
+            (isEn ? 'You do not have permission to create sprints.' : 'Bạn không có quyền tạo chu kỳ Sprint.');
+          showToast(msg, 'error');
+          throw err;
+        }
+      }
       setWorkspace((prev) => ({
         ...prev,
-        sprints: [...prev.sprints, newSprint],
+        sprints: [...prev.sprints, savedSprint],
       }));
-      showToast(isEn ? `Created sprint "${newSprint.name}"` : `Đã tạo chu kỳ "${newSprint.name}"`, 'success');
-      try {
-        await api.createSprint(newSprint);
-      } catch {
-        // ignore if offline
-      }
-      return newSprint;
+      showToast(isEn ? `Created sprint "${savedSprint.name}"` : `Đã tạo chu kỳ "${savedSprint.name}"`, 'success');
+      return savedSprint;
     },
-    [workspace.selectedProjectId, workspace.projects, isEn, showToast]
+    [workspace.selectedProjectId, workspace.projects, session, isEn, showToast]
   );
 
   const startSprint = useCallback(
     (sprintId) => {
+      const target = workspace.sprints.find((s) => s.id === sprintId);
+      const targetProj = workspace.projects.find((p) => p.id === target?.projectId);
+      if (targetProj && !canManageProject(targetProj, session)) {
+        showToast(
+          isEn ? 'Only Project Owner or Deputy Lead can start Sprints.' : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền bắt đầu Sprint.',
+          'error'
+        );
+        return;
+      }
       setWorkspace((prev) => {
-        const target = prev.sprints.find((s) => s.id === sprintId);
-        if (!target) return prev;
+        const sp = prev.sprints.find((s) => s.id === sprintId);
+        if (!sp) return prev;
         return {
           ...prev,
           sprints: prev.sprints.map((s) => {
-            if (s.projectId !== target.projectId) return s;
+            if (s.projectId !== sp.projectId) return s;
             if (s.id === sprintId) return { ...s, status: 'ACTIVE' };
             if (s.status === 'ACTIVE') return { ...s, status: 'PLANNED' };
             return s;
@@ -1717,11 +1752,20 @@ export function AppProvider({ children }) {
       });
       showToast(isEn ? 'Sprint started!' : 'Đã bắt đầu chu kỳ Sprint!', 'success');
     },
-    [isEn, showToast]
+    [workspace.sprints, workspace.projects, session, isEn, showToast]
   );
 
   const completeSprint = useCallback(
     (sprintId, moveIncompleteTo = 'backlog') => {
+      const target = workspace.sprints.find((s) => s.id === sprintId);
+      const targetProj = workspace.projects.find((p) => p.id === target?.projectId);
+      if (targetProj && !canManageProject(targetProj, session)) {
+        showToast(
+          isEn ? 'Only Project Owner or Deputy Lead can complete Sprints.' : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền đóng Sprint.',
+          'error'
+        );
+        return;
+      }
       setWorkspace((prev) => ({
         ...prev,
         sprints: prev.sprints.map((s) => (s.id === sprintId ? { ...s, status: 'COMPLETED' } : s)),
@@ -1735,7 +1779,7 @@ export function AppProvider({ children }) {
       }));
       showToast(isEn ? 'Sprint completed!' : 'Đã hoàn thành chu kỳ Sprint!', 'success');
     },
-    [isEn, showToast]
+    [workspace.sprints, workspace.projects, session, isEn, showToast]
   );
 
   const addEpic = useCallback(
@@ -1822,13 +1866,9 @@ export function AppProvider({ children }) {
         lastSync: isEn ? 'Just now' : 'Vừa xong',
         openPrs: 0,
       });
-      setWorkspace((prev) => ({
-        ...prev,
-        repositories: [newRepo, ...prev.repositories],
-      }));
-      showToast(isEn ? `Linked resource ${newRepo.name}` : `Đã liên kết tài nguyên ${newRepo.name}`, 'success');
+      let savedRepo = newRepo;
       try {
-        await api.createRepository({
+        const created = await api.createRepository({
           id: newRepo.id,
           projectId: newRepo.projectId,
           name: newRepo.name,
@@ -1836,10 +1876,22 @@ export function AppProvider({ children }) {
           providerType: newRepo.provider,
           defaultBranch: newRepo.defaultBranch,
         });
-      } catch {
-        // ignore
+        if (created && created.id) {
+          savedRepo = normalizeRepo({ ...newRepo, ...created });
+        }
+      } catch (err) {
+        const isSeededDemo = Boolean(session?.email && SEEDED_USERNAMES.has(String(session.email).toLowerCase()));
+        if (err?.status || !isSeededDemo) {
+          showToast(err?.message || (isEn ? 'Could not add resource.' : 'Không thể thêm tài nguyên.'), 'error');
+          return null;
+        }
       }
-      return newRepo;
+      setWorkspace((prev) => ({
+        ...prev,
+        repositories: [savedRepo, ...prev.repositories],
+      }));
+      showToast(isEn ? `Linked resource ${savedRepo.name}` : `Đã liên kết tài nguyên ${savedRepo.name}`, 'success');
+      return savedRepo;
     },
     [workspace.selectedProjectId, workspace.projects, session, isEn, showToast]
   );
@@ -1868,6 +1920,20 @@ export function AppProvider({ children }) {
       const cleanUrl = hasUrlUpdate
         ? normalizeExternalUrl(patch.url ?? patch.cloneUrl)
         : undefined;
+      try {
+        await api.updateRepository(repoId, {
+          name: patch.name?.trim(),
+          ...(cleanUrl !== undefined ? { cloneUrl: cleanUrl } : {}),
+          ...(patch.defaultBranch !== undefined ? { defaultBranch: patch.defaultBranch } : {}),
+          ...(patch.provider !== undefined ? { providerType: patch.provider } : {}),
+        });
+      } catch (err) {
+        const isSeededDemo = Boolean(session?.email && SEEDED_USERNAMES.has(String(session.email).toLowerCase()));
+        if (err?.status || !isSeededDemo) {
+          showToast(err?.message || (isEn ? 'Could not update resource.' : 'Không thể cập nhật tài nguyên.'), 'error');
+          return;
+        }
+      }
       setWorkspace((prev) => ({
         ...prev,
         repositories: prev.repositories.map((r) =>
@@ -1881,16 +1947,6 @@ export function AppProvider({ children }) {
         ),
       }));
       showToast(isEn ? 'Resource updated!' : 'Đã cập nhật tài nguyên!', 'success');
-      try {
-        await api.updateRepository(repoId, {
-          name: patch.name?.trim(),
-          ...(cleanUrl !== undefined ? { cloneUrl: cleanUrl } : {}),
-          ...(patch.defaultBranch !== undefined ? { defaultBranch: patch.defaultBranch } : {}),
-          ...(patch.provider !== undefined ? { providerType: patch.provider } : {}),
-        });
-      } catch {
-        // ignore
-      }
     },
     [workspace.repositories, workspace.projects, session, isEn, showToast]
   );
@@ -1906,16 +1962,20 @@ export function AppProvider({ children }) {
         );
         return;
       }
+      try {
+        await api.deleteRepository(repoId);
+      } catch (err) {
+        const isSeededDemo = Boolean(session?.email && SEEDED_USERNAMES.has(String(session.email).toLowerCase()));
+        if (err?.status || !isSeededDemo) {
+          showToast(err?.message || (isEn ? 'Could not remove resource.' : 'Không thể gỡ tài nguyên.'), 'error');
+          return;
+        }
+      }
       setWorkspace((prev) => ({
         ...prev,
         repositories: prev.repositories.filter((r) => String(r.id) !== String(repoId)),
       }));
       showToast(isEn ? 'Resource removed' : 'Đã gỡ liên kết tài nguyên', 'info');
-      try {
-        await api.deleteRepository(repoId);
-      } catch {
-        // ignore
-      }
     },
     [workspace.repositories, workspace.projects, session, isEn, showToast]
   );
