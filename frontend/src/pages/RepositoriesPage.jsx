@@ -5,8 +5,6 @@ import { useLanguage } from '../context/LanguageContext';
 export default function RepositoriesPage() {
   const {
     repositories,
-    pullRequests,
-    commits,
     selectedProjectId,
     navigate,
     openModal,
@@ -54,8 +52,8 @@ export default function RepositoriesPage() {
           <div className="card" style={{ padding: 24, gridColumn: '1 / -1', textAlign: 'center' }}>
             <p style={{ color: 'var(--text-muted)', marginBottom: 12 }}>
               {isEn
-                ? 'No repositories linked to this project yet.'
-                : 'Chưa có kho mã nguồn nào được liên kết cho dự án này.'}
+                ? 'No resources or links added to this project yet.'
+                : 'Chưa có tài nguyên hoặc liên kết nào cho dự án này.'}
             </p>
             <button type="button" className="btn btn-primary btn-sm" onClick={() => openModal('link-repo')}>
               {t('repos_btn_link')}
@@ -63,19 +61,16 @@ export default function RepositoriesPage() {
           </div>
         ) : (
           projectRepos.map((repo) => {
-            const repoPrs = pullRequests.filter((pr) => pr.repoId === repo.id);
-            const repoCommits = commits.filter((c) => c.repoId === repo.id);
             return (
               <div key={repo.id} className="course-card">
                 <div className="course-card-header">
                   <span className="course-code">{repo.provider}</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span className="badge badge-blue">{repoPrs.length || repo.openPrs} PR</span>
                     <button
                       type="button"
                       className="btn btn-subtle btn-sm"
                       style={{ padding: '2px 7px' }}
-                      title={isEn ? 'Edit repository' : 'Chỉnh sửa'}
+                      title={isEn ? 'Edit resource link' : 'Chỉnh sửa'}
                       onClick={() => openModal('edit-repo', repo)}
                     >
                       {isEn ? 'Edit' : 'Sửa'}
@@ -84,7 +79,7 @@ export default function RepositoriesPage() {
                       type="button"
                       className="btn btn-subtle btn-sm"
                       style={{ color: '#DC2626', padding: '2px 7px' }}
-                      title={isEn ? 'Remove repository' : 'Gỡ liên kết'}
+                      title={isEn ? 'Remove resource link' : 'Gỡ liên kết'}
                       onClick={() => deleteRepository(repo.id)}
                     >
                       ✕
