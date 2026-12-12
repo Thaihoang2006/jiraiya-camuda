@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { normalizeWorkflowStage } from '../utils/workflow';
+import { canManageProject, normalizeWorkflowStage } from '../utils/workflow';
 
 export default function InitiativesPage() {
   const {
+    session,
+    activeProject,
     initiatives,
     tasks,
     selectedProjectId,
@@ -13,6 +15,7 @@ export default function InitiativesPage() {
     deleteInitiative,
   } = useApp();
   const { isEn, t } = useLanguage();
+  const canManage = canManageProject(activeProject, session);
 
   const [tab, setTab] = useState('ALL');
 
@@ -51,14 +54,16 @@ export default function InitiativesPage() {
         </div>
 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => openModal('create-initiative')}
-            style={{ fontSize: 13, fontWeight: 600 }}
-          >
-            {t('init_btn_create')}
-          </button>
+          {canManage && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => openModal('create-initiative')}
+              style={{ fontSize: 13, fontWeight: 600 }}
+            >
+              {t('init_btn_create')}
+            </button>
+          )}
         </div>
       </div>
 
@@ -111,9 +116,11 @@ export default function InitiativesPage() {
           <p style={{ margin: '0 0 20px 0', fontSize: 13.5, color: 'var(--text-muted)' }}>
             {isEn ? 'An initiative groups related issues under one goal.' : 'Mục tiêu giúp nhóm các công việc theo cột mốc quan trọng của dự án.'}
           </p>
-          <button type="button" className="btn btn-primary" onClick={() => openModal('create-initiative')}>
-            {t('init_btn_create')}
-          </button>
+          {canManage && (
+            <button type="button" className="btn btn-primary" onClick={() => openModal('create-initiative')}>
+              {t('init_btn_create')}
+            </button>
+          )}
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -159,15 +166,26 @@ export default function InitiativesPage() {
                     <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                       <kbd style={{ fontSize: 11, padding: '2px 6px' }}>Target: {init.targetDate || 'TBD'}</kbd>
                     </span>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-subtle"
-                      onClick={() => deleteInitiative(init.id)}
-                      style={{ color: '#EF4444' }}
-                      aria-label={t('delete')}
-                    >
-                      {t('delete')}
-                    </button>
+                    {canManage && (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-secondary"
+                          onClick={() => openModal('edit-initiative', init)}
+                        >
+                          {t('edit')}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-subtle"
+                          onClick={() => deleteInitiative(init.id)}
+                          style={{ color: '#EF4444' }}
+                          aria-label={t('delete')}
+                        >
+                          {t('delete')}
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
 

@@ -55,7 +55,7 @@ export default function MembersPage() {
         </p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 18 }}>
+      <div className="form-grid-responsive" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: 18 }}>
         <div className="card" style={{ padding: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <h3 style={{ fontSize: 15.5, fontWeight: 700, margin: 0 }}>

@@ -455,6 +455,15 @@ public class TeamFlowService {
         }
     }
 
+    private boolean existsInDb(Class<?> entityClass, String id) {
+        if (entityManager == null || id == null) return false;
+        try {
+            return entityManager.find(entityClass, id) != null;
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
     private void persistToDb(Object entity) {
         if (entityManager != null) {
             try {
@@ -506,6 +515,12 @@ public class TeamFlowService {
             repoMap.clear();
             for (Repository r : dbRepos) {
                 repoMap.put(r.getId(), r);
+            }
+
+            List<ChatMessageItem> dbChats = entityManager.createQuery("SELECT c FROM ChatMessageItem c ORDER BY c.sentAt ASC", ChatMessageItem.class).getResultList();
+            chatMap.clear();
+            for (ChatMessageItem cm : dbChats) {
+                chatMap.computeIfAbsent(cm.getProjectId(), k -> new ArrayList<>()).add(cm);
             }
 
             seedDefaultEventsAndChats();
@@ -1113,10 +1128,20 @@ public class TeamFlowService {
         String requestedAssignee = wrapper.getAssignedTo() != null ? wrapper.getAssignedTo() : currentUsername;
         validateAssigneeAccepted(resolvedProjectId, requestedAssignee);
 
-        String id = wrapper.getId();
-        if (id == null || id.trim().isEmpty()) {
-            id = "TSK-" + (100 + taskMap.size() + 1);
+        String requestedId = wrapper.getId() != null ? wrapper.getId().trim() : "";
+        boolean idExists = !requestedId.isEmpty() && (taskMap.containsKey(requestedId) || existsInDb(TaskItem.class, requestedId));
+        String id = (!requestedId.isEmpty() && !idExists) ? requestedId : null;
+        if (id == null) {
+            int seq = 100 + taskMap.size() + 1;
+            id = "TSK-" + seq;
+            while (taskMap.containsKey(id) || existsInDb(TaskItem.class, id)) {
+                seq++;
+                id = "TSK-" + seq;
+            }
         }
+        String resolvedIssueKey = (!idExists && wrapper.getIssueKey() != null && !wrapper.getIssueKey().trim().isEmpty())
+                ? wrapper.getIssueKey().trim()
+                : id;
 
         TaskItem task = new TaskItem(
                 id,
@@ -1125,14 +1150,14 @@ public class TeamFlowService {
                 wrapper.getDescription(),
                 requestedAssignee,
                 wrapper.getAssignedBy() != null ? wrapper.getAssignedBy() : currentUsername,
-                wrapper.getDueDate() != null ? wrapper.getDueDate() : "2026-11-15",
+                wrapper.getDueDate() != null ? wrapper.getDueDate() : java.time.LocalDate.now().plusDays(14).toString(),
                 wrapper.getPriority() != null ? wrapper.getPriority() : "MEDIUM",
                 wrapper.getStatus() != null ? wrapper.getStatus() : "TODO"
         );
         task.setChecklistJson(wrapper.getChecklistJson());
 
         // Jira Issue Fields
-        task.setIssueKey(wrapper.getIssueKey() != null ? wrapper.getIssueKey() : "TF-" + (100 + taskMap.size() + 1));
+        task.setIssueKey(resolvedIssueKey);
         task.setIssueType(wrapper.getIssueType() != null ? wrapper.getIssueType().toUpperCase() : "TASK");
         task.setEpicKey(wrapper.getEpicKey());
         task.setParentId(wrapper.getParentId());
@@ -1712,9 +1737,16 @@ public class TeamFlowService {
         }
         validateSprintDates(wrapper.getStartDate(), wrapper.getEndDate(), isHttpReq);
 
-        String id = wrapper.getId();
-        if (id == null || id.trim().isEmpty()) {
-            id = "SPR-0" + (sprintMap.size() + 1);
+        String requestedId = wrapper.getId() != null ? wrapper.getId().trim() : "";
+        boolean idExists = !requestedId.isEmpty() && (sprintMap.containsKey(requestedId) || existsInDb(Sprint.class, requestedId));
+        String id = (!requestedId.isEmpty() && !idExists) ? requestedId : null;
+        if (id == null) {
+            int seq = sprintMap.size() + 1;
+            id = "SPR-0" + seq;
+            while (sprintMap.containsKey(id) || existsInDb(Sprint.class, id)) {
+                seq++;
+                id = "SPR-0" + seq;
+            }
         }
         Sprint sprint = new Sprint(
                 id,
@@ -2008,17 +2040,29 @@ public class TeamFlowService {
         String pid = wrapper.getProjectId() != null ? wrapper.getProjectId() : "PRJ-01";
         List<ChatMessageItem> list = chatMap.computeIfAbsent(pid, k -> new ArrayList<>());
 
-        String id = "MSG-" + (list.size() + 1);
+        String senderName = fullName != null ? fullName.trim() : "";
+        if ((senderName.isEmpty() || senderName.equalsIgnoreCase(String.valueOf(username))) && customUserDetailsService != null && username != null) {
+            CustomUserDetailsService.UserInfo info = customUserDetailsService.findUserInfo(username);
+            if (info != null && info.getFullName() != null && !info.getFullName().trim().isEmpty()) {
+                senderName = info.getFullName().trim();
+            }
+        }
+        if (senderName.isEmpty()) {
+            senderName = username != null ? username : "Thành viên";
+        }
+
+        String id = "MSG-" + System.currentTimeMillis() + "-" + (list.size() + 1);
         ChatMessageItem msg = new ChatMessageItem(
                 id,
                 pid,
                 username != null ? username : "anonymous",
-                fullName != null ? fullName : username,
+                senderName,
                 role != null ? role : "MEMBER",
-                wrapper.getContent()
+                wrapper.getContent().trim()
         );
 
         list.add(msg);
+        persistToDb(msg);
         return msg;
     }
 }

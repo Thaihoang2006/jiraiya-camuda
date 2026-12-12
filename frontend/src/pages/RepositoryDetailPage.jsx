@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { canManageProject, getWorkflowStageLabel, normalizeWorkflowStage } from '../utils/workflow';
+import { canManageProject, getWorkflowStageLabel, normalizeWorkflowStage, resolveAssigneeDisplay } from '../utils/workflow';
 
 const STAGE_BADGE_MAP = {
   DONE: 'badge-green',
@@ -19,6 +19,7 @@ export default function RepositoryDetailPage() {
     route,
     repositories,
     projects,
+    members = [],
     tasks,
     navigate,
     openDrawer,
@@ -235,7 +236,8 @@ export default function RepositoryDetailPage() {
                     </div>
                     {task.assignee && (
                       <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
-                        {isEn ? 'Assignee:' : 'Phụ trách:'} {task.assignee}
+                        {isEn ? 'Assignee:' : 'Phụ trách:'}{' '}
+                        {resolveAssigneeDisplay(task.assignee, members, projects, task.projectId)}
                       </div>
                     )}
                   </button>

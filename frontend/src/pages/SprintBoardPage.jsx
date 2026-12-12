@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { canManageProject, cleanSprintName, getWorkflowStageLabel, normalizeWorkflowStage, STAGES } from '../utils/workflow';
+import { canManageProject, cleanSprintName, getWorkflowStageLabel, normalizeWorkflowStage, resolveAssigneeDisplay, STAGES } from '../utils/workflow';
 import IssueCard from '../components/IssueCard';
 
 const BOARD_COLUMNS = [
@@ -17,6 +17,7 @@ export default function SprintBoardPage() {
     session,
     activeProject,
     projects = [],
+    members = [],
     sprints,
     epics,
     tasks,
@@ -296,7 +297,7 @@ export default function SprintBoardPage() {
             <option value="ALL">{t('filter_all_members')}</option>
             {assignees.map((name) => (
               <option key={name} value={name}>
-                {name}
+                {resolveAssigneeDisplay(name, members, projects, selectedProjectId)}
               </option>
             ))}
           </select>
@@ -344,6 +345,7 @@ export default function SprintBoardPage() {
                         key={task.id}
                         task={task}
                         epic={epic}
+                        assigneeDisplay={resolveAssigneeDisplay(task.assignee, members, projects, task.projectId)}
                         onClick={(clicked) => openDrawer(clicked.id)}
                         onDragStart={handleDragStart}
                         onDragEnd={handleDragEnd}
@@ -391,7 +393,7 @@ export default function SprintBoardPage() {
                       <td>
                         <span className="badge badge-blue">{getWorkflowStageLabel(stage, isEn)}</span>
                       </td>
-                      <td>{task.assignee}</td>
+                      <td>{resolveAssigneeDisplay(task.assignee, members, projects, task.projectId)}</td>
                       <td>{task.storyPoints} SP</td>
                     </tr>
                   );

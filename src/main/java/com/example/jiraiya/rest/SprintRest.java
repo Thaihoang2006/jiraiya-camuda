@@ -36,7 +36,7 @@ public interface SprintRest {
     @PutMapping("/{id}")
     @Operation(summary = "Cập nhật thông tin Sprint")
     @PreAuthorize("hasRole('STUDENT') or hasRole('ADMIN')")
-    ResponseEntity<Sprint> updateSprint(@PathVariable String id, @Valid @RequestBody SprintWrapper wrapper);
+    ResponseEntity<Sprint> updateSprint(@PathVariable String id, @RequestBody SprintWrapper wrapper);
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Xóa một Sprint")

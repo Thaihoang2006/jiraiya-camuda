@@ -51,6 +51,7 @@ export default function Topbar() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifTab, setNotifTab] = useState('all');
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [quickSearchText, setQuickSearchText] = useState('');
 
   const notifRef = useRef(null);
   const userRef = useRef(null);
@@ -79,9 +80,8 @@ export default function Topbar() {
     setUserMenuOpen(false);
   }, [route.tab, route.param]);
 
-  const unreadCount = notifications.filter((n) => n.unread).length + invitations.length;
   const pendingInviteProjIds = new Set((invitations || []).map((inv) => String(inv.projectId)));
-  const filteredNotifications = notifications.filter((n) => {
+  const visibleNotifications = notifications.filter((n) => {
     if (
       String(n.targetType || '').toUpperCase() === 'PROJECT' &&
       pendingInviteProjIds.has(String(n.targetId)) &&
@@ -90,6 +90,10 @@ export default function Topbar() {
     ) {
       return false;
     }
+    return true;
+  });
+  const unreadCount = visibleNotifications.filter((n) => n.unread).length + invitations.length;
+  const filteredNotifications = visibleNotifications.filter((n) => {
     if (notifTab === 'unread') return Boolean(n.unread);
     if (notifTab === 'action') return n.type === 'warning';
     return true;
@@ -145,7 +149,7 @@ export default function Topbar() {
         {/* Global Search Trigger */}
         <div
           className="search-wrapper"
-          onClick={() => openModal('global-search')}
+          onClick={() => openModal('global-search', { initialQuery: quickSearchText })}
           style={{ cursor: 'pointer', position: 'relative' }}
         >
           <span className="search-icon-inside" style={{ display: 'inline-flex', alignItems: 'center' }}>
@@ -158,9 +162,16 @@ export default function Topbar() {
             type="text"
             id="global-search-input"
             className="form-control"
+            value={quickSearchText}
             placeholder={t('search_placeholder')}
-            readOnly
-            style={{ cursor: 'pointer', paddingRight: 54 }}
+            onChange={(e) => setQuickSearchText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                openModal('global-search', { initialQuery: quickSearchText });
+              }
+            }}
+            style={{ cursor: 'text', paddingRight: 54 }}
           />
           <kbd
             style={{

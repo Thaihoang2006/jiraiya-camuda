@@ -206,3 +206,28 @@ export function getInitials(name = 'TH') {
     .join('')
     .toUpperCase() || 'TH';
 }
+
+export function resolveAssigneeDisplay(assigneeVal, members = [], projects = [], projectId = null) {
+  const raw = String(assigneeVal || '').trim();
+  if (!raw) return '—';
+  const targetProj = projectId ? projects.find((p) => p.id === projectId) : null;
+  const pool = [
+    ...(Array.isArray(targetProj?.members) ? targetProj.members : []),
+    ...(Array.isArray(members) ? members : []),
+  ];
+  const lower = raw.toLowerCase();
+  const matched = pool.find(
+    (m) =>
+      String(m.email || '').trim().toLowerCase() === lower ||
+      String(m.name || '').trim().toLowerCase() === lower
+  );
+  return matched?.name || raw;
+}
+
+export function formatPriorityLabel(priority, isEn = false) {
+  const p = String(priority || 'Medium').toLowerCase();
+  if (p === 'critical' || p === 'urgent') return isEn ? 'Critical' : 'Khẩn cấp';
+  if (p === 'high') return isEn ? 'High' : 'Cao';
+  if (p === 'low') return isEn ? 'Low' : 'Thấp';
+  return isEn ? 'Medium' : 'Trung bình';
+}

@@ -13,11 +13,28 @@ export default function NotificationsPage() {
   const { isEn, t } = useLanguage();
   const [activeTab, setActiveTab] = useState('all');
 
-  const filteredNotifications = notifications.filter((n) => {
+  const pendingInviteProjIds = new Set((invitations || []).map((inv) => String(inv.projectId)));
+  const visibleNotifications = notifications.filter((n) => {
+    if (
+      String(n.targetType || '').toUpperCase() === 'PROJECT' &&
+      pendingInviteProjIds.has(String(n.targetId)) &&
+      (String(n.title || '').toLowerCase().includes('lời mời') ||
+        String(n.titleEn || '').toLowerCase().includes('invitation'))
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  const actionItems = visibleNotifications.filter((n) => n.type === 'warning');
+  const unreadItems = visibleNotifications.filter((n) => Boolean(n.unread));
+
+  const filteredNotifications = visibleNotifications.filter((n) => {
     if (activeTab === 'unread') return Boolean(n.unread);
     if (activeTab === 'action') return n.type === 'warning';
     return true;
   });
+  const showInvitations = activeTab === 'all' || activeTab === 'action' || activeTab === 'unread';
 
   return (
     <section className="view-section">
@@ -32,18 +49,23 @@ export default function NotificationsPage() {
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
         {[
-          { id: 'all', label: isEn ? `All (${notifications.length})` : `Tất cả (${notifications.length})` },
+          {
+            id: 'all',
+            label: isEn
+              ? `All (${visibleNotifications.length + invitations.length})`
+              : `Tất cả (${visibleNotifications.length + invitations.length})`,
+          },
           {
             id: 'action',
             label: isEn
-              ? `Action needed (${notifications.filter((n) => n.type === 'warning').length})`
-              : `Cần xử lý (${notifications.filter((n) => n.type === 'warning').length})`,
+              ? `Action needed (${actionItems.length + invitations.length})`
+              : `Cần xử lý (${actionItems.length + invitations.length})`,
           },
           {
             id: 'unread',
             label: isEn
-              ? `Unread (${notifications.filter((n) => n.unread).length})`
-              : `Chưa đọc (${notifications.filter((n) => n.unread).length})`,
+              ? `Unread (${unreadItems.length + invitations.length})`
+              : `Chưa đọc (${unreadItems.length + invitations.length})`,
           },
         ].map((tab) => (
           <button
@@ -57,7 +79,7 @@ export default function NotificationsPage() {
         ))}
       </div>
 
-      {invitations.length > 0 && (
+      {showInvitations && invitations.length > 0 && (
         <div className="card" style={{ padding: 16, marginBottom: 16, border: '1px solid rgba(37,99,235,0.28)' }}>
           <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>
             {isEn ? 'Pending Project Invitations' : 'Lời mời tham gia dự án'} ({invitations.length})

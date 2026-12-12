@@ -29,6 +29,7 @@ export default function Modals() {
     completeSprint,
     addEpic,
     addInitiative,
+    updateInitiative,
     addRepository,
     updateRepository,
     showToast,
@@ -42,6 +43,7 @@ export default function Modals() {
   if (type === 'global-search') {
     return (
       <GlobalSearchModal
+        initialQuery={payload?.initialQuery || ''}
         onClose={closeModal}
         tasks={tasks}
         projects={projects}
@@ -171,13 +173,21 @@ export default function Modals() {
     );
   }
 
-  if (type === 'create-initiative') {
+  if (type === 'create-initiative' || type === 'edit-initiative') {
+    const isEditInit = type === 'edit-initiative';
     return (
       <InitiativeFormModal
+        initialInitiative={isEditInit ? payload : null}
         projects={projects}
-        selectedProjectId={selectedProjectId}
+        selectedProjectId={payload?.projectId || selectedProjectId}
         onClose={closeModal}
-        onSubmit={addInitiative}
+        onSubmit={(form) => {
+          if (isEditInit && payload?.id) {
+            updateInitiative(payload.id, form);
+          } else {
+            addInitiative(form);
+          }
+        }}
         showToast={showToast}
         isEn={isEn}
         t={t}
@@ -210,8 +220,8 @@ export default function Modals() {
   return null;
 }
 
-function GlobalSearchModal({ onClose, tasks, projects, repositories, openDrawer, navigate, t, isEn }) {
-  const [query, setQuery] = useState('');
+function GlobalSearchModal({ initialQuery = '', onClose, tasks, projects, repositories, openDrawer, navigate, t, isEn }) {
+  const [query, setQuery] = useState(initialQuery);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -570,10 +580,10 @@ function TaskFormModal({
                   disabled={isMemberLinkOnlyMode}
                   onChange={(e) => setForm({ ...form, priority: e.target.value })}
                 >
-                  <option value="Critical">Critical</option>
-                  <option value="High">High</option>
-                  <option value="Medium">Medium</option>
-                  <option value="Low">Low</option>
+                  <option value="Critical">{isEn ? 'Critical' : 'Khẩn cấp'}</option>
+                  <option value="High">{isEn ? 'High' : 'Cao'}</option>
+                  <option value="Medium">{isEn ? 'Medium' : 'Trung bình'}</option>
+                  <option value="Low">{isEn ? 'Low' : 'Thấp'}</option>
                 </select>
               </div>
               <div>
@@ -778,6 +788,7 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, sho
         </div>
 
         <form
+          noValidate
           onSubmit={async (e) => {
             e.preventDefault();
             if (submitting) return;
@@ -880,7 +891,7 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, sho
             )}
 
             <div>
-              <label className="form-label">{t('task_description')}</label>
+              <label className="form-label">{isEn ? 'Project Description' : 'Mô tả dự án'}</label>
               <textarea
                 rows={3}
                 className="form-control"
@@ -895,7 +906,15 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, sho
               {t('cancel')}
             </button>
             <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {submitting ? (isEn ? 'Saving...' : 'Đang lưu...') : t('save')}
+              {submitting
+                ? isEn
+                  ? 'Saving...'
+                  : 'Đang lưu...'
+                : mode === 'edit-project'
+                  ? t('save')
+                  : isEn
+                    ? 'Create Project'
+                    : 'Tạo dự án'}
             </button>
           </div>
         </form>
@@ -1035,6 +1054,7 @@ function SprintFormModal({ projects, selectedProjectId, onClose, onSubmit, showT
         </div>
 
         <form
+          noValidate
           onSubmit={async (e) => {
             e.preventDefault();
             if (submitting) return;
@@ -1332,29 +1352,40 @@ function EpicFormModal({ projects, selectedProjectId, onClose, onSubmit, showToa
   );
 }
 
-function InitiativeFormModal({ projects, selectedProjectId, onClose, onSubmit, showToast, isEn, t }) {
+function InitiativeFormModal({ initialInitiative, projects, selectedProjectId, onClose, onSubmit, showToast, isEn, t }) {
+  const isEdit = Boolean(initialInitiative?.id);
   const [form, setForm] = useState({
-    projectId: projects.some((p) => p.id === selectedProjectId) ? selectedProjectId : projects[0]?.id || '',
-    title: '',
-    description: '',
-    status: 'Planned',
-    targetDate: '2026-12-30',
+    projectId: initialInitiative?.projectId || (projects.some((p) => p.id === selectedProjectId) ? selectedProjectId : projects[0]?.id || ''),
+    title: initialInitiative?.title || '',
+    description: initialInitiative?.description || '',
+    status: initialInitiative?.status || 'Planned',
+    targetDate: initialInitiative?.targetDate || new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
   });
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   return (
     <div className="modal-overlay open" onClick={onClose}>
-      <div className="modal-window" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
+      <div className="modal-window" role="dialog" aria-modal="true" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3>{isEn ? 'Create New Objective' : 'Tạo mục tiêu lớn mới'}</h3>
+          <h3>
+            {isEdit
+              ? isEn
+                ? 'Edit Objective'
+                : 'Chỉnh sửa mục tiêu lớn'
+              : isEn
+                ? 'Create New Objective'
+                : 'Tạo mục tiêu lớn mới'}
+          </h3>
           <button type="button" className="modal-close-btn" onClick={onClose}>
             ✕
           </button>
         </div>
         <form
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
+            if (submitting) return;
             setFormError('');
             if (!form.projectId) {
               const msg = isEn ? 'Please select or create a project first.' : 'Vui lòng tạo hoặc chọn dự án trước.';
@@ -1370,8 +1401,13 @@ function InitiativeFormModal({ projects, selectedProjectId, onClose, onSubmit, s
               showToast?.(msg, 'error');
               return;
             }
-            onSubmit({ ...form, title: form.title.trim() });
-            onClose();
+            setSubmitting(true);
+            try {
+              onSubmit({ ...form, title: form.title.trim() });
+              onClose();
+            } finally {
+              setSubmitting(false);
+            }
           }}
         >
           <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
@@ -1421,7 +1457,7 @@ function InitiativeFormModal({ projects, selectedProjectId, onClose, onSubmit, s
               />
             </div>
             <div>
-              <label className="form-label">{t('task_description')}</label>
+              <label className="form-label">{isEn ? 'Description' : 'Mô tả'}</label>
               <textarea
                 rows={3}
                 className="form-control"
@@ -1434,8 +1470,8 @@ function InitiativeFormModal({ projects, selectedProjectId, onClose, onSubmit, s
             <button type="button" className="btn btn-secondary" onClick={onClose}>
               {t('cancel')}
             </button>
-            <button type="submit" className="btn btn-primary">
-              {t('save')}
+            <button type="submit" className="btn btn-primary" disabled={submitting}>
+              {isEdit ? t('save') : isEn ? 'Create' : 'Tạo mới'}
             </button>
           </div>
         </form>

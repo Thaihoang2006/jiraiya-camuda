@@ -4,9 +4,11 @@ import { useLanguage } from '../context/LanguageContext';
 import {
   canManageProject,
   canUserTransitionTask,
+  formatPriorityLabel,
   getWorkflowStageLabel,
   isTaskAssignee,
   normalizeWorkflowStage,
+  resolveAssigneeDisplay,
   STAGES,
 } from '../utils/workflow';
 
@@ -19,6 +21,7 @@ export default function IssueDetailPage() {
     tasks,
     projects,
     sprints,
+    members,
     repositories,
     commits,
     transitionTaskStatus,
@@ -307,10 +310,12 @@ export default function IssueDetailPage() {
             <hr style={{ border: 'none', borderTop: '1px solid var(--border-subtle)' }} />
             <div style={{ fontSize: 13 }}>
               <div style={{ marginBottom: 8 }}>
-                <span style={{ color: 'var(--text-muted)' }}>{t('col_assignee')}:</span> <strong>{task.assignee}</strong>
+                <span style={{ color: 'var(--text-muted)' }}>{t('col_assignee')}:</span>{' '}
+                <strong>{resolveAssigneeDisplay(task.assignee, members, projects, task.projectId)}</strong>
               </div>
               <div style={{ marginBottom: 8 }}>
-                <span style={{ color: 'var(--text-muted)' }}>{t('col_priority')}:</span> <strong>{task.priority}</strong>
+                <span style={{ color: 'var(--text-muted)' }}>{t('col_priority')}:</span>{' '}
+                <strong>{formatPriorityLabel(task.priority, isEn)}</strong>
               </div>
               <div style={{ marginBottom: 8 }}>
                 <span style={{ color: 'var(--text-muted)' }}>Sprint:</span> <strong>{sprint?.name || 'Backlog'}</strong>

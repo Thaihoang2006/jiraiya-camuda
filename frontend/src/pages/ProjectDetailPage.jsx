@@ -6,6 +6,7 @@ import {
   getWorkflowStageLabel,
   isProjectLeaderOwner,
   normalizeWorkflowStage,
+  resolveAssigneeDisplay,
 } from '../utils/workflow';
 
 export default function ProjectDetailPage() {
@@ -274,7 +275,7 @@ export default function ProjectDetailPage() {
                       {getWorkflowStageLabel(normalizeWorkflowStage(task.status), isEn)}
                     </span>
                   </td>
-                  <td>{task.assignee}</td>
+                  <td>{resolveAssigneeDisplay(task.assignee, projectMembers, projects, project.id)}</td>
                   <td>{task.storyPoints} SP</td>
                 </tr>
               ))}

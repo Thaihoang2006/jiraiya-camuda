@@ -51,9 +51,11 @@ public class TaskWrapper implements Serializable {
     private String issueKey;
 
     @Schema(description = "Loại Issue: EPIC, STORY, TASK, BUG, SUBTASK", example = "STORY")
+    @JsonAlias("type")
     private String issueType;
 
     @Schema(description = "Mã Epic cha (nếu thuộc Epic)", example = "TF-100")
+    @JsonAlias("epicId")
     private String epicKey;
 
     @Schema(description = "Mã Task/Story cha (nếu là Sub-task)", example = "TSK-101")

@@ -1,12 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { canUserTransitionTask, getWorkflowStageLabel, normalizeWorkflowStage, STAGES } from '../utils/workflow';
+import { canUserTransitionTask, getWorkflowStageLabel, normalizeWorkflowStage, resolveAssigneeDisplay, STAGES } from '../utils/workflow';
 
 export default function WorkflowPage() {
   const {
     session,
     activeProject,
+    projects = [],
+    members = [],
     tasks,
     selectedProjectId,
     transitionTaskStatus,
@@ -224,7 +226,8 @@ export default function WorkflowPage() {
                     <span className="badge badge-blue">{getWorkflowStageLabel(st, isEn)}</span>
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
-                    {t('col_assignee')}: {task.assignee} {task.branchName ? `· ⎇ ${task.branchName}` : ''}
+                    {t('col_assignee')}: {resolveAssigneeDisplay(task.assignee, members, projects, task.projectId)}{' '}
+                    {task.branchName ? `· ⎇ ${task.branchName}` : ''}
                   </div>
                 </div>
 

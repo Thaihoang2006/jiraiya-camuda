@@ -34,6 +34,7 @@ const SEEDED_USERNAMES = new Set(['admin', 'lecturer', 'student', 'minhanh@sv.ed
 const ROUTE_ALIASES = {
   courses: 'projects',
   'course-detail': 'project-detail',
+  epics: 'initiatives',
   kanban: 'sprint-board',
   timeline: 'sprints',
   board: 'sprint-board',
@@ -500,6 +501,10 @@ function loadInitialSession() {
     }
     const raw = localStorage.getItem(SESSION_KEY);
     if (raw) {
+      if (!api.getToken()) {
+        localStorage.removeItem(SESSION_KEY);
+        return null;
+      }
       return JSON.parse(raw);
     }
   } catch {
@@ -675,7 +680,7 @@ export function AppProvider({ children }) {
   );
 
   const syncFromBackend = useCallback(async ({ silentAuthError = false } = {}) => {
-    if (!session) return;
+    if (!session || !api.getToken()) return;
     try {
       const [projectsRes, tasksRes, sprintsRes, reposRes, notifsRes, invitesRes] = await Promise.all([
         api.getProjects(),
@@ -692,17 +697,30 @@ export function AppProvider({ children }) {
       const remoteInvitations = Array.isArray(invitesRes) ? invitesRes : [];
 
       const backendProjects = Array.isArray(projectsRes) ? projectsRes : [];
-      const memberEntries = await Promise.all(
-        backendProjects.map(async (rp) => {
-          try {
-            const list = await api.getProjectMembers(rp.id);
-            return [rp.id, Array.isArray(list) ? list.map(normalizeMember) : []];
-          } catch {
-            return [rp.id, []];
-          }
-        })
-      );
+      const [memberEntries, chatEntries] = await Promise.all([
+        Promise.all(
+          backendProjects.map(async (rp) => {
+            try {
+              const list = await api.getProjectMembers(rp.id);
+              return [rp.id, Array.isArray(list) ? list.map(normalizeMember) : []];
+            } catch {
+              return [rp.id, []];
+            }
+          })
+        ),
+        Promise.all(
+          backendProjects.map(async (rp) => {
+            try {
+              const msgs = await api.getChatMessages(rp.id);
+              return [rp.id, Array.isArray(msgs) ? msgs : null];
+            } catch {
+              return [rp.id, null];
+            }
+          })
+        ),
+      ]);
       const membersByProjectId = new Map(memberEntries);
+      const chatsByProjectId = new Map(chatEntries);
 
       const currentEmail = String(session?.email || '').trim().toLowerCase();
       const currentName = String(session?.name || '').trim().toLowerCase();
@@ -878,6 +896,30 @@ export function AppProvider({ children }) {
           next.notifications = [...remoteNotifications, ...localOnly];
         }
 
+        if (chatsByProjectId.size > 0) {
+          const fetchedMsgs = [];
+          const syncedPids = new Set();
+          chatsByProjectId.forEach((msgs, pid) => {
+            if (!Array.isArray(msgs)) return;
+            syncedPids.add(pid);
+            msgs.forEach((m, idx) => {
+              fetchedMsgs.push({
+                id: m.id || `MSG-${pid}-${idx}`,
+                projectId: m.projectId || pid,
+                sender: m.senderName || m.senderUsername || m.sender || 'Thành viên',
+                text: m.content || m.text || '',
+                time: m.sentAt
+                  ? new Date(m.sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                  : m.time || '09:00',
+              });
+            });
+          });
+          if (syncedPids.size > 0) {
+            const otherMsgs = (prev.messages || []).filter((m) => !syncedPids.has(m.projectId));
+            next.messages = [...otherMsgs, ...fetchedMsgs];
+          }
+        }
+
         return next;
       });
     } catch (err) {
@@ -895,7 +937,7 @@ export function AppProvider({ children }) {
 
   // Initial hydrate + realtime 4s polling + window focus sync
   useEffect(() => {
-    if (!session) return;
+    if (!session || !api.getToken()) return;
     syncFromBackend({ silentAuthError: false });
     const onFocus = () => {
       if (document.visibilityState === 'visible') {
@@ -1105,15 +1147,12 @@ export function AppProvider({ children }) {
 
       const prefix =
         proj?.id === 'PRJ-01' ? 'BGO' : proj?.id === 'PRJ-02' ? 'AI' : proj?.id === 'PRJ-03' ? 'BK' : 'TSK';
-      const nextNum =
-        workspace.tasks.reduce((max, t) => {
-          const match = String(t.id).match(/(\d+)$/);
-          return match ? Math.max(max, Number(match[1])) : max;
-        }, 100) + 1;
+      const defaultDue = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+      const uniqueTaskId = `${prefix}-${Date.now().toString().slice(-6)}`;
 
       const newTask = normalizeTask({
-        id: `${prefix}-${nextNum}`,
-        issueKey: `${prefix}-${nextNum}`,
+        id: uniqueTaskId,
+        issueKey: uniqueTaskId,
         projectId: proj.id,
         sprintId: taskInput.sprintId || '',
         epicId: taskInput.epicId || '',
@@ -1124,7 +1163,7 @@ export function AppProvider({ children }) {
         priority: taskInput.priority || 'Medium',
         storyPoints: Number(taskInput.storyPoints) || 3,
         assignee: taskInput.assignee || session?.name || 'Thái Hoàng Nguyễn',
-        dueDate: taskInput.dueDate || '2026-11-30',
+        dueDate: taskInput.dueDate || defaultDue,
         repoId: taskInput.repoId || '',
         branchName: taskInput.branchName || '',
         prUrl: taskInput.prUrl || '',
@@ -1138,6 +1177,8 @@ export function AppProvider({ children }) {
       try {
         const created = await api.createTask({
           ...newTask,
+          issueType: newTask.type,
+          epicKey: newTask.epicId,
           assignedTo: newTask.assignee,
           assignedBy: session?.email || session?.name || '',
           checklistJson: JSON.stringify(newTask.acceptanceCriteria || []),
@@ -1583,31 +1624,35 @@ export function AppProvider({ children }) {
         myRole: 'LEADER',
         members: [selfMember],
       });
-      setWorkspace((prev) => ({
-        ...prev,
-        projects: [newProj, ...prev.projects],
-        selectedProjectId: newProj.id,
-        members: [selfMember],
-      }));
-      showToast(isEn ? `Created project "${newProj.name}"` : `Đã tạo dự án "${newProj.name}"`, 'success');
+      let savedProj = newProj;
       try {
-        await api.createProject({
+        const created = await api.createProject({
           ...newProj,
           code: newProj.courseCode,
         });
+        if (created && created.id) {
+          savedProj = normalizeProject({ ...newProj, ...created, members: [selfMember], myRole: 'LEADER' });
+        }
         if (Array.isArray(projInput.initialMembers) && projInput.initialMembers.length > 0) {
           for (const m of projInput.initialMembers) {
             try {
-              await addProjectMember(newProj.id, m, { silentToast: true });
+              await addProjectMember(savedProj.id, m, { silentToast: true });
             } catch {
               // ignore individual duplicate/invalid invite
             }
           }
         }
       } catch {
-        // ignore
+        // fallback optimistic state when offline
       }
-      return newProj;
+      setWorkspace((prev) => ({
+        ...prev,
+        projects: [savedProj, ...prev.projects.filter((p) => p.id !== savedProj.id)],
+        selectedProjectId: savedProj.id,
+        members: savedProj.members?.length ? savedProj.members : [selfMember],
+      }));
+      showToast(isEn ? `Created project "${savedProj.name}"` : `Đã tạo dự án "${savedProj.name}"`, 'success');
+      return savedProj;
     },
     [workspace.projects.length, session, isEn, showToast, addProjectMember]
   );
@@ -1789,8 +1834,26 @@ export function AppProvider({ children }) {
         selectedSprintId: sprintId,
       }));
       try {
-        await api.updateSprint(sprintId, { status: 'ACTIVE' });
-        await Promise.all(demotedSprints.map((s) => api.updateSprint(s.id, { status: 'PLANNED' })));
+        await api.updateSprint(sprintId, {
+          projectId: target.projectId,
+          name: target.name,
+          goal: target.goal || '',
+          startDate: target.startDate || '',
+          endDate: target.endDate || '',
+          status: 'ACTIVE',
+        });
+        await Promise.all(
+          demotedSprints.map((s) =>
+            api.updateSprint(s.id, {
+              projectId: s.projectId,
+              name: s.name,
+              goal: s.goal || '',
+              startDate: s.startDate || '',
+              endDate: s.endDate || '',
+              status: 'PLANNED',
+            })
+          )
+        );
         showToast(isEn ? 'Sprint started!' : 'Đã bắt đầu chu kỳ Sprint!', 'success');
       } catch (err) {
         showToast(err?.message || (isEn ? 'Could not start Sprint.' : 'Không thể bắt đầu chu kỳ Sprint.'), 'error');
@@ -1828,7 +1891,14 @@ export function AppProvider({ children }) {
         }),
       }));
       try {
-        await api.updateSprint(sprintId, { status: 'COMPLETED' });
+        await api.updateSprint(sprintId, {
+          projectId: target.projectId,
+          name: target.name,
+          goal: target.goal || '',
+          startDate: target.startDate || '',
+          endDate: target.endDate || '',
+          status: 'COMPLETED',
+        });
         await Promise.all(
           incompleteTasks.map((t) =>
             api.updateTask(t.dbId || t.id, { sprintId: nextSprintId })
@@ -1864,14 +1934,23 @@ export function AppProvider({ children }) {
 
   const addInitiative = useCallback(
     (initInput) => {
+      const targetProjId = initInput.projectId || workspace.selectedProjectId;
+      const targetProj = workspace.projects.find((p) => p.id === targetProjId);
+      if (targetProj && !canManageProject(targetProj, session)) {
+        const msg = isEn
+          ? 'Only Project Owner or Deputy Lead can create objectives.'
+          : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền tạo mục tiêu lớn.';
+        showToast(msg, 'error');
+        return null;
+      }
       const nextNum = workspace.initiatives.length + 1;
       const newInit = normalizeInitiative({
-        id: `INIT-0${nextNum}`,
-        projectId: initInput.projectId || workspace.selectedProjectId,
+        id: `INIT-${Date.now().toString().slice(-4)}-${nextNum}`,
+        projectId: targetProjId,
         title: initInput.title,
         description: initInput.description || '',
         status: initInput.status || 'Planned',
-        targetDate: initInput.targetDate || '2026-12-30',
+        targetDate: initInput.targetDate || new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
         linkedIssueIds: [],
       });
       setWorkspace((prev) => ({
@@ -1881,18 +1960,49 @@ export function AppProvider({ children }) {
       showToast(isEn ? 'Objective created!' : 'Đã tạo mục tiêu lớn mới!', 'success');
       return newInit;
     },
-    [workspace.initiatives.length, workspace.selectedProjectId, isEn, showToast]
+    [workspace.initiatives.length, workspace.selectedProjectId, workspace.projects, session, isEn, showToast]
+  );
+
+  const updateInitiative = useCallback(
+    (initId, patch) => {
+      const existing = workspace.initiatives.find((i) => i.id === initId);
+      const targetProj = workspace.projects.find((p) => p.id === (patch?.projectId || existing?.projectId));
+      if (targetProj && !canManageProject(targetProj, session)) {
+        const msg = isEn
+          ? 'Only Project Owner or Deputy Lead can edit objectives.'
+          : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền sửa mục tiêu lớn.';
+        showToast(msg, 'error');
+        return;
+      }
+      setWorkspace((prev) => ({
+        ...prev,
+        initiatives: prev.initiatives.map((i) =>
+          i.id === initId ? normalizeInitiative({ ...i, ...patch }) : i
+        ),
+      }));
+      showToast(isEn ? 'Objective updated!' : 'Đã cập nhật mục tiêu lớn!', 'success');
+    },
+    [workspace.initiatives, workspace.projects, session, isEn, showToast]
   );
 
   const deleteInitiative = useCallback(
     (initId) => {
+      const existing = workspace.initiatives.find((i) => i.id === initId);
+      const targetProj = workspace.projects.find((p) => p.id === existing?.projectId);
+      if (targetProj && !canManageProject(targetProj, session)) {
+        const msg = isEn
+          ? 'Only Project Owner or Deputy Lead can delete objectives.'
+          : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền xóa mục tiêu lớn.';
+        showToast(msg, 'error');
+        return;
+      }
       setWorkspace((prev) => ({
         ...prev,
         initiatives: prev.initiatives.filter((i) => i.id !== initId),
       }));
       showToast(isEn ? 'Objective deleted' : 'Đã xóa mục tiêu', 'info');
     },
-    [isEn, showToast]
+    [workspace.initiatives, workspace.projects, session, isEn, showToast]
   );
 
   const addRepository = useCallback(
@@ -2073,19 +2183,47 @@ export function AppProvider({ children }) {
   );
 
   const sendChatMessage = useCallback(
-    (text) => {
-      if (!text || !text.trim()) return;
-      const newMsg = {
+    async (text) => {
+      if (!text || !text.trim() || !workspace.selectedProjectId) return;
+      const cleanText = text.trim();
+      const senderDisplay = session?.name || session?.email || 'Thành viên';
+      const optimisticMsg = {
         id: `MSG-${Date.now()}`,
         projectId: workspace.selectedProjectId,
-        sender: session?.name || 'Thái Hoàng Nguyễn',
-        text: text.trim(),
+        sender: senderDisplay,
+        text: cleanText,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
       setWorkspace((prev) => ({
         ...prev,
-        messages: [...prev.messages, newMsg],
+        messages: [...prev.messages, optimisticMsg],
       }));
+      try {
+        const sent = await api.sendChatMessage(workspace.selectedProjectId, {
+          content: cleanText,
+          senderName: senderDisplay,
+        });
+        if (sent && sent.id) {
+          setWorkspace((prev) => ({
+            ...prev,
+            messages: prev.messages.map((m) =>
+              m.id === optimisticMsg.id
+                ? {
+                    id: sent.id,
+                    projectId: sent.projectId || workspace.selectedProjectId,
+                    sender: sent.senderName || sent.senderUsername || senderDisplay,
+                    text: sent.content || cleanText,
+                    time: sent.sentAt
+                      ? new Date(sent.sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                      : optimisticMsg.time,
+                  }
+                : m
+            ),
+          }));
+        }
+      } catch {
+        // Keep optimistic message if offline
+      }
     },
     [workspace.selectedProjectId, session]
   );
@@ -2151,6 +2289,7 @@ export function AppProvider({ children }) {
     completeSprint,
     addEpic,
     addInitiative,
+    updateInitiative,
     deleteInitiative,
     addRepository,
     updateRepository,

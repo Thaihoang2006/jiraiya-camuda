@@ -1,13 +1,14 @@
 import React, { useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { canManageProject, cleanSprintName, getInitials, getUserProjectRole, isTaskAssignee, normalizeWorkflowStage } from '../utils/workflow';
+import { canManageProject, cleanSprintName, getInitials, getUserProjectRole, isTaskAssignee, normalizeWorkflowStage, resolveAssigneeDisplay } from '../utils/workflow';
 
 export default function DashboardPage() {
   const {
     session,
     activeProject,
     projects,
+    members,
     selectedProjectId,
     setSelectedProjectId,
     tasks,
@@ -71,11 +72,15 @@ export default function DashboardPage() {
   const workloadByMember = useMemo(() => {
     const map = new Map();
     uncompletedTasks.forEach((item) => {
-      const name = item.assignee || 'Unassigned';
+      const name = item.assignee
+        ? resolveAssigneeDisplay(item.assignee, members, projects, item.projectId)
+        : isEn
+          ? 'Unassigned'
+          : 'Chưa giao';
       map.set(name, (map.get(name) || 0) + 1);
     });
     return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
-  }, [uncompletedTasks]);
+  }, [uncompletedTasks, members, projects, isEn]);
 
   const maxWorkload = Math.max(1, ...workloadByMember.map(([, count]) => count));
 

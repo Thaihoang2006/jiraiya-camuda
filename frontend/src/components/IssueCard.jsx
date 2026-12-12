@@ -18,8 +18,9 @@ function getPriorityMarker(priority, status) {
   return { icon: '○', color: '#94A3B8' };
 }
 
-export default function IssueCard({ task, epic, onClick, onDragStart, onDragEnd }) {
+export default function IssueCard({ task, epic, assigneeDisplay, onClick, onDragStart, onDragEnd }) {
   const marker = getPriorityMarker(task.priority, task.status);
+  const displayName = assigneeDisplay || task.assignee || '';
 
   return (
     <div
@@ -98,7 +99,7 @@ export default function IssueCard({ task, epic, onClick, onDragStart, onDragEnd 
         </span>
 
         <span
-          title={task.assignee}
+          title={displayName}
           style={{
             width: 24,
             height: 24,
@@ -112,7 +113,7 @@ export default function IssueCard({ task, epic, onClick, onDragStart, onDragEnd 
             justifyContent: 'center',
           }}
         >
-          {getInitials(task.assignee)}
+          {getInitials(displayName)}
         </span>
       </div>
     </div>

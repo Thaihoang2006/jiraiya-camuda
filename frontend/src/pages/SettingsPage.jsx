@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 import { THEME_OPTIONS, useTheme } from '../context/ThemeContext';
-import { getInitials } from '../utils/workflow';
+import { getInitials, getUserProjectRole } from '../utils/workflow';
 
 export default function SettingsPage() {
   const {
@@ -211,9 +211,14 @@ export default function SettingsPage() {
                     }}
                   >
                     <span style={{ fontSize: 12.5, fontWeight: 600 }}>{p.name}</span>
-                    <span className={`project-role-badge ${p.myRole === 'LEADER' ? 'role-leader' : 'role-member'}`}>
-                      {p.myRole === 'LEADER' ? t('role_leader') : t('role_member')}
-                    </span>
+                    {(() => {
+                      const r = getUserProjectRole(p, session);
+                      return (
+                        <span className={`project-role-badge ${r === 'LEADER' ? 'role-leader' : r === 'DEPUTY' ? 'badge-purple' : 'role-member'}`}>
+                          {r === 'LEADER' ? t('role_leader') : r === 'DEPUTY' ? t('role_deputy') : t('role_member')}
+                        </span>
+                      );
+                    })()}
                   </div>
                 ))}
               </div>
@@ -222,12 +227,22 @@ export default function SettingsPage() {
         </div>
       </div>
 
-          {/* 2. Google Account Security Card */}
+          {/* 2. Authentication Method Card */}
           <div className="card" style={{ padding: '20px 24px' }}>
             <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-title)', marginBottom: 4 }}>
-              {t('settings_google_title')}
+              {session?.provider === 'google'
+                ? t('settings_google_title')
+                : isEn
+                  ? 'Account Authentication'
+                  : 'Phương thức bảo mật tài khoản'}
             </h3>
-            <p style={{ fontSize: 12.5, color: 'var(--text-muted)', margin: 0 }}>{t('settings_google_desc')}</p>
+            <p style={{ fontSize: 12.5, color: 'var(--text-muted)', margin: 0 }}>
+              {session?.provider === 'google'
+                ? t('settings_google_desc')
+                : isEn
+                  ? 'Signed in with email/username & password protected by JWT Bearer token.'
+                  : 'Phiên đăng nhập đang sử dụng tài khoản nội bộ (Email & Mật khẩu) với JWT Bearer token.'}
+            </p>
           </div>
         </div>
 

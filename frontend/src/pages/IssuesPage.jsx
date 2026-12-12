@@ -1,13 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { canManageProject, getWorkflowStageLabel, isTaskAssignee, normalizeWorkflowStage, STAGES } from '../utils/workflow';
+import { canManageProject, formatPriorityLabel, getWorkflowStageLabel, isTaskAssignee, normalizeWorkflowStage, resolveAssigneeDisplay, STAGES } from '../utils/workflow';
 
 export default function IssuesPage({ onlyMine = false }) {
   const {
     session,
     activeProject,
     projects = [],
+    members = [],
     tasks,
     selectedProjectId,
     openDrawer,
@@ -157,8 +158,8 @@ export default function IssuesPage({ onlyMine = false }) {
                     <td>
                       <span className="badge badge-blue">{getWorkflowStageLabel(st, isEn)}</span>
                     </td>
-                    <td>{task.priority}</td>
-                    <td>{task.assignee}</td>
+                    <td>{formatPriorityLabel(task.priority, isEn)}</td>
+                    <td>{resolveAssigneeDisplay(task.assignee, members, projects, task.projectId)}</td>
                     <td>{task.storyPoints} SP</td>
                     <td onClick={(e) => e.stopPropagation()}>
                       <button

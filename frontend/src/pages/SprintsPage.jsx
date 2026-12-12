@@ -34,10 +34,11 @@ export default function SprintsPage() {
     [tasks, selectedProjectId]
   );
 
-  const activeSprint = allSprints.find((sp) => sp.status === 'ACTIVE') || allSprints[0];
+  const activeSprint = allSprints.find((sp) => sp.status === 'ACTIVE') || null;
   const activeSprintIsRunning = activeSprint?.status === 'ACTIVE';
   const activeSprintIsDone = activeSprint?.status === 'COMPLETED';
-  const activeTasks = activeSprint ? projTasks.filter((item) => item.sprintId === activeSprint.id) : [];
+  const metricSprint = activeSprint || allSprints[0] || null;
+  const activeTasks = metricSprint ? projTasks.filter((item) => item.sprintId === metricSprint.id) : [];
   const activeCommittedSP = activeTasks.reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
   const activeDoneTasks = activeTasks.filter((item) => normalizeWorkflowStage(item.status) === 'DONE');
   const activeDoneSP = activeDoneTasks.reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
@@ -233,12 +234,12 @@ export default function SprintsPage() {
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border-color)', background: '#F8FAFC', color: '#64748B', fontSize: 11.5, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                <th style={{ padding: '12px 14px', minWidth: 200 }}>{isEn ? 'Name' : 'Tên Sprint'}</th>
-                <th style={{ padding: '12px 12px', whiteSpace: 'nowrap' }}>{isEn ? 'Dates' : 'Thời gian'}</th>
-                <th style={{ padding: '12px 12px', width: 70 }}>{isEn ? 'Length' : 'Độ dài'}</th>
-                <th style={{ padding: '12px 12px', width: 85, whiteSpace: 'nowrap' }}>{isEn ? 'Issues' : 'Công việc'}</th>
-                <th style={{ padding: '12px 14px', minWidth: 165 }}>{isEn ? 'Progress' : 'Tiến độ'}</th>
-                <th style={{ padding: '12px 14px', minWidth: 165, textAlign: 'right', whiteSpace: 'nowrap' }}>{isEn ? 'Actions' : 'Thao tác'}</th>
+                <th style={{ padding: '12px 14px', minWidth: 140 }}>{isEn ? 'Name' : 'Tên Sprint'}</th>
+                <th style={{ padding: '12px 10px', whiteSpace: 'nowrap' }}>{isEn ? 'Dates' : 'Thời gian'}</th>
+                <th style={{ padding: '12px 10px', width: 64 }}>{isEn ? 'Length' : 'Độ dài'}</th>
+                <th style={{ padding: '12px 10px', width: 78, whiteSpace: 'nowrap' }}>{isEn ? 'Issues' : 'Công việc'}</th>
+                <th style={{ padding: '12px 12px', minWidth: 130 }}>{isEn ? 'Progress' : 'Tiến độ'}</th>
+                <th style={{ padding: '12px 12px', minWidth: 120, textAlign: 'right', whiteSpace: 'nowrap' }}>{isEn ? 'Actions' : 'Thao tác'}</th>
               </tr>
             </thead>
             <tbody>
@@ -353,7 +354,7 @@ export default function SprintsPage() {
                             <tr style={{ background: '#F8FAFC' }}>
                               <td colSpan={6} style={{ padding: '12px 16px 16px 36px', borderBottom: '1px solid var(--border-color)' }}>
                                 <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 8 }}>
-                                  {isEn ? `SPRINT ISSUES (${spTasks.length})` : `CÔNG VIỆC TRONG SPRINT (${spTasks.length} ISSUES)`}:
+                                  {isEn ? `Sprint issues (${spTasks.length})` : `Công việc trong Sprint (${spTasks.length})`}
                                 </div>
                                 {spTasks.map((item) => (
                                   <div
@@ -412,10 +413,20 @@ export default function SprintsPage() {
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>{cleanSprintName(sp.name)}</h3>
-                      <span className={`badge ${sp.status === 'ACTIVE' ? 'badge-green' : 'badge-blue'}`}>{sp.status}</span>
+                      <span className={`badge ${sp.status === 'ACTIVE' ? 'badge-green' : sp.status === 'COMPLETED' ? 'badge-gray' : 'badge-blue'}`}>
+                        {sp.status === 'ACTIVE'
+                          ? t('sprint_active')
+                          : sp.status === 'COMPLETED'
+                            ? isEn
+                              ? 'Completed'
+                              : 'Đã hoàn thành'
+                            : isEn
+                              ? 'Planned'
+                              : 'Kế hoạch'}
+                      </span>
                     </div>
                     <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 4 }}>
-                      {sp.startDate} – {sp.endDate} · {spTasks.length} Issues · {totalSP} SP
+                      {sp.startDate} – {sp.endDate} · {spTasks.length} {isEn ? 'Issues' : 'công việc'} · {totalSP} SP
                     </div>
                     {sp.goal && <p style={{ fontSize: 13, marginTop: 8 }}>{sp.goal}</p>}
                   </div>
@@ -427,7 +438,7 @@ export default function SprintsPage() {
                       navigate('sprint-board');
                     }}
                   >
-                    Board →
+                    {isEn ? 'Board →' : 'Bảng Sprint →'}
                   </button>
                 </div>
                 <div style={{ marginTop: 12 }}>

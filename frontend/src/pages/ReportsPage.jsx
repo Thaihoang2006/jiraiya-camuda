@@ -1,13 +1,21 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { cleanSprintName, getWorkflowStageLabel, normalizeWorkflowStage, STAGES } from '../utils/workflow';
+import {
+  cleanSprintName,
+  getWorkflowStageLabel,
+  isTaskAssignee,
+  normalizeWorkflowStage,
+  resolveAssigneeDisplay,
+  STAGES,
+} from '../utils/workflow';
 
 const STAGE_LIST = [STAGES.TODO, STAGES.DOING, STAGES.IN_REVIEW, STAGES.TESTING, STAGES.DONE];
 
 export default function ReportsPage() {
-  const { tasks, sprints, members, selectedProjectId, showToast } = useApp();
+  const { activeProject, tasks, sprints, members, projects, selectedProjectId, showToast } = useApp();
   const { isEn, t } = useLanguage();
+  const [sprintFilter, setSprintFilter] = useState('ALL');
 
   const projectTasks = useMemo(
     () => tasks.filter((item) => item.projectId === selectedProjectId),
@@ -19,18 +27,98 @@ export default function ReportsPage() {
     [sprints, selectedProjectId]
   );
 
-  const totalSp = projectTasks.reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
-  const doneTasks = projectTasks.filter((item) => normalizeWorkflowStage(item.status) === STAGES.DONE);
-  const doneSp = doneTasks.reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
-  const completionRate = totalSp > 0 ? Math.round((doneSp / totalSp) * 100) : 0;
-  const avgVelocity = projectSprints.length > 0 ? Math.round(totalSp / projectSprints.length) : doneSp;
+  const projectMembers = useMemo(() => {
+    const raw =
+      Array.isArray(activeProject?.members) && activeProject.members.length > 0
+        ? activeProject.members
+        : members;
+    return raw.filter((m) => String(m.status || 'ACTIVE').toUpperCase() !== 'PENDING');
+  }, [activeProject, members]);
 
-  const activeSprint = projectSprints.find((s) => s.status === 'ACTIVE') || projectSprints[0];
+  const scopedTasks = useMemo(
+    () =>
+      sprintFilter === 'ALL'
+        ? projectTasks
+        : sprintFilter === 'BACKLOG'
+          ? projectTasks.filter((t) => !t.sprintId)
+          : projectTasks.filter((t) => t.sprintId === sprintFilter),
+    [projectTasks, sprintFilter]
+  );
+
+  const committedSprintTasks = useMemo(() => {
+    if (sprintFilter === 'ALL') {
+      return projectTasks.filter((item) => Boolean(item.sprintId));
+    }
+    return scopedTasks;
+  }, [projectTasks, scopedTasks, sprintFilter]);
+
+  const committedTotalSp = committedSprintTasks.reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
+  const committedDoneSp = committedSprintTasks
+    .filter((item) => normalizeWorkflowStage(item.status) === STAGES.DONE)
+    .reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
+  const doneTasks = scopedTasks.filter((item) => normalizeWorkflowStage(item.status) === STAGES.DONE);
+  const completionRate = committedTotalSp > 0 ? Math.round((committedDoneSp / committedTotalSp) * 100) : 0;
+
+  const completedSprints = projectSprints.filter((s) => s.status === 'COMPLETED');
+  const completedSprintDoneSp = completedSprints.reduce((sum, sp) => {
+    const spDone = projectTasks
+      .filter((t) => t.sprintId === sp.id && normalizeWorkflowStage(t.status) === STAGES.DONE)
+      .reduce((acc, t) => acc + (Number(t.storyPoints) || 0), 0);
+    return sum + spDone;
+  }, 0);
+  const avgVelocity = completedSprints.length > 0 ? Math.round(completedSprintDoneSp / completedSprints.length) : 0;
+
+  const activeSprint =
+    (sprintFilter !== 'ALL' && sprintFilter !== 'BACKLOG'
+      ? projectSprints.find((s) => s.id === sprintFilter)
+      : null) ||
+    projectSprints.find((s) => s.status === 'ACTIVE') ||
+    projectSprints[0];
   const activeSprintTasks = activeSprint ? projectTasks.filter((item) => item.sprintId === activeSprint.id) : [];
   const activeTotalSp = activeSprintTasks.reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
   const activeDoneSp = activeSprintTasks
     .filter((item) => normalizeWorkflowStage(item.status) === STAGES.DONE)
     .reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
+
+  const handleExportExcel = () => {
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = [
+      [isEn ? 'Report Project' : 'Báo cáo dự án', activeProject?.name || selectedProjectId || '—'],
+      [isEn ? 'Scope' : 'Phạm vi', sprintFilter === 'ALL' ? (isEn ? 'All project' : 'Toàn dự án') : cleanSprintName(activeSprint?.name || sprintFilter)],
+      [t('reports_avg_velocity'), `${avgVelocity} SP/Sprint`],
+      [t('reports_commit_rate'), `${completionRate}% (${committedDoneSp}/${committedTotalSp} SP)`],
+      [t('reports_resolved_title'), String(doneTasks.length)],
+      [],
+      [isEn ? 'Key' : 'Mã', isEn ? 'Title' : 'Tiêu đề', isEn ? 'Type' : 'Loại', isEn ? 'Status' : 'Trạng thái', isEn ? 'Assignee' : 'Người phụ trách', 'Story Points', isEn ? 'Due Date' : 'Hạn'],
+      ...scopedTasks.map((item) => [
+        item.id,
+        item.title,
+        item.type,
+        getWorkflowStageLabel(normalizeWorkflowStage(item.status), isEn),
+        resolveAssigneeDisplay(item.assignee, projectMembers, projects, item.projectId),
+        item.storyPoints || 0,
+        item.dueDate || '',
+      ]),
+    ];
+    const csv = '\uFEFF' + rows.map((r) => r.map(esc).join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `jiraiya-report-${selectedProjectId || 'project'}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast(isEn ? 'Downloaded Excel/CSV report' : 'Đã tải xuống báo cáo Excel (CSV)', 'success');
+  };
+
+  const handleExportPdf = () => {
+    showToast(isEn ? 'Opening Print / Save PDF dialog...' : 'Đang mở hộp thoại In / Lưu file PDF...', 'info');
+    window.setTimeout(() => {
+      window.print();
+    }, 120);
+  };
 
   return (
     <section id="view-reports" className="view-section">
@@ -41,18 +129,33 @@ export default function ReportsPage() {
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>{t('reports_subtitle')}</p>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <select
+            aria-label={isEn ? 'Filter by Sprint' : 'Lọc theo Sprint'}
+            className="form-control"
+            value={sprintFilter}
+            onChange={(e) => setSprintFilter(e.target.value)}
+            style={{ width: 'auto', minWidth: 165, padding: '6px 10px', fontSize: 13 }}
+          >
+            <option value="ALL">{isEn ? 'All Sprints & Backlog' : 'Tất cả Sprint & Backlog'}</option>
+            {projectSprints.map((s) => (
+              <option key={s.id} value={s.id}>
+                {cleanSprintName(s.name)}
+              </option>
+            ))}
+            <option value="BACKLOG">Backlog</option>
+          </select>
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={() => showToast(isEn ? 'Exported PDF report' : 'Đã xuất báo cáo PDF', 'success')}
+            onClick={handleExportPdf}
           >
             {t('reports_btn_pdf')}
           </button>
           <button
             type="button"
             className="btn btn-primary"
-            onClick={() => showToast(isEn ? 'Exported Excel report' : 'Đã xuất báo cáo Excel', 'success')}
+            onClick={handleExportExcel}
           >
             {t('reports_btn_excel')}
           </button>
@@ -97,7 +200,7 @@ export default function ReportsPage() {
       </div>
 
       {/* Velocity & Burndown Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20 }}>
+      <div className="reports-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20 }}>
         <div className="card" style={{ padding: 20 }}>
           <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <span>{t('reports_velocity_chart_title')}</span>
@@ -171,9 +274,9 @@ export default function ReportsPage() {
       {/* 5-Stage Breakdown Card */}
       <div className="card" style={{ padding: 20, marginBottom: 20 }}>
         <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 14 }}>{t('reports_breakdown_title')}</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 12 }}>
+        <div className="reports-stages-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 12 }}>
           {STAGE_LIST.map((stage) => {
-            const count = projectTasks.filter((item) => normalizeWorkflowStage(item.status) === stage).length;
+            const count = scopedTasks.filter((item) => normalizeWorkflowStage(item.status) === stage).length;
             return (
               <div
                 key={stage}
@@ -212,14 +315,15 @@ export default function ReportsPage() {
               </tr>
             </thead>
             <tbody>
-              {members.map((m) => {
-                const mTasks = projectTasks.filter((item) => item.assignee === m.name);
+              {projectMembers.map((m) => {
+                const mTasks = scopedTasks.filter((item) => isTaskAssignee(item, { email: m.email, name: m.name }));
                 const done = mTasks.filter((item) => normalizeWorkflowStage(item.status) === STAGES.DONE).length;
                 const sp = mTasks.reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
+                const roleUpper = String(m.role || 'MEMBER').toUpperCase();
                 return (
                   <tr key={m.id}>
                     <td style={{ fontWeight: 600 }}>{m.name}</td>
-                    <td>{m.role === 'LEADER' ? t('role_leader') : t('role_member')}</td>
+                    <td>{roleUpper === 'LEADER' ? t('role_leader') : roleUpper === 'DEPUTY' ? t('role_deputy') : t('role_member')}</td>
                     <td>{mTasks.length}</td>
                     <td>{done}</td>
                     <td>{sp} SP</td>
