@@ -338,20 +338,16 @@ export default function SprintBoardPage() {
                 </div>
 
                 <div className="kanban-card-list">
-                  {colTasks.map((task) => {
-                    const epic = projectEpics.find((ep) => ep.id === task.epicId || ep.key === task.epicId);
-                    return (
-                      <IssueCard
-                        key={task.id}
-                        task={task}
-                        epic={epic}
-                        assigneeDisplay={resolveAssigneeDisplay(task.assignee, members, projects, task.projectId)}
-                        onClick={(clicked) => openDrawer(clicked.id)}
-                        onDragStart={handleDragStart}
-                        onDragEnd={handleDragEnd}
-                      />
-                    );
-                  })}
+                  {colTasks.map((task) => (
+                    <IssueCard
+                      key={task.id}
+                      task={task}
+                      assigneeDisplay={resolveAssigneeDisplay(task.assignee, members, projects, task.projectId)}
+                      onClick={(clicked) => openDrawer(clicked.id)}
+                      onDragStart={handleDragStart}
+                      onDragEnd={handleDragEnd}
+                    />
+                  ))}
                   {colTasks.length === 0 && (
                     <div style={{ padding: 14, textAlign: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
                       {isEn ? 'Empty' : 'Trống'}

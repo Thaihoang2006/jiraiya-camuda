@@ -8,7 +8,6 @@ export default function CreateTaskPage() {
     session,
     projects,
     sprints,
-    epics,
     repositories,
     members,
     selectedProjectId,
@@ -249,24 +248,7 @@ export default function CreateTaskPage() {
           </div>
         </div>
 
-        <div className="form-grid-responsive" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
-          <div style={{ minWidth: 0 }}>
-            <label className="form-label">Epic</label>
-            <select
-              className="form-control"
-              value={form.epicId}
-              onChange={(e) => setForm({ ...form, epicId: e.target.value })}
-            >
-              <option value="">{isEn ? 'None' : 'Không gắn'}</option>
-              {epics
-                .filter((ep) => ep.projectId === form.projectId)
-                .map((ep) => (
-                  <option key={ep.id} value={ep.id}>
-                    {ep.name}
-                  </option>
-                ))}
-            </select>
-          </div>
+        <div className="form-grid-responsive" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
           <div style={{ minWidth: 0 }}>
             <label className="form-label">{isEn ? 'Resource' : 'Tài nguyên'}</label>
             <select

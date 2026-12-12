@@ -610,7 +610,7 @@ function TaskFormModal({
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div style={{ minWidth: 0 }}>
                 <label className="form-label">{t('col_assignee')}</label>
                 <select
@@ -652,22 +652,6 @@ function TaskFormModal({
                   {projectSprints.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <label className="form-label">Epic</label>
-                <select
-                  className="form-control"
-                  value={form.epicId}
-                  disabled={isMemberLinkOnlyMode}
-                  onChange={(e) => setForm({ ...form, epicId: e.target.value })}
-                >
-                  <option value="">{isEn ? 'None' : 'Không gắn'}</option>
-                  {projectEpics.map((ep) => (
-                    <option key={ep.id} value={ep.id}>
-                      {ep.name}
                     </option>
                   ))}
                 </select>

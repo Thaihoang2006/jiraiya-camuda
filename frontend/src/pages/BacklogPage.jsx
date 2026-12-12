@@ -9,7 +9,6 @@ export default function BacklogPage() {
     projects = [],
     activeProject,
     sprints,
-    epics,
     tasks,
     selectedProjectId,
     updateTask,
@@ -18,7 +17,6 @@ export default function BacklogPage() {
   } = useApp();
   const { isEn, t } = useLanguage();
 
-  const [selectedEpicId, setSelectedEpicId] = useState('ALL');
   const [search, setSearch] = useState('');
   const [leaderScope, setLeaderScope] = useState('MINE');
 
@@ -34,11 +32,6 @@ export default function BacklogPage() {
     return Boolean(assignee && ((myEmail && assignee === myEmail) || (myName && assignee === myName)));
   };
 
-  const projectEpics = useMemo(
-    () => epics.filter((e) => e.projectId === selectedProjectId),
-    [epics, selectedProjectId]
-  );
-
   const projectSprints = useMemo(
     () => sprints.filter((s) => s.projectId === selectedProjectId && s.status !== 'COMPLETED'),
     [sprints, selectedProjectId]
@@ -48,11 +41,10 @@ export default function BacklogPage() {
     const q = search.trim().toLowerCase();
     return tasks.filter((item) => {
       if (item.projectId !== selectedProjectId) return false;
-      if (selectedEpicId !== 'ALL' && item.epicId !== selectedEpicId) return false;
       if (q && !item.title.toLowerCase().includes(q) && !item.id.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [tasks, selectedProjectId, selectedEpicId, search]);
+  }, [tasks, selectedProjectId, search]);
 
   const personalCount = useMemo(
     () => baseProjectTasks.filter(isAssignedToMe).length,
@@ -92,44 +84,27 @@ export default function BacklogPage() {
             {t('backlog_title')}
           </h1>
           <p style={{ fontSize: 13.5, color: 'var(--text-muted)' }}>
-            {isEn ? 'Plan epics, refine issues, and assign work into sprints.' : 'Quản lý Epic, sắp xếp danh sách công việc và phân bổ vào các chu kỳ Sprint.'}
+            {isEn ? 'Refine issues and assign work into sprints.' : 'Sắp xếp danh sách công việc và phân bổ vào các chu kỳ Sprint.'}
           </p>
         </div>
 
         <div style={{ display: 'flex', gap: 8 }}>
           {isProjectLeader && (
-            <>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={projects.length === 0}
-                title={
-                  projects.length === 0
-                    ? isEn
-                      ? 'Please create or join a project first'
-                      : 'Bạn cần tạo hoặc tham gia dự án trước'
-                    : undefined
-                }
-                onClick={() => openModal('create-epic')}
-              >
-                + Epic
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={projects.length === 0}
-                title={
-                  projects.length === 0
-                    ? isEn
-                      ? 'Please create or join a project first'
-                      : 'Bạn cần tạo hoặc tham gia dự án trước'
-                    : undefined
-                }
-                onClick={() => openModal('create-task')}
-              >
-                {t('btn_create_issue')}
-              </button>
-            </>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={projects.length === 0}
+              title={
+                projects.length === 0
+                  ? isEn
+                    ? 'Please create or join a project first'
+                    : 'Bạn cần tạo hoặc tham gia dự án trước'
+                  : undefined
+              }
+              onClick={() => openModal('create-task')}
+            >
+              {t('btn_create_issue')}
+            </button>
           )}
         </div>
       </div>
@@ -206,48 +181,7 @@ export default function BacklogPage() {
         )}
       </div>
 
-      <div className="backlog-layout">
-        {/* Epics Panel */}
-        <div className="epic-panel" id="backlog-epic-sidebar">
-          <div className="epic-panel-header">
-            <strong style={{ fontSize: 13.5 }}>EPICS</strong>
-            {isProjectLeader && (
-              <button type="button" className="btn btn-subtle btn-sm" onClick={() => openModal('create-epic')}>
-                +
-              </button>
-            )}
-          </div>
-          <div className="epic-list">
-            <div
-              className={`epic-item-card ${selectedEpicId === 'ALL' ? 'active' : ''}`}
-              onClick={() => setSelectedEpicId('ALL')}
-            >
-              <strong style={{ fontSize: 13 }}>{isEn ? 'All Epics' : 'Tất cả Epic'}</strong>
-            </div>
-            {projectEpics.map((ep) => (
-              <div
-                key={ep.id}
-                className={`epic-item-card ${selectedEpicId === ep.id ? 'active' : ''}`}
-                onClick={() => setSelectedEpicId(ep.id)}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span
-                    style={{
-                      width: 10,
-                      height: 10,
-                      borderRadius: '50%',
-                      background: ep.color || '#7C3AED',
-                      flexShrink: 0,
-                    }}
-                  />
-                  <strong style={{ fontSize: 13 }}>{ep.name}</strong>
-                </div>
-                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 4 }}>{ep.summary}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
+      <div className="backlog-layout" style={{ display: 'block' }}>
         {/* Sprint & Backlog Buckets */}
         <div className="backlog-content" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {buckets.map((bucket) => (
