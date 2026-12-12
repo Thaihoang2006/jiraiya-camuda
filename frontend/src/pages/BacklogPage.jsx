@@ -12,6 +12,7 @@ export default function BacklogPage() {
     tasks,
     selectedProjectId,
     updateTask,
+    deleteTask,
     openModal,
     openDrawer,
   } = useApp();
@@ -250,6 +251,22 @@ export default function BacklogPage() {
                           ))}
                         </select>
                         <span className="story-points-badge">{item.storyPoints || 3} SP</span>
+                        {isProjectLeader && (
+                          <button
+                            type="button"
+                            className="btn btn-danger btn-sm"
+                            style={{ padding: '4px 8px', fontSize: 11.5 }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const ok = window.confirm(
+                                isEn ? `Delete task ${item.id}?` : `Bạn có chắc muốn xóa công việc ${item.id}?`
+                              );
+                              if (ok) deleteTask(item.id);
+                            }}
+                          >
+                            {t('delete')}
+                          </button>
+                        )}
                       </div>
                     </div>
                   );

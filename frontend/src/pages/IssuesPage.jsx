@@ -11,6 +11,7 @@ export default function IssuesPage({ onlyMine = false }) {
     members = [],
     tasks,
     selectedProjectId,
+    deleteTask,
     openDrawer,
     openModal,
     navigate,
@@ -161,7 +162,22 @@ export default function IssuesPage({ onlyMine = false }) {
                     <td>{formatPriorityLabel(task.priority, isEn)}</td>
                     <td>{resolveAssigneeDisplay(task.assignee, members, projects, task.projectId)}</td>
                     <td>{task.storyPoints} SP</td>
-                    <td onClick={(e) => e.stopPropagation()}>
+                    <td onClick={(e) => e.stopPropagation()} style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                      {canManage && (
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          style={{ padding: '4px 8px', fontSize: 11.5 }}
+                          onClick={() => {
+                            const ok = window.confirm(
+                              isEn ? `Delete task ${task.id}?` : `Bạn có chắc muốn xóa công việc ${task.id}?`
+                            );
+                            if (ok) deleteTask(task.id);
+                          }}
+                        >
+                          {t('delete')}
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="btn btn-subtle btn-sm"

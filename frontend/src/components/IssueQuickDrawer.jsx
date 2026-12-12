@@ -41,6 +41,7 @@ export default function IssueQuickDrawer() {
     transitionTaskStatus,
     toggleTaskChecklistItem,
     addTaskComment,
+    deleteTask,
     openModal,
     navigate,
   } = useApp();
@@ -134,6 +135,36 @@ export default function IssueQuickDrawer() {
           </div>
 
           <div className="drawer-header-actions">
+            {canManage && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => openModal('edit-task', task)}
+              >
+                {t('quick_edit')}
+              </button>
+            )}
+            {canManage && (
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                disabled={submitting}
+                onClick={async () => {
+                  const ok = window.confirm(
+                    isEn ? `Delete task ${task.id}?` : `Bạn có chắc muốn xóa công việc ${task.id}?`
+                  );
+                  if (!ok) return;
+                  setSubmitting(true);
+                  try {
+                    await deleteTask(task.id);
+                  } finally {
+                    setSubmitting(false);
+                  }
+                }}
+              >
+                {t('delete')}
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-secondary btn-sm"

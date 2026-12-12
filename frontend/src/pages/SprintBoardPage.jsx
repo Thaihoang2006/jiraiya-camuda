@@ -25,6 +25,7 @@ export default function SprintBoardPage() {
     selectedSprintId,
     setSelectedSprintId,
     transitionTaskStatus,
+    deleteTask,
     openDrawer,
     openModal,
     navigate,
@@ -370,6 +371,7 @@ export default function SprintBoardPage() {
                   <th>{t('col_status')}</th>
                   <th>{t('col_assignee')}</th>
                   <th>{t('col_points')}</th>
+                  {canManage && <th></th>}
                 </tr>
               </thead>
               <tbody>
@@ -391,6 +393,23 @@ export default function SprintBoardPage() {
                       </td>
                       <td>{resolveAssigneeDisplay(task.assignee, members, projects, task.projectId)}</td>
                       <td>{task.storyPoints} SP</td>
+                      {canManage && (
+                        <td onClick={(e) => e.stopPropagation()} style={{ textAlign: 'right' }}>
+                          <button
+                            type="button"
+                            className="btn btn-danger btn-sm"
+                            style={{ padding: '4px 8px', fontSize: 11.5 }}
+                            onClick={() => {
+                              const ok = window.confirm(
+                                isEn ? `Delete task ${task.id}?` : `Bạn có chắc muốn xóa công việc ${task.id}?`
+                              );
+                              if (ok) deleteTask(task.id);
+                            }}
+                          >
+                            {t('delete')}
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   );
                 })}

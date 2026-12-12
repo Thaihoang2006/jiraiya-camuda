@@ -548,6 +548,13 @@ public class TeamFlowService {
                 ? wrapper.getLeaderName().trim()
                 : currentFullName;
 
+        Authentication projectAuth = SecurityContextHolder.getContext().getAuthentication();
+        if (isHttpRequest(projectAuth) && wrapper.getDueDate() != null && !wrapper.getDueDate().trim().isEmpty()) {
+            validateDueDateNotPast(wrapper.getDueDate(), "Hạn hoàn thành dự án");
+        }
+        String defaultProjStart = java.time.LocalDate.now().toString();
+        String defaultProjDue = java.time.LocalDate.now().plusDays(30).toString();
+
         Project project = new Project(
                 id,
                 wrapper.getName().trim(),
@@ -559,8 +566,8 @@ public class TeamFlowService {
                 leaderUser,
                 leaderName,
                 wrapper.getLecturerEmail(),
-                wrapper.getStartDate() != null ? wrapper.getStartDate() : "2026-10-01",
-                wrapper.getDueDate() != null ? wrapper.getDueDate() : "2026-12-30"
+                wrapper.getStartDate() != null ? wrapper.getStartDate() : defaultProjStart,
+                wrapper.getDueDate() != null ? wrapper.getDueDate() : defaultProjDue
         );
 
         projectMap.put(project.getId(), project);
@@ -609,6 +616,10 @@ public class TeamFlowService {
         if (wrapper.getStatus() != null) existing.setStatus(wrapper.getStatus());
         if (wrapper.getProgress() != null) existing.setProgress(wrapper.getProgress());
         if (wrapper.getLecturerEmail() != null) existing.setLecturerEmail(wrapper.getLecturerEmail());
+        Authentication projectUpdateAuth = SecurityContextHolder.getContext().getAuthentication();
+        if (isHttpRequest(projectUpdateAuth) && wrapper.getDueDate() != null && !wrapper.getDueDate().trim().isEmpty()) {
+            validateDueDateNotPast(wrapper.getDueDate(), "Hạn hoàn thành dự án");
+        }
         if (wrapper.getStartDate() != null) existing.setStartDate(wrapper.getStartDate());
         if (wrapper.getDueDate() != null) existing.setDueDate(wrapper.getDueDate());
         if (wrapper.getLeaderUsername() != null) existing.setLeaderUsername(wrapper.getLeaderUsername());
@@ -1179,6 +1190,9 @@ public class TeamFlowService {
         }
         String requestedAssignee = wrapper.getAssignedTo() != null ? wrapper.getAssignedTo() : currentUsername;
         validateAssigneeAccepted(resolvedProjectId, requestedAssignee);
+        if (isHttpReq && wrapper.getDueDate() != null && !wrapper.getDueDate().trim().isEmpty()) {
+            validateDueDateNotPast(wrapper.getDueDate(), "Hạn hoàn thành công việc");
+        }
 
         String requestedId = wrapper.getId() != null ? wrapper.getId().trim() : "";
         boolean idExists = !requestedId.isEmpty() && (taskMap.containsKey(requestedId) || existsInDb(TaskItem.class, requestedId));
@@ -1356,6 +1370,9 @@ public class TeamFlowService {
         if (wrapper.getAssignedTo() != null) {
             validateAssigneeAccepted(existing.getProjectId(), wrapper.getAssignedTo());
             existing.setAssignedTo(wrapper.getAssignedTo());
+        }
+        if (isHttpReq && wrapper.getDueDate() != null && !wrapper.getDueDate().trim().isEmpty()) {
+            validateDueDateNotPast(wrapper.getDueDate(), "Hạn hoàn thành công việc");
         }
         if (wrapper.getDueDate() != null) existing.setDueDate(wrapper.getDueDate());
         if (wrapper.getPriority() != null) existing.setPriority(wrapper.getPriority());
@@ -1768,13 +1785,15 @@ public class TeamFlowService {
     }
 
     public boolean deleteTask(String id) {
-        TaskItem removed = taskMap.remove(id);
-        if (removed == null) {
+        TaskItem existing = getTaskById(id);
+        if (existing == null) {
             return false;
         }
+        String canonicalId = existing.getId();
+        taskMap.remove(canonicalId);
         if (entityManager != null) {
             try {
-                TaskItem managed = entityManager.find(TaskItem.class, id);
+                TaskItem managed = entityManager.find(TaskItem.class, canonicalId);
                 if (managed != null) {
                     entityManager.remove(managed);
                 }
@@ -1849,6 +1868,21 @@ public class TeamFlowService {
         }
 
         return sprint;
+    }
+
+    private void validateDueDateNotPast(String rawDueDate, String fieldLabel) {
+        if (rawDueDate == null || rawDueDate.trim().isEmpty()) {
+            return;
+        }
+        java.time.LocalDate due;
+        try {
+            due = java.time.LocalDate.parse(rawDueDate.trim());
+        } catch (Exception ex) {
+            throw new BusinessException(fieldLabel + " không hợp lệ (định dạng YYYY-MM-DD).");
+        }
+        if (due.isBefore(java.time.LocalDate.now())) {
+            throw new BusinessException(fieldLabel + " không được trước ngày hôm nay!");
+        }
     }
 
     private void validateSprintDates(String rawStart, String rawEnd, boolean checkNotPast) {

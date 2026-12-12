@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { canManageProject } from '../utils/workflow';
+import { canManageProject, getLocalIsoDate } from '../utils/workflow';
 
 export default function CreateTaskPage() {
   const {
@@ -18,7 +18,8 @@ export default function CreateTaskPage() {
   } = useApp();
   const { isEn, t } = useLanguage();
 
-  const defaultDueDate = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+  const todayIso = getLocalIsoDate(0);
+  const defaultDueDate = getLocalIsoDate(14);
   const defaultProjectId = projects.some((p) => p.id === selectedProjectId) ? selectedProjectId : projects[0]?.id || '';
   const getActiveMembersForProject = (projId) => {
     const targetProj = projects.find((p) => p.id === projId);
@@ -80,6 +81,14 @@ export default function CreateTaskPage() {
       const msg = isEn
         ? 'Issue title cannot be empty or whitespace only.'
         : 'Tiêu đề công việc không được để trống hoặc chỉ chứa khoảng trắng.';
+      setFormError(msg);
+      showToast?.(msg, 'error');
+      return;
+    }
+    if (form.dueDate && form.dueDate < todayIso) {
+      const msg = isEn
+        ? `Due date cannot be earlier than today (${todayIso}).`
+        : `Hạn hoàn thành không được trước ngày hôm nay (${todayIso}).`;
       setFormError(msg);
       showToast?.(msg, 'error');
       return;
@@ -241,9 +250,13 @@ export default function CreateTaskPage() {
             <label className="form-label">{isEn ? 'Due Date' : 'Hạn'}</label>
             <input
               type="date"
+              min={todayIso}
               className="form-control"
               value={form.dueDate}
-              onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
+              onChange={(e) => {
+                setFormError('');
+                setForm({ ...form, dueDate: e.target.value });
+              }}
             />
           </div>
         </div>

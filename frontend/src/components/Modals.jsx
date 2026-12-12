@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useApp, isValidExternalUrl, normalizeExternalUrl } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { canManageProject, isProjectLeaderOwner } from '../utils/workflow';
+import { canManageProject, getLocalIsoDate, isProjectLeaderOwner } from '../utils/workflow';
 
 export default function Modals() {
   const {
@@ -21,6 +21,7 @@ export default function Modals() {
     openDrawer,
     addTask,
     updateTask,
+    deleteTask,
     addProject,
     updateProject,
     addProjectMember,
@@ -79,6 +80,14 @@ export default function Modals() {
           }
           closeModal();
         }}
+        onDelete={
+          type === 'edit-task' && payload
+            ? async (taskId) => {
+                const ok = await deleteTask(taskId);
+                if (ok) closeModal();
+              }
+            : undefined
+        }
         t={t}
         isEn={isEn}
       />
@@ -347,6 +356,7 @@ function TaskFormModal({
   selectedSprintId,
   showToast,
   onSubmit,
+  onDelete,
   t,
   isEn,
 }) {
@@ -367,6 +377,8 @@ function TaskFormModal({
 
   const initialMemberInfo = getActiveMembersForProject(defaultProjectId);
 
+  const todayIso = getLocalIsoDate(0);
+  const defaultDueIso = getLocalIsoDate(14);
   const [form, setForm] = useState({
     projectId: defaultProjectId,
     title: initialTask?.title || '',
@@ -376,7 +388,7 @@ function TaskFormModal({
     assignee: initialTask?.assignee || initialMemberInfo.active[0]?.email || initialMemberInfo.active[0]?.name || '',
     sprintId: initialTask?.sprintId ?? selectedSprintId ?? '',
     epicId: initialTask?.epicId || '',
-    dueDate: initialTask?.dueDate || '2026-12-30',
+    dueDate: initialTask?.dueDate || defaultDueIso,
     repoId: initialTask?.repoId || '',
     branchName: initialTask?.branchName || '',
     prUrl: initialTask?.prUrl || '',
@@ -425,6 +437,14 @@ function TaskFormModal({
       const msg = isEn
         ? 'Issue title cannot be empty or whitespace only.'
         : 'Tiêu đề công việc không được để trống hoặc chỉ chứa khoảng trắng.';
+      setFormError(msg);
+      showToast?.(msg, 'error');
+      return;
+    }
+    if (!isMemberLinkOnlyMode && form.dueDate && form.dueDate < todayIso) {
+      const msg = isEn
+        ? `Due date cannot be earlier than today (${todayIso}).`
+        : `Hạn hoàn thành không được trước ngày hôm nay (${todayIso}).`;
       setFormError(msg);
       showToast?.(msg, 'error');
       return;
@@ -602,10 +622,14 @@ function TaskFormModal({
                 <label className="form-label">{isEn ? 'Due Date' : 'Hạn'}</label>
                 <input
                   type="date"
+                  min={todayIso}
                   disabled={isMemberLinkOnlyMode}
                   className="form-control"
                   value={form.dueDate}
-                  onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
+                  onChange={(e) => {
+                    setFormError('');
+                    setForm({ ...form, dueDate: e.target.value });
+                  }}
                 />
               </div>
             </div>
@@ -713,6 +737,28 @@ function TaskFormModal({
           </div>
 
           <div className="modal-footer">
+            {mode === 'edit-task' && canManageSelectedProj && onDelete && (
+              <button
+                type="button"
+                className="btn btn-danger"
+                style={{ marginRight: 'auto' }}
+                disabled={submitting}
+                onClick={async () => {
+                  const ok = window.confirm(
+                    isEn ? `Delete task ${initialTask?.id}?` : `Bạn có chắc muốn xóa công việc ${initialTask?.id}?`
+                  );
+                  if (!ok) return;
+                  setSubmitting(true);
+                  try {
+                    await onDelete(initialTask.id);
+                  } finally {
+                    setSubmitting(false);
+                  }
+                }}
+              >
+                {t('delete')}
+              </button>
+            )}
             <button type="button" className="btn btn-secondary" onClick={onClose}>
               {t('cancel')}
             </button>
@@ -1001,15 +1047,6 @@ function CourseFormModal({ onClose, onSubmit, showToast, isEn, t }) {
       </div>
     </div>
   );
-}
-
-function getLocalIsoDate(offsetDays = 0) {
-  const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
 }
 
 function SprintFormModal({ projects, selectedProjectId, onClose, onSubmit, showToast, isEn, t }) {
@@ -1343,8 +1380,9 @@ function InitiativeFormModal({ initialInitiative, projects, selectedProjectId, o
     title: initialInitiative?.title || '',
     description: initialInitiative?.description || '',
     status: initialInitiative?.status || 'Planned',
-    targetDate: initialInitiative?.targetDate || new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
+    targetDate: initialInitiative?.targetDate || getLocalIsoDate(30),
   });
+  const todayIso = getLocalIsoDate(0);
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -1381,6 +1419,14 @@ function InitiativeFormModal({ initialInitiative, projects, selectedProjectId, o
               const msg = isEn
                 ? 'Objective title cannot be empty or whitespace only.'
                 : 'Tiêu đề mục tiêu không được để trống hoặc chỉ chứa khoảng trắng.';
+              setFormError(msg);
+              showToast?.(msg, 'error');
+              return;
+            }
+            if (form.targetDate && form.targetDate < todayIso) {
+              const msg = isEn
+                ? `Target date cannot be earlier than today (${todayIso}).`
+                : `Ngày mục tiêu không được trước ngày hôm nay (${todayIso}).`;
               setFormError(msg);
               showToast?.(msg, 'error');
               return;
@@ -1435,9 +1481,13 @@ function InitiativeFormModal({ initialInitiative, projects, selectedProjectId, o
               <label className="form-label">{isEn ? 'Target Date' : 'Ngày mục tiêu'}</label>
               <input
                 type="date"
+                min={todayIso}
                 className="form-control"
                 value={form.targetDate}
-                onChange={(e) => setForm({ ...form, targetDate: e.target.value })}
+                onChange={(e) => {
+                  setFormError('');
+                  setForm({ ...form, targetDate: e.target.value });
+                }}
               />
             </div>
             <div>

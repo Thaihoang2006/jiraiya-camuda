@@ -70,9 +70,13 @@ export default function IssueDetailPage() {
             <button
               type="button"
               className="btn btn-danger btn-sm"
-              onClick={() => {
-                deleteTask(task.id);
-                navigate('issues');
+              onClick={async () => {
+                const ok = window.confirm(
+                  isEn ? `Delete task ${task.id}?` : `Bạn có chắc muốn xóa công việc ${task.id}?`
+                );
+                if (!ok) return;
+                const deleted = await deleteTask(task.id);
+                if (deleted) navigate('issues');
               }}
             >
               {t('delete')}

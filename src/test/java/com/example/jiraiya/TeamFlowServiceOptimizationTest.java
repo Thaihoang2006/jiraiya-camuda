@@ -11,7 +11,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.WebAuthenticationDetails;
 import org.springframework.test.util.ReflectionTestUtils;
+
+import java.time.LocalDate;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -1161,5 +1168,64 @@ public class TeamFlowServiceOptimizationTest {
         // Người dùng tự ấn xóa vẫn xóa được dự án Google bình thường
         assertTrue(teamFlowService.deleteProject(googleProject.getId()));
         assertNull(teamFlowService.getProjectById(googleProject.getId()));
+    }
+
+    @Test
+    @DisplayName("HTTP requests reject task and project due dates earlier than today while accepting today/future dates")
+    void testHttpDueDateNotPastValidation() {
+        try {
+            UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                    "student",
+                    "N/A",
+                    Collections.singletonList(new SimpleGrantedAuthority("ROLE_STUDENT"))
+            );
+            auth.setDetails(new WebAuthenticationDetails(new MockHttpServletRequest()));
+            SecurityContextHolder.getContext().setAuthentication(auth);
+
+            String yesterday = LocalDate.now().minusDays(1).toString();
+            String today = LocalDate.now().toString();
+            String nextWeek = LocalDate.now().plusDays(7).toString();
+
+            TaskWrapper pastTask = new TaskWrapper();
+            pastTask.setProjectId("PRJ-01");
+            pastTask.setTitle("Task past due date");
+            pastTask.setAssignedTo("student");
+            pastTask.setDueDate(yesterday);
+            assertThrows(BusinessException.class, () -> teamFlowService.createTask(pastTask, "student"));
+
+            TaskWrapper validTask = new TaskWrapper();
+            validTask.setProjectId("PRJ-01");
+            validTask.setTitle("Task valid due date");
+            validTask.setAssignedTo("student");
+            validTask.setDueDate(today);
+            TaskItem created = assertDoesNotThrow(() -> teamFlowService.createTask(validTask, "student"));
+            assertEquals(today, created.getDueDate());
+
+            TaskWrapper badUpdate = new TaskWrapper();
+            badUpdate.setDueDate(yesterday);
+            assertThrows(BusinessException.class, () -> teamFlowService.updateTask(created.getId(), badUpdate));
+
+            TaskWrapper goodUpdate = new TaskWrapper();
+            goodUpdate.setDueDate(nextWeek);
+            TaskItem updated = assertDoesNotThrow(() -> teamFlowService.updateTask(created.getId(), goodUpdate));
+            assertEquals(nextWeek, updated.getDueDate());
+
+            ProjectWrapper pastProject = new ProjectWrapper();
+            pastProject.setName("Past Project");
+            pastProject.setDueDate(yesterday);
+            assertThrows(BusinessException.class, () -> teamFlowService.createProject(pastProject, "student", "Student"));
+
+            ProjectWrapper validProject = new ProjectWrapper();
+            validProject.setName("Future Project");
+            validProject.setDueDate(nextWeek);
+            Project createdProj = assertDoesNotThrow(() -> teamFlowService.createProject(validProject, "student", "Student"));
+            assertEquals(nextWeek, createdProj.getDueDate());
+
+            ProjectWrapper badProjUpdate = new ProjectWrapper();
+            badProjUpdate.setDueDate(yesterday);
+            assertThrows(BusinessException.class, () -> teamFlowService.updateProject(createdProj.getId(), badProjUpdate));
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 }

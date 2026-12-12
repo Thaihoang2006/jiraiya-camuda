@@ -20,6 +20,7 @@ import {
   canManageProject,
   canUserTransitionTask,
   cleanSprintName,
+  getLocalIsoDate,
   getWorkflowStageLabel,
   isProjectLeaderOwner,
   isTaskAssignee,
@@ -1147,7 +1148,16 @@ export function AppProvider({ children }) {
 
       const prefix =
         proj?.id === 'PRJ-01' ? 'BGO' : proj?.id === 'PRJ-02' ? 'AI' : proj?.id === 'PRJ-03' ? 'BK' : 'TSK';
-      const defaultDue = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+      const todayIso = getLocalIsoDate(0);
+      const defaultDue = getLocalIsoDate(14);
+      const chosenDueDate = taskInput.dueDate || defaultDue;
+      if (chosenDueDate < todayIso) {
+        const msg = isEn
+          ? `Due date cannot be earlier than today (${todayIso}).`
+          : `Hạn hoàn thành không được trước ngày hôm nay (${todayIso}).`;
+        showToast(msg, 'error');
+        throw new Error(msg);
+      }
       const uniqueTaskId = `${prefix}-${Date.now().toString().slice(-6)}`;
 
       const newTask = normalizeTask({
@@ -1163,7 +1173,7 @@ export function AppProvider({ children }) {
         priority: taskInput.priority || 'Medium',
         storyPoints: Number(taskInput.storyPoints) || 3,
         assignee: taskInput.assignee || session?.name || 'Thái Hoàng Nguyễn',
-        dueDate: taskInput.dueDate || defaultDue,
+        dueDate: chosenDueDate,
         repoId: taskInput.repoId || '',
         branchName: taskInput.branchName || '',
         prUrl: taskInput.prUrl || '',
@@ -1266,28 +1276,39 @@ export function AppProvider({ children }) {
           }
         }
       }
+      if (patch?.dueDate !== undefined && String(patch.dueDate || '').trim()) {
+        const todayIso = getLocalIsoDate(0);
+        if (String(patch.dueDate).trim() < todayIso) {
+          const msg = isEn
+            ? `Due date cannot be earlier than today (${todayIso}).`
+            : `Hạn hoàn thành không được trước ngày hôm nay (${todayIso}).`;
+          showToast(msg, 'error');
+          throw new Error(msg);
+        }
+      }
       const normalizedPatch = {
         ...patch,
         ...(patch.prUrl !== undefined ? { prUrl: normalizeExternalUrl(patch.prUrl) } : {}),
         ...(patch.assignee !== undefined ? { assignedTo: patch.assignee } : {}),
       };
-      let targetDbId = taskId;
-      setWorkspace((prev) => ({
-        ...prev,
-        tasks: prev.tasks.map((t) => {
-          if (String(t.id) === String(taskId)) {
-            targetDbId = t.dbId || t.id;
-            return { ...t, ...normalizedPatch };
-          }
-          return t;
-        }),
-      }));
-      showToast(isEn ? `Updated ${taskId}` : `Đã cập nhật ${taskId}`, 'success');
+      const targetDbId = targetTask?.dbId || targetTask?.id || taskId;
       try {
         await api.updateTask(targetDbId, normalizedPatch);
-      } catch {
-        // ignore
+      } catch (err) {
+        const isSeededDemo = Boolean(session?.email && SEEDED_USERNAMES.has(String(session.email).toLowerCase()));
+        if (err?.status || !isSeededDemo) {
+          const msg =
+            err?.message ||
+            (isEn ? 'Could not update task.' : 'Không thể cập nhật công việc.');
+          showToast(msg, 'error');
+          throw err;
+        }
       }
+      setWorkspace((prev) => ({
+        ...prev,
+        tasks: prev.tasks.map((t) => (String(t.id) === String(taskId) ? { ...t, ...normalizedPatch } : t)),
+      }));
+      showToast(isEn ? `Updated ${taskId}` : `Đã cập nhật ${taskId}`, 'success');
     },
     [workspace.tasks, workspace.projects, session, isEn, showToast]
   );
@@ -1301,7 +1322,7 @@ export function AppProvider({ children }) {
           isEn ? 'Only Project Owner or Deputy Lead can delete tasks.' : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền xóa công việc.',
           'error'
         );
-        return;
+        return false;
       }
       const targetDbId = targetTask?.dbId || taskId;
       try {
@@ -1310,7 +1331,7 @@ export function AppProvider({ children }) {
         const isSeededDemo = Boolean(session?.email && SEEDED_USERNAMES.has(String(session.email).toLowerCase()));
         if (err?.status || !isSeededDemo) {
           showToast(err?.message || (isEn ? 'Could not delete task.' : 'Không thể xóa công việc.'), 'error');
-          return;
+          return false;
         }
       }
       setWorkspace((prev) => ({
@@ -1319,6 +1340,7 @@ export function AppProvider({ children }) {
       }));
       if (drawerTaskId === taskId) setDrawerTaskId(null);
       showToast(isEn ? `Deleted ${taskId}` : `Đã xóa công việc ${taskId}`, 'info');
+      return true;
     },
     [workspace.tasks, workspace.projects, session, drawerTaskId, isEn, showToast]
   );
