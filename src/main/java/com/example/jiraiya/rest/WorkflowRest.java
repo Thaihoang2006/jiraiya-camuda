@@ -15,6 +15,10 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Hợp đồng REST API tích hợp Camunda BPMN 2.0 (/api/workflow):
+ * Phục vụ quy trình nộp duyệt -> Leader Review -> QA Testing -> Hoàn thành (DONE) / Rework.
+ */
 @Tag(name = "6. Camunda Workflow (Quy trình Nghiệm thu Đồ án)", description = "APIs điều khiển luồng công việc tự động bằng Camunda BPMN 2.0 Engine")
 @SecurityRequirement(name = "bearerAuth")
 public interface WorkflowRest {

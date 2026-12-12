@@ -54,17 +54,26 @@ public class SprintRestImpl implements SprintRest {
         return ResponseEntity.ok(sprint);
     }
 
+    /**
+     * Tạo chu kỳ mới cho dự án (kiểm tra ngày bắt đầu >= hôm nay và ngày kết thúc >= ngày bắt đầu).
+     */
     @Override
     public ResponseEntity<Sprint> createSprint(SprintWrapper wrapper) {
         Sprint created = teamFlowService.createSprint(wrapper);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
+    /**
+     * Cập nhật chu kỳ (tên, mục tiêu, ngày hoặc chuyển trạng thái Bắt đầu ACTIVE / Hoàn thành COMPLETED).
+     */
     @Override
     public ResponseEntity<Sprint> updateSprint(String id, SprintWrapper wrapper) {
         return ResponseEntity.ok(teamFlowService.updateSprint(id, wrapper));
     }
 
+    /**
+     * Xóa chu kỳ khỏi dự án.
+     */
     @Override
     public ResponseEntity<Void> deleteSprint(String id) {
         boolean deleted = teamFlowService.deleteSprint(id);

@@ -23,6 +23,9 @@ public class NotificationRestImpl {
     @Autowired
     private NotificationService notificationService;
 
+    /**
+     * Trả về tối đa 50 thông báo mới nhất của tài khoản đang đăng nhập.
+     */
     @GetMapping
     public ResponseEntity<List<AppNotification>> getMyNotifications() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -32,6 +35,9 @@ public class NotificationRestImpl {
         return ResponseEntity.ok(notificationService.getNotificationsForUser(auth.getName()));
     }
 
+    /**
+     * Đánh dấu một thông báo cụ thể là đã đọc (chỉ áp dụng nếu đúng chủ sở hữu thông báo).
+     */
     @PatchMapping("/{id}/read")
     public ResponseEntity<Map<String, Object>> markRead(@PathVariable String id) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -41,6 +47,9 @@ public class NotificationRestImpl {
         return ResponseEntity.ok(Map.of("ok", true));
     }
 
+    /**
+     * Đánh dấu toàn bộ thông báo chưa đọc của người dùng hiện tại thành đã đọc.
+     */
     @PatchMapping("/read-all")
     public ResponseEntity<Map<String, Object>> markAllRead() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();

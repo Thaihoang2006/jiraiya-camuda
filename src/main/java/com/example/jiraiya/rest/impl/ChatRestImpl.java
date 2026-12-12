@@ -26,6 +26,9 @@ public class ChatRestImpl implements ChatRest {
     @Autowired
     private TeamFlowService teamFlowService;
 
+    /**
+     * Lấy toàn bộ lịch sử tin nhắn trong kênh chat của dự án.
+     */
     @Override
     @GetMapping("/{projectId}")
     public ResponseEntity<List<ChatMessageItem>> getMessages(@PathVariable String projectId) {
@@ -33,6 +36,9 @@ public class ChatRestImpl implements ChatRest {
         return ResponseEntity.ok(messages);
     }
 
+    /**
+     * Gửi tin nhắn mới; tự trích xuất tài khoản và vai trò người gửi từ JWT trong SecurityContext.
+     */
     @Override
     @PostMapping("/{projectId}")
     public ResponseEntity<ChatMessageItem> sendMessage(

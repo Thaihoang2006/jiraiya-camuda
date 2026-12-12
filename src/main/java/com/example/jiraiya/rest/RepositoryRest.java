@@ -11,6 +11,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * Hợp đồng REST API quản lý Tài nguyên & Liên kết ngoài (/api/repositories):
+ * Lưu trữ liên kết Google Drive, Figma, Notion, GitHub/GitLab gắn với từng dự án.
+ */
 @Tag(name = "8. Source Code & Git Repositories", description = "APIs quản lý kho mã nguồn phần mềm kết nối dự án và issues")
 @SecurityRequirement(name = "bearerAuth")
 public interface RepositoryRest {

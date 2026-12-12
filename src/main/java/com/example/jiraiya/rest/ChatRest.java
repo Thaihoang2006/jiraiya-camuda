@@ -15,6 +15,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.List;
 
+/**
+ * Hợp đồng REST API kênh Trao đổi nhóm (/api/chat):
+ * Chỉ thành viên đã tham gia dự án hoặc Admin mới được đọc và gửi tin nhắn vào kênh nhóm.
+ */
 @Tag(name = "5. Team Chat (Trao đổi Nhóm)", description = "REST APIs gửi và nhận tin nhắn theo từng kênh nhóm đồ án")
 @SecurityRequirement(name = "bearerAuth")
 public interface ChatRest {

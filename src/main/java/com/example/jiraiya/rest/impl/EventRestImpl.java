@@ -23,6 +23,9 @@ public class EventRestImpl implements EventRest {
     @Autowired
     private TeamFlowService teamFlowService;
 
+    /**
+     * Lấy danh sách sự kiện / deadline theo mã dự án (hoặc toàn bộ nếu bỏ trống projectId).
+     */
     @Override
     @GetMapping
     public ResponseEntity<List<ProjectEvent>> getEvents(@RequestParam(required = false) String projectId) {
@@ -30,6 +33,9 @@ public class EventRestImpl implements EventRest {
         return ResponseEntity.ok(events);
     }
 
+    /**
+     * Tạo mới một sự kiện hoặc mốc deadline cho dự án.
+     */
     @Override
     @PostMapping
     public ResponseEntity<ProjectEvent> createEvent(@Valid @RequestBody EventWrapper wrapper) {
@@ -37,6 +43,9 @@ public class EventRestImpl implements EventRest {
         return ResponseEntity.ok(event);
     }
 
+    /**
+     * Xóa sự kiện khỏi lịch dự án.
+     */
     @Override
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteEvent(@PathVariable String id) {

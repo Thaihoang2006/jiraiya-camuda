@@ -19,6 +19,11 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Hợp đồng REST API quản lý Dự án & Thành viên (/api/projects):
+ * Định nghĩa các endpoint CRUD dự án, mời thành viên (PENDING/ACTIVE),
+ * cấp/thu hồi vai trò Phó dự án (DEPUTY) và phản hồi lời mời tham gia nhóm.
+ */
 @Tag(name = "2. Projects & Groups (Quản lý Đồ án & Nhóm)", description = "REST APIs quản lý đề tài nhóm, thành viên và phân quyền Leader/Member")
 @SecurityRequirement(name = "bearerAuth")
 public interface ProjectRest {

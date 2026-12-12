@@ -12,6 +12,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * Hợp đồng REST API quản lý Sự kiện, Lịch họp & Deadline (/api/events).
+ */
 @Tag(name = "4. Calendar & Events (Lịch học & Deadline)", description = "REST APIs theo dõi lịch học, cuộc họp nhóm và hạn chót nộp bài")
 @SecurityRequirement(name = "bearerAuth")
 public interface EventRest {

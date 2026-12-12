@@ -47,6 +47,9 @@ public class EmailService {
     @Value("${app.public-url:https://40-82-155-86.sslip.io}")
     private String appPublicUrl;
 
+    /**
+     * Chỉ bật gửi email khi cấu hình SMTP đầy đủ và không còn giữ giá trị mẫu (placeholder).
+     */
     private boolean isMailConfigured() {
         if (mailSender == null) return false;
         if (fromEmail == null || fromEmail.trim().isEmpty()) return false;
@@ -123,6 +126,9 @@ public class EmailService {
                 + "</td></tr></table></body></html>";
     }
 
+    /**
+     * Gửi bất đồng bộ email chào mừng khi tài khoản đăng ký mới hoặc đăng nhập Google lần đầu.
+     */
     @Async
     public void sendWelcomeEmail(String toEmail, String fullName) {
         if (!isMailConfigured() || !isValidEmail(toEmail)) {
@@ -156,6 +162,9 @@ public class EmailService {
         sendHtml(toEmail.trim(), subject, html);
     }
 
+    /**
+     * Gửi bất đồng bộ email thông báo khi thành viên được mời/thêm vào dự án kèm liên kết truy cập nhanh.
+     */
     @Async
     public void sendProjectInviteEmail(String toEmail, String fullName, String projectName, String roleLabel, String projectId) {
         if (!isMailConfigured() || !isValidEmail(toEmail)) {

@@ -10,6 +10,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * Controller REST quản lý Tài nguyên & Liên kết (/api/repositories):
+ * Kiểm tra URL hợp lệ và lọc danh sách tài nguyên theo quyền thành viên dự án để tránh lộ dữ liệu chéo nhóm.
+ */
 @RestController
 @RequestMapping("/api/repositories")
 @CrossOrigin(origins = "*", maxAge = 3600)
@@ -18,6 +22,9 @@ public class RepositoryRestImpl implements RepositoryRest {
     @Autowired
     private TeamFlowService teamFlowService;
 
+    /**
+     * Lấy danh sách tài nguyên; sinh viên chỉ xem được tài nguyên thuộc dự án mình đã tham gia.
+     */
     @Override
     public ResponseEntity<List<Repository>> getRepositories(String projectId) {
         List<Repository> list = teamFlowService.getRepositories(projectId);
@@ -47,6 +54,9 @@ public class RepositoryRestImpl implements RepositoryRest {
         return ResponseEntity.ok(repo);
     }
 
+    /**
+     * Tạo liên kết tài nguyên mới sau khi chuẩn hóa và kiểm tra URL hợp lệ (http/https có host rõ ràng).
+     */
     @Override
     public ResponseEntity<Repository> createRepository(Repository repo) {
         if (repo != null) {
@@ -56,12 +66,18 @@ public class RepositoryRestImpl implements RepositoryRest {
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
+    /**
+     * Cập nhật tên, nền tảng, nhãn hoặc URL của tài nguyên.
+     */
     @Override
     public ResponseEntity<Repository> updateRepository(String id, Repository repo) {
         Repository updated = teamFlowService.updateRepository(id, repo);
         return ResponseEntity.ok(updated);
     }
 
+    /**
+     * Gỡ liên kết tài nguyên khỏi dự án.
+     */
     @Override
     public ResponseEntity<Void> deleteRepository(String id) {
         boolean deleted = teamFlowService.deleteRepository(id);

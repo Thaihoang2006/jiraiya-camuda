@@ -15,6 +15,11 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * Hợp đồng REST API quản lý Công việc (/api/tasks):
+ * Bao gồm lọc task theo dự án/người phụ trách, xem chi tiết có kiểm soát quyền xem,
+ * giao việc mới, cập nhật nội dung/link nguồn và chuyển trạng thái 5 bước.
+ */
 @Tag(name = "3. Tasks & Checklist (Nhiệm vụ & Phân công)", description = "REST APIs giao việc, cập nhật tiến độ, trạng thái và checklist việc nhỏ")
 @SecurityRequirement(name = "bearerAuth")
 public interface TaskRest {

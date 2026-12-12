@@ -121,6 +121,9 @@ public class NotificationService {
         return createNotification(key, title, titleEn, message, messageEn, type, targetId, "TASK");
     }
 
+    /**
+     * Lấy tối đa 50 thông báo mới nhất của user (ưu tiên truy vấn DB rồi đồng bộ lại cache trong RAM).
+     */
     public List<AppNotification> getNotificationsForUser(String username) {
         if (username == null || username.trim().isEmpty()) {
             return Collections.emptyList();
@@ -144,6 +147,9 @@ public class NotificationService {
         return cached != null ? new ArrayList<>(cached) : Collections.emptyList();
     }
 
+    /**
+     * Đánh dấu 1 thông báo đã đọc theo ID (kiểm tra khớp recipientUsername để tránh sửa thông báo người khác).
+     */
     public void markRead(String notificationId, String username) {
         if (notificationId == null || username == null) return;
         String key = username.trim().toLowerCase();
@@ -170,6 +176,9 @@ public class NotificationService {
         }
     }
 
+    /**
+     * Đánh dấu toàn bộ thông báo chưa đọc của user thành đã đọc.
+     */
     public void markAllRead(String username) {
         if (username == null) return;
         String key = username.trim().toLowerCase();
@@ -193,6 +202,9 @@ public class NotificationService {
         }
     }
 
+    /**
+     * Tự động đánh dấu đã đọc các thông báo gắn với một đối tượng cụ thể (VD: lời mời PROJECT khi user vừa phản hồi).
+     */
     public void markTargetRead(String username, String targetType, String targetId) {
         if (username == null || targetType == null || targetId == null) return;
         String key = username.trim().toLowerCase();

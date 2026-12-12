@@ -57,6 +57,9 @@ public class ProjectRestImpl implements ProjectRest {
         return ResponseEntity.ok(list);
     }
 
+    /**
+     * Xem chi tiết dự án; chỉ thành viên đã đồng ý tham gia, giảng viên hoặc Admin mới được truy cập.
+     */
     @Override
     @GetMapping("/{id}")
     public ResponseEntity<Project> getProjectById(@PathVariable String id) {
@@ -71,6 +74,9 @@ public class ProjectRestImpl implements ProjectRest {
         return ResponseEntity.ok(project);
     }
 
+    /**
+     * Tạo dự án mới; người tạo được gắn mặc định làm Chủ dự án (LEADER).
+     */
     @Override
     @PostMapping
     public ResponseEntity<Project> createProject(@Valid @RequestBody ProjectWrapper wrapper) {
@@ -82,6 +88,9 @@ public class ProjectRestImpl implements ProjectRest {
         return ResponseEntity.ok(created);
     }
 
+    /**
+     * Cập nhật tên, mã, lĩnh vực hoặc mô tả dự án (kiểm tra quyền LEADER tại ProjectRest).
+     */
     @Override
     @PutMapping("/{id}")
     public ResponseEntity<Project> updateProject(@PathVariable String id, @RequestBody ProjectWrapper wrapper) {
@@ -89,6 +98,9 @@ public class ProjectRestImpl implements ProjectRest {
         return ResponseEntity.ok(updated);
     }
 
+    /**
+     * Xóa dự án cùng dữ liệu liên quan khỏi hệ thống.
+     */
     @Override
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteProject(@PathVariable String id) {
@@ -110,6 +122,9 @@ public class ProjectRestImpl implements ProjectRest {
         return ResponseEntity.ok(members);
     }
 
+    /**
+     * Mời hoặc thêm thành viên mới vào dự án (chỉ Chủ/Phó dự án).
+     */
     @Override
     @PostMapping("/{id}/members")
     public ResponseEntity<ProjectMember> addMember(@PathVariable String id, @Valid @RequestBody MemberWrapper wrapper) {
@@ -117,6 +132,9 @@ public class ProjectRestImpl implements ProjectRest {
         return ResponseEntity.ok(member);
     }
 
+    /**
+     * Cấp hoặc thu hồi vai trò Phó dự án (DEPUTY) / chuyển quyền Chủ dự án (LEADER).
+     */
     @Override
     @PutMapping("/{id}/members/{memberId}/role")
     public ResponseEntity<ProjectMember> updateMemberRole(

@@ -302,6 +302,9 @@ public class WorkflowService {
         return result;
     }
 
+    /**
+     * Chuyển một UserTask của Camunda sang DTO trả về cho giao diện hàng đợi duyệt.
+     */
     private WorkflowTaskItemResponse mapToResponse(Task task) {
         Map<String, Object> vars = taskService.getVariables(task.getId());
         return new WorkflowTaskItemResponse(

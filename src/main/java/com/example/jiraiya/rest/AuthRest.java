@@ -13,6 +13,12 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
+/**
+ * Hợp đồng REST API cho phân hệ Xác thực (/api/auth):
+ * - Đăng nhập bằng mật khẩu BCrypt để nhận Bearer JWT Token
+ * - Đăng ký tài khoản mới (tự động khóa vai trò ROLE_STUDENT)
+ * - Truy xuất hồ sơ người dùng đang đăng nhập (/me)
+ */
 @Tag(name = "1. Authentication (Xác thực & Bảo mật)", description = "APIs cấp phát JWT token, đăng nhập và đăng ký người dùng")
 public interface AuthRest {
 

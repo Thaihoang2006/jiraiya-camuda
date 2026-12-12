@@ -30,6 +30,9 @@ public class WorkflowRestImpl implements WorkflowRest {
     @Autowired
     private WorkflowService workflowService;
 
+    /**
+     * Thành viên nộp công việc từ Đang thực hiện sang Chờ duyệt và khởi tạo phiên quy trình Camunda BPMN.
+     */
     @Override
     @PostMapping("/tasks/submit")
     public ResponseEntity<Map<String, Object>> submitTaskForApproval(@Valid @RequestBody StartWorkflowRequest request) {
@@ -54,6 +57,9 @@ public class WorkflowRestImpl implements WorkflowRest {
         return ResponseEntity.ok(list);
     }
 
+    /**
+     * Chủ/Phó dự án duyệt bước Chờ duyệt (IN_REVIEW): đạt -> Kiểm thử (TESTING), từ chối -> Sửa lại (REWORK).
+     */
     @Override
     @PostMapping("/tasks/{camundaTaskId}/review")
     public ResponseEntity<Map<String, Object>> reviewTask(
@@ -81,6 +87,9 @@ public class WorkflowRestImpl implements WorkflowRest {
         return ResponseEntity.ok(list);
     }
 
+    /**
+     * Bước Kiểm thử (TESTING): đạt -> Hoàn thành (DONE), lỗi -> trả về bước Sửa lại (REWORK).
+     */
     @Override
     @PostMapping("/tasks/{camundaTaskId}/qa")
     public ResponseEntity<Map<String, Object>> qaTestTask(

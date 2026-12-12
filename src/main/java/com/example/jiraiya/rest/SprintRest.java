@@ -13,6 +13,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * Hợp đồng REST API quản lý Chu kỳ phát triển Sprint (/api/sprints):
+ * Hỗ trợ xem danh sách chu kỳ theo dự án, tạo mới, bắt đầu/đóng chu kỳ và xóa Sprint.
+ */
 @Tag(name = "7. Scrum & Sprint Management", description = "APIs quản lý chu kỳ phát triển Sprint theo chuẩn Agile/Scrum")
 @SecurityRequirement(name = "bearerAuth")
 public interface SprintRest {

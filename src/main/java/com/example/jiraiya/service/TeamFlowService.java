@@ -772,6 +772,10 @@ public class TeamFlowService {
         return list != null ? new ArrayList<>(list) : Collections.emptyList();
     }
 
+    /**
+     * Thêm hoặc mời thành viên mới vào dự án (chỉ Chủ dự án/Phó dự án).
+     * Tự tra cứu họ tên từ tài khoản đã đăng ký, gán trạng thái PENDING nếu là lời mời qua HTTP, đồng thời gửi thông báo & email.
+     */
     public ProjectMember addMember(String projectId, MemberWrapper wrapper) {
         if (wrapper == null || wrapper.getUsername() == null || wrapper.getUsername().trim().isEmpty()) {
             throw new BusinessException("Tài khoản thành viên không hợp lệ!");
@@ -961,6 +965,9 @@ public class TeamFlowService {
         throw new BusinessException("Không tìm thấy thành viên trong dự án!");
     }
 
+    /**
+     * Xóa thành viên khỏi dự án (chặn xóa Chủ dự án và chặn Phó dự án tự xóa Phó dự án khác).
+     */
     public boolean removeMember(String projectId, String memberId) {
         List<ProjectMember> members = memberMap.get(projectId);
         if (members == null) return false;
@@ -1004,6 +1011,9 @@ public class TeamFlowService {
         return true;
     }
 
+    /**
+     * Lấy danh sách lời mời tham gia dự án đang ở trạng thái PENDING của một tài khoản.
+     */
     public List<Map<String, Object>> getPendingInvitationsForUser(String username) {
         if (username == null || username.trim().isEmpty()) {
             return Collections.emptyList();
@@ -1035,6 +1045,12 @@ public class TeamFlowService {
         return invites;
     }
 
+    /**
+     * Thành viên phản hồi lời mời tham gia dự án:
+     * - accept = true: kích hoạt trạng thái ACTIVE.
+     * - accept = false: gỡ bản ghi PENDING khỏi nhóm.
+     * Đồng thời đánh dấu đã đọc thông báo lời mời và báo kết quả về cho Chủ dự án.
+     */
     public Map<String, Object> respondToInvitation(String projectId, String memberId, String currentUsername, boolean accept) {
         List<ProjectMember> members = memberMap.get(projectId);
         if (members == null) {
@@ -1525,10 +1541,17 @@ public class TeamFlowService {
         }
     }
 
+    /**
+     * Chuyển trạng thái công việc (mặc định có gửi thông báo cho assignee và nhóm quản lý).
+     */
     public TaskItem updateTaskStatus(String id, String status) {
         return updateTaskStatus(id, status, true);
     }
 
+    /**
+     * Thực thi chuyển trạng thái sau khi kiểm tra đúng trình tự 5 bước (validateSequentialTransition)
+     * và đúng phân quyền người thực hiện / người duyệt (validateStatusTransitionPermission).
+     */
     public TaskItem updateTaskStatus(String id, String status, boolean notifyAssignee) {
         TaskItem existing = taskMap.get(id);
         if (existing == null && id != null) {
@@ -1568,6 +1591,11 @@ public class TeamFlowService {
         return existing;
     }
 
+    /**
+     * Điều phối thông báo sau khi task đổi trạng thái:
+     * - Thành viên phụ trách nhận thông báo khi được duyệt, bị trả về sửa hoặc hoàn thành.
+     * - Chủ dự án và các Phó dự án nhận thông báo gộp (upsert) theo từng task để theo dõi tiến độ mà không bị spam.
+     */
     private void notifyStatusTransition(TaskItem task, String previousStatus, String nextStatus) {
         if (notificationService == null || task == null || previousStatus.equals(nextStatus)) {
             return;
@@ -1828,6 +1856,9 @@ public class TeamFlowService {
         }
     }
 
+    /**
+     * Cập nhật chu kỳ (Sprint): chỉ Chủ/Phó dự án, kiểm tra ngày hợp lệ và lưu thay đổi xuống MySQL.
+     */
     public Sprint updateSprint(String id, SprintWrapper wrapper) {
         Sprint existing = sprintMap.get(id);
         if (existing == null) {
@@ -1863,6 +1894,9 @@ public class TeamFlowService {
         return existing;
     }
 
+    /**
+     * Xóa chu kỳ khỏi bộ nhớ đệm và MySQL (chỉ Chủ/Phó dự án).
+     */
     public boolean deleteSprint(String id) {
         Sprint existing = sprintMap.get(id);
         if (existing == null) {
@@ -1900,6 +1934,9 @@ public class TeamFlowService {
         return repoMap.get(id);
     }
 
+    /**
+     * Kiểm tra định dạng URL hoàn chỉnh (http/https có tên miền hoặc IP hợp lệ, chặn chuỗi lửng như "https://").
+     */
     public String validateRepositoryUrl(String rawUrl, boolean required) {
         if (rawUrl == null || rawUrl.trim().isEmpty()) {
             if (required) {
@@ -1934,6 +1971,9 @@ public class TeamFlowService {
         }
     }
 
+    /**
+     * Thêm tài nguyên / liên kết mới cho dự án (chỉ Chủ/Phó dự án, URL bắt buộc hợp lệ).
+     */
     public Repository createRepository(Repository repo) {
         if (repo == null || repo.getName() == null || repo.getName().trim().isEmpty()) {
             throw new BusinessException("Tên kho mã nguồn không được để trống!");

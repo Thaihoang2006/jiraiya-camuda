@@ -55,6 +55,9 @@ public class TaskRestImpl implements TaskRest {
         return ResponseEntity.ok(tasks);
     }
 
+    /**
+     * Xem chi tiết một công việc theo ID (kiểm tra quyền canViewTask để chặn xem trộm task dự án khác).
+     */
     @Override
     @GetMapping("/{id}")
     public ResponseEntity<TaskItem> getTaskById(@PathVariable String id) {
@@ -69,6 +72,9 @@ public class TaskRestImpl implements TaskRest {
         return ResponseEntity.ok(task);
     }
 
+    /**
+     * Tạo và giao công việc mới (chỉ Chủ dự án hoặc Phó dự án; người nhận phải đã đồng ý vào dự án).
+     */
     @Override
     @PostMapping
     public ResponseEntity<TaskItem> createTask(@Valid @RequestBody TaskWrapper wrapper) {
@@ -79,6 +85,9 @@ public class TaskRestImpl implements TaskRest {
         return ResponseEntity.ok(created);
     }
 
+    /**
+     * Cập nhật thông tin công việc (link nguồn, bình luận, checklist, chuyển Sprint hoặc sửa nội dung theo vai trò).
+     */
     @Override
     @PutMapping("/{id}")
     public ResponseEntity<TaskItem> updateTask(@PathVariable String id, @RequestBody TaskWrapper wrapper) {
@@ -86,6 +95,9 @@ public class TaskRestImpl implements TaskRest {
         return ResponseEntity.ok(updated);
     }
 
+    /**
+     * Chuyển nhanh trạng thái công việc theo đúng thứ tự quy trình 5 bước và phân quyền từng bước.
+     */
     @Override
     @PatchMapping("/{id}/status")
     public ResponseEntity<TaskItem> updateTaskStatus(
