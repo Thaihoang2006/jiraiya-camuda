@@ -32,11 +32,17 @@ public class JwtTokenProvider {
     // Thời gian hết hạn của token: 30 ngày (tính bằng milliseconds)
     private static final long JWT_EXPIRATION_MS = 30L * 24 * 60 * 60 * 1000L;
 
+    /**
+     * Khởi tạo sẵn khóa ký HMAC-SHA256 ngay khi Spring Boot startup.
+     */
     @PostConstruct
     public void initKey() {
         getSigningKey();
     }
 
+    /**
+     * Lấy SecretKey theo thứ tự ưu tiên: cấu hình app.jwt.secret -> biến môi trường JWT_SECRET -> khóa tạm sinh trong RAM.
+     */
     private SecretKey getSigningKey() {
         if (runtimeSigningKey != null) {
             return runtimeSigningKey;

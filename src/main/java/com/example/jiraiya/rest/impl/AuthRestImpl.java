@@ -44,6 +44,9 @@ public class AuthRestImpl implements AuthRest {
     @Autowired(required = false)
     private EmailService emailService;
 
+    /**
+     * Xác thực tên đăng nhập + mật khẩu BCrypt và trả về JWT Token cùng thông tin hồ sơ.
+     */
     @Override
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody AuthRequest request) {
@@ -68,6 +71,9 @@ public class AuthRestImpl implements AuthRest {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Đăng ký tài khoản mới (luôn khóa vai trò về ROLE_STUDENT để chống tự nâng quyền ADMIN).
+     */
     @Override
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {

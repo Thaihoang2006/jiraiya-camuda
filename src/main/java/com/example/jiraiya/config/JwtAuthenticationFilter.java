@@ -38,15 +38,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
         try {
+            // Bước 1: Đọc Bearer Token từ header "Authorization: Bearer <token>"
             String jwt = getJwtFromRequest(request);
 
+            // Bước 2: Xác minh chữ ký & thời hạn JWT trước khi nạp vào SecurityContext
             if (StringUtils.hasText(jwt) && jwtTokenProvider.validateToken(jwt)) {
                 String username = jwtTokenProvider.getUsernameFromToken(jwt);
 
                 UserDetails userDetails;
                 try {
+                    // Ưu tiên tải user đầy đủ từ CSDL / bộ nhớ quản lý tài khoản
                     userDetails = userDetailsService.loadUserByUsername(username);
                 } catch (UsernameNotFoundException ex) {
+                    // Fallback an toàn từ claim trong JWT khi chạy test hoặc DB chưa đồng bộ lại user
                     String role = jwtTokenProvider.getRoleFromToken(jwt);
                     if (role == null || role.isBlank()) {
                         role = "ROLE_STUDENT";
@@ -60,6 +64,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     );
                 }
                 if (userDetails != null) {
+                    // Bước 3: Gắn đối tượng Authentication vào luồng hiện tại để @PreAuthorize sử dụng
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
@@ -74,6 +79,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
+    /**
+     * Tách chuỗi JWT thô từ header Authorization (bỏ tiền tố "Bearer ").
+     */
     private String getJwtFromRequest(HttpServletRequest request) {
         String bearerToken = request.getHeader("Authorization");
         if (StringUtils.hasText(bearerToken) && bearerToken.startsWith("Bearer ")) {

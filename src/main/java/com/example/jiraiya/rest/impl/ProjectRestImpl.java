@@ -37,6 +37,9 @@ public class ProjectRestImpl implements ProjectRest {
     @Autowired
     private com.example.jiraiya.service.ProjectSecurityService projectSecurityService;
 
+    /**
+     * Lấy danh sách dự án của user hiện tại (chủ dự án hoặc đã chấp nhận lời mời tham gia).
+     */
     @Override
     @GetMapping
     public ResponseEntity<List<Project>> getMyProjects() {
@@ -134,6 +137,9 @@ public class ProjectRestImpl implements ProjectRest {
         return ResponseEntity.ok("Đã xóa thành viên khỏi nhóm thành công!");
     }
 
+    /**
+     * Lấy danh sách lời mời tham gia dự án đang chờ xác nhận (PENDING) của người dùng hiện tại.
+     */
     @Override
     @GetMapping("/invitations")
     public ResponseEntity<List<Map<String, Object>>> getPendingInvitations(Authentication authentication) {
@@ -141,6 +147,9 @@ public class ProjectRestImpl implements ProjectRest {
         return ResponseEntity.ok(teamFlowService.getPendingInvitationsForUser(username));
     }
 
+    /**
+     * Thành viên xác nhận Đồng ý (accept=true -> ACTIVE) hoặc Từ chối (accept=false -> xóa lời mời).
+     */
     @Override
     @PostMapping("/{id}/members/{memberId}/respond")
     public ResponseEntity<Map<String, Object>> respondToInvitation(

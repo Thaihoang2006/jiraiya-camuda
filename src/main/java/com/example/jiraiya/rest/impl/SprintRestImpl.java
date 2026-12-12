@@ -11,6 +11,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * Controller quản lý Chu kỳ (Sprint): tạo, sửa trạng thái/lịch và lọc theo dự án được phép truy cập.
+ */
 @RestController
 @RequestMapping("/api/sprints")
 @CrossOrigin(origins = "*", maxAge = 3600)
@@ -19,6 +22,9 @@ public class SprintRestImpl implements SprintRest {
     @Autowired
     private TeamFlowService teamFlowService;
 
+    /**
+     * Lấy danh sách chu kỳ; lọc theo dự án hợp lệ đối với tài khoản sinh viên (chống lộ dữ liệu nhóm khác).
+     */
     @Override
     public ResponseEntity<List<Sprint>> getSprints(String projectId) {
         List<Sprint> list = teamFlowService.getSprints(projectId);

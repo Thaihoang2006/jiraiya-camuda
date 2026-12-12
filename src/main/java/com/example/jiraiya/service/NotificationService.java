@@ -30,6 +30,9 @@ public class NotificationService {
 
     private final Map<String, CopyOnWriteArrayList<AppNotification>> notificationStore = new ConcurrentHashMap<>();
 
+    /**
+     * Tạo mới một thông báo cá nhân cho người nhận (lưu đồng thời vào bộ nhớ đệm và MySQL).
+     */
     public AppNotification createNotification(
             String recipientUsername,
             String title,

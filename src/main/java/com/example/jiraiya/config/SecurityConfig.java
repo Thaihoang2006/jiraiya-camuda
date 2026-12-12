@@ -36,13 +36,16 @@ public class SecurityConfig {
     @Autowired(required = false)
     private OAuth2AuthenticationSuccessHandler oauth2SuccessHandler;
 
+    /**
+     * Khai báo bộ mã hóa mật khẩu BCrypt (tự động tạo salt ngẫu nhiên mỗi lần hash).
+     */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
     /**
-     * Quản lý người dùng trong hệ thống (admin, lecturer, student và tài khoản đăng ký mới)
+     * Khởi tạo UserDetailsService kèm các tài khoản mẫu mặc định của hệ thống.
      */
     @Bean
     public UserDetailsService userDetailsService(PasswordEncoder passwordEncoder) {
@@ -50,11 +53,18 @@ public class SecurityConfig {
         return customUserDetailsService;
     }
 
+    /**
+     * Chuỗi Filter bảo mật chính cho toàn bộ HTTP request:
+     * 1. Tắt CSRF vì API dùng Bearer JWT (stateless), giữ security headers chống clickjacking & MIME sniffing.
+     * 2. Phân tầng đường dẫn: /swagger-ui chỉ ADMIN; /api/auth + static frontend mở công khai; /api/** bắt buộc xác thực.
+     * 3. Chèn SecurityShieldFilter chạy trước JwtAuthenticationFilter để chặn tấn công ngay từ vòng ngoài.
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> {})
+                // Chặn nhúng iframe (Clickjacking) và bật X-Content-Type-Options: nosniff
                 .headers(headers -> headers
                         .frameOptions(frame -> frame.deny())
                         .contentTypeOptions(ct -> {})
@@ -76,6 +86,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll()
                 )
+                // Trả JSON 401 đồng nhất cho API thay vì redirect HTML khi chưa có hoặc hết hạn JWT
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, authException) -> {
                             response.setStatus(jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED);
@@ -84,10 +95,12 @@ public class SecurityConfig {
                             response.getWriter().write("{\"status\":401,\"error\":\"UNAUTHORIZED\",\"message\":\"Vui lòng đăng nhập để truy cập dữ liệu.\"}");
                         })
                 )
+                // Cấu hình luồng đăng nhập Google OAuth2 và handler sinh JWT sau khi xác thực thành công
                 .oauth2Login(oauth2 -> oauth2
                         .loginPage("/#/login")
                         .successHandler(oauth2SuccessHandler)
                 )
+                // Thứ tự chạy filter: SecurityShieldFilter -> JwtAuthenticationFilter -> UsernamePasswordAuthenticationFilter
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(securityShieldFilter, JwtAuthenticationFilter.class);
 

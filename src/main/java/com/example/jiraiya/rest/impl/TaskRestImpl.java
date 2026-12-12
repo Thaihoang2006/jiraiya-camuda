@@ -15,6 +15,9 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 
+/**
+ * Controller quản lý Công việc / Issue (CRUD và lọc danh sách theo dự án người dùng tham gia).
+ */
 @RestController
 @RequestMapping("/api/tasks")
 @CrossOrigin(origins = "*", maxAge = 3600)
@@ -26,6 +29,9 @@ public class TaskRestImpl implements TaskRest {
     @Autowired
     private com.example.jiraiya.service.ProjectSecurityService projectSecurityService;
 
+    /**
+     * Lấy danh sách công việc (chặn IDOR: sinh viên chỉ thấy việc thuộc các dự án mình đã tham gia).
+     */
     @Override
     @GetMapping
     public ResponseEntity<List<TaskItem>> getTasks(

@@ -31,6 +31,9 @@ public class ProjectSecurityService {
     @Lazy
     private TeamFlowService teamFlowService;
 
+    /**
+     * Kiểm tra quyền hệ thống ở cấp Authentication (ví dụ: ROLE_ADMIN, ROLE_LECTURER).
+     */
     private boolean hasSystemRole(Authentication auth, String role) {
         if (auth == null || !auth.isAuthenticated()) return false;
         String fullRole = role.startsWith("ROLE_") ? role : "ROLE_" + role;
@@ -42,6 +45,9 @@ public class ProjectSecurityService {
         return false;
     }
 
+    /**
+     * So sánh tên đăng nhập lưu trong DB với tên đăng nhập hiện tại (hỗ trợ cả URL-encoded khi truyền qua path/query).
+     */
     private boolean sameUser(String stored, String authName) {
         if (stored == null || authName == null) return false;
         String cleanStored = stored.trim();

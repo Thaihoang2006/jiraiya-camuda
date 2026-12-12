@@ -484,6 +484,9 @@ public class TeamFlowService {
         }
     }
 
+    /**
+     * Nạp toàn bộ dữ liệu dự án, thành viên, chu kỳ, công việc, tài nguyên và chat từ MySQL vào bộ nhớ đệm.
+     */
     private void loadDataFromDatabase() {
         if (entityManager == null) return;
         try {
@@ -537,6 +540,11 @@ public class TeamFlowService {
         return new ArrayList<>(projectMap.values());
     }
 
+    /**
+     * Lấy danh sách dự án mà người dùng có quyền truy cập.
+     * - ADMIN / LECTURER xem toàn bộ dự án.
+     * - STUDENT chỉ xem dự án mình làm Chủ dự án hoặc đã đồng ý tham gia (status != PENDING).
+     */
     public List<Project> getProjectsForUser(String username, String role) {
         if (role != null && (role.contains("ADMIN") || role.contains("LECTURER"))) {
             return getAllProjects();
@@ -863,6 +871,10 @@ public class TeamFlowService {
         return member;
     }
 
+    /**
+     * Thay đổi vai trò thành viên trong dự án (LEADER / DEPUTY / MEMBER).
+     * Chặn nâng cấp thành viên PENDING và không cho hạ quyền Chủ dự án hiện tại; đồng thời gửi thông báo cho thành viên.
+     */
     public ProjectMember updateMemberRole(String projectId, String memberId, String newRole) {
         List<ProjectMember> members = memberMap.get(projectId);
         if (members == null) {
@@ -1109,6 +1121,10 @@ public class TeamFlowService {
                 .orElse(null);
     }
 
+    /**
+     * Tạo mới một công việc trong dự án (chỉ Chủ dự án hoặc Phó dự án).
+     * Tự kiểm tra assignee đã chấp nhận lời mời, sinh ID duy nhất tránh trùng DB, lưu MySQL và bắn thông báo.
+     */
     public TaskItem createTask(TaskWrapper wrapper, String currentUsername) {
         if (wrapper == null || wrapper.getTitle() == null || wrapper.getTitle().trim().isEmpty()) {
             throw new BusinessException("Tiêu đề nhiệm vụ không được để trống!");
@@ -1228,6 +1244,11 @@ public class TeamFlowService {
         return task;
     }
 
+    /**
+     * Cập nhật thông tin công việc và đồng bộ xuống MySQL.
+     * - Chủ/Phó dự án được sửa toàn bộ trường.
+     * - Thành viên được giao việc chỉ được sửa trạng thái tiến độ, link nguồn (PR URL/nhánh), checklist và bình luận.
+     */
     public TaskItem updateTask(String id, TaskWrapper wrapper) {
         TaskItem existing = taskMap.get(id);
         if (existing == null && id != null) {
@@ -1336,6 +1357,9 @@ public class TeamFlowService {
         return existing;
     }
 
+    /**
+     * Chặn giao việc cho thành viên còn ở trạng thái PENDING (chưa bấm Đồng ý tham gia dự án).
+     */
     private void validateAssigneeAccepted(String projectId, String rawAssignedTo) {
         if (projectId == null || rawAssignedTo == null || rawAssignedTo.trim().isEmpty()) {
             return;
@@ -1445,6 +1469,11 @@ public class TeamFlowService {
         }
     }
 
+    /**
+     * Kiểm tra phân quyền chi tiết khi chuyển trạng thái công việc trên request HTTP thực tế:
+     * - Bước thực hiện (TODO -> DOING -> IN_REVIEW): chỉ người được giao việc (Assignee).
+     * - Bước duyệt & nghiệm thu (IN_REVIEW -> TESTING -> DONE): chỉ Chủ dự án hoặc Phó dự án.
+     */
     private void validateStatusTransitionPermission(TaskItem existing, String currentStage, String targetStage) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
@@ -1723,6 +1752,9 @@ public class TeamFlowService {
         return sprintMap.get(id);
     }
 
+    /**
+     * Tạo chu kỳ (Sprint) mới cho dự án (chỉ Chủ/Phó dự án), kiểm tra ngày bắt đầu không ở quá khứ và ngày kết thúc >= ngày bắt đầu.
+     */
     public Sprint createSprint(SprintWrapper wrapper) {
         if (wrapper == null || wrapper.getName() == null || wrapper.getName().trim().isEmpty()) {
             throw new BusinessException("Tên Sprint không được để trống!");
@@ -2032,6 +2064,9 @@ public class TeamFlowService {
         return list != null ? new ArrayList<>(list) : Collections.emptyList();
     }
 
+    /**
+     * Lưu tin nhắn trao đổi mới vào kênh chat của dự án (bộ nhớ đệm + bảng CHAT_MESSAGES trong MySQL).
+     */
     public ChatMessageItem sendChatMessage(ChatMessageWrapper wrapper, String username, String fullName, String role) {
         if (wrapper == null || wrapper.getContent() == null || wrapper.getContent().trim().isEmpty()) {
             throw new BusinessException("Nội dung tin nhắn không được để trống!");

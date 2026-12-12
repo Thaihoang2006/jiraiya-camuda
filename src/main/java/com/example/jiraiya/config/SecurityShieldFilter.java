@@ -28,20 +28,25 @@ public class SecurityShieldFilter extends OncePerRequestFilter {
 
     private static final Logger logger = LoggerFactory.getLogger(SecurityShieldFilter.class);
 
+    // Các ngưỡng bảo vệ theo cửa sổ trượt 60 giây cho từng IP
     private static final long WINDOW_MS = 60_000L;
-    private static final long BAN_DURATION_MS = 5 * 60_000L;
-    private static final long STRIKE_DECAY_MS = 10 * 60_000L;
-    private static final int MAX_AUTH_REQ_PER_MIN = 15;
-    private static final int MAX_API_REQ_PER_MIN = 600;
-    private static final int STRIKE_BAN_THRESHOLD = 5;
-    private static final int MAX_TRACKED_IPS = 10_000;
+    private static final long BAN_DURATION_MS = 5 * 60_000L;     // Thời gian khóa tạm IP tấn công: 5 phút
+    private static final long STRIKE_DECAY_MS = 10 * 60_000L;    // Sau 10 phút không vi phạm thì xóa điểm cảnh báo
+    private static final int MAX_AUTH_REQ_PER_MIN = 15;          // Tối đa 15 lần thử login/register mỗi phút
+    private static final int MAX_API_REQ_PER_MIN = 600;          // Tối đa 600 request API/phút (đủ cho polling 4s)
+    private static final int STRIKE_BAN_THRESHOLD = 5;           // Đạt 5 điểm cảnh báo sẽ bị khóa tạm IP
+    private static final int MAX_TRACKED_IPS = 10_000;           // Giới hạn bảng theo dõi để tránh tràn RAM
 
+    // Tập mẫu Regex nhận diện nhanh SQL Injection, XSS và đường dẫn dò quét phổ biến
     private static final List<Pattern> ATTACK_PATTERNS = List.of(
             Pattern.compile("(?i)(union\\s+(all\\s+)?select|sleep\\s*\\(|benchmark\\s*\\(|waitfor\\s+delay|information_schema|pg_sleep\\s*\\(|load_file\\s*\\(|'\\s*or\\s*'1'\\s*=\\s*'1|\\bor\\s+1=1\\b|;\\s*drop\\s+table)"),
             Pattern.compile("(?i)(<\\s*script|javascript:|onerror\\s*=|onload\\s*=)"),
             Pattern.compile("(?i)(\\.\\./|\\.\\.\\\\|/\\.env|/\\.git|/wp-admin|/wp-login|/phpinfo|/etc/passwd|/actuator/env|/actuator/heapdump)")
     );
 
+    /**
+     * Bộ đếm lưu trạng thái request và điểm vi phạm (strike) của riêng từng địa chỉ IP.
+     */
     private static class IpGuard {
         long windowStartMs = System.currentTimeMillis();
         int apiCount = 0;
@@ -68,6 +73,7 @@ public class SecurityShieldFilter extends OncePerRequestFilter {
         long now = System.currentTimeMillis();
 
         synchronized (guard) {
+            // Chỉ chặn API nếu IP đang trong thời gian Auto-Ban; vẫn cho tải trang tĩnh để hiển thị thông báo rõ ràng
             if (guard.bannedUntilMs > now) {
                 if (uri.startsWith("/api/")) {
                     long remainSec = Math.max(1, (guard.bannedUntilMs - now) / 1000);
@@ -76,6 +82,7 @@ public class SecurityShieldFilter extends OncePerRequestFilter {
                     return;
                 }
             } else if (guard.bannedUntilMs > 0) {
+                // Hết hạn tạm khóa -> mở lại và reset điểm cảnh báo
                 guard.bannedUntilMs = 0;
                 guard.strikes = 0;
             } else if (guard.strikes > 0 && now - guard.lastStrikeMs > STRIKE_DECAY_MS) {
@@ -151,6 +158,9 @@ public class SecurityShieldFilter extends OncePerRequestFilter {
         }
     }
 
+    /**
+     * Cộng điểm cảnh báo (strike) cho IP vi phạm; đạt ngưỡng STRIKE_BAN_THRESHOLD sẽ khóa tạm thời.
+     */
     private void addStrikes(IpGuard guard, String ip, int delta, String reason) {
         synchronized (guard) {
             guard.strikes += delta;
@@ -164,6 +174,9 @@ public class SecurityShieldFilter extends OncePerRequestFilter {
         }
     }
 
+    /**
+     * Xác định IP gốc của người dùng khi chạy phía sau Nginx reverse proxy (ưu tiên X-Forwarded-For / X-Real-IP).
+     */
     private String extractClientIp(HttpServletRequest request) {
         String xff = request.getHeader("X-Forwarded-For");
         if (xff != null && !xff.isBlank()) {

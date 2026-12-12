@@ -62,6 +62,9 @@ public class CustomUserDetailsService implements UserDetailsService {
         public String getDepartment() { return department; }
     }
 
+    /**
+     * Khởi tạo bộ tài khoản mẫu ban đầu và nạp thêm tài khoản đã đăng ký từ bảng AUTH_ACCOUNTS.
+     */
     public void initDefaultUsers(PasswordEncoder passwordEncoder) {
         loadFromDatabase();
         ensureDefaultUser("admin", passwordEncoder.encode("admin123"), "ROLE_ADMIN", "Quản trị viên Hệ thống", "ADMIN001", "Phòng Đào tạo");
@@ -76,6 +79,9 @@ public class CustomUserDetailsService implements UserDetailsService {
         }
     }
 
+    /**
+     * Đọc lại danh sách tài khoản đã lưu trong MySQL để giữ đăng nhập sau khi khởi động lại server.
+     */
     private void loadFromDatabase() {
         if (entityManager == null) return;
         try {
@@ -130,6 +136,9 @@ public class CustomUserDetailsService implements UserDetailsService {
         return userStore.get(username.toLowerCase());
     }
 
+    /**
+     * Quy đổi họ tên hoặc username về đúng username/email chuẩn (dùng khi gửi thông báo theo assignee).
+     */
     public String resolveUsername(String usernameOrFullName) {
         if (usernameOrFullName == null || usernameOrFullName.trim().isEmpty()) {
             return null;
