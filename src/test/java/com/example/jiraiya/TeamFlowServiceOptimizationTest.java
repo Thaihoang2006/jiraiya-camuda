@@ -2,6 +2,7 @@ package com.example.jiraiya;
 
 import com.example.jiraiya.entity.*;
 import com.example.jiraiya.exception.BusinessException;
+import com.example.jiraiya.service.CustomUserDetailsService;
 import com.example.jiraiya.service.TeamFlowService;
 import com.example.jiraiya.wrapper.*;
 import jakarta.persistence.EntityManager;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -1068,5 +1070,96 @@ public class TeamFlowServiceOptimizationTest {
         service.initSampleData();
 
         assertFalse(service.getAllProjects().isEmpty());
+    }
+
+    @Test
+    @DisplayName("initSampleData does not delete existing projects on restart even when PRJ-01 has non-default tasks")
+    @SuppressWarnings("unchecked")
+    void testInitSampleData_NeverDeletesExistingProjectsOnRestart() {
+        TeamFlowService service = new TeamFlowService();
+        EntityManager mockEm = mock(EntityManager.class);
+
+        TypedQuery<Long> mockCountQuery = mock(TypedQuery.class);
+        when(mockEm.createQuery(eq("SELECT count(p) FROM Project p"), eq(Long.class))).thenReturn(mockCountQuery);
+        when(mockCountQuery.getSingleResult()).thenReturn(2L);
+
+        Project seedP1 = new Project("PRJ-01", "BGO – Board Games Online", "CLD301", "Cloud", "Desc", "IN_PROGRESS", 50,
+                "student", "Leader", "gv@vju.ac.vn", "2026-09-10", "2026-12-20");
+        Project googleProj = new Project("PRJ-GG-01", "Google User Project", "GG101", "AI", "Desc", "PLANNING", 0,
+                "user@gmail.com", "Google User", null, "2026-10-01", "2026-12-30");
+        TypedQuery<Project> mockProjQuery = mock(TypedQuery.class);
+        when(mockEm.createQuery(eq("SELECT p FROM Project p"), eq(Project.class))).thenReturn(mockProjQuery);
+        when(mockProjQuery.getResultList()).thenReturn(Arrays.asList(seedP1, googleProj));
+
+        TypedQuery<ProjectMember> mockMemQuery = mock(TypedQuery.class);
+        when(mockEm.createQuery(eq("SELECT m FROM ProjectMember m"), eq(ProjectMember.class))).thenReturn(mockMemQuery);
+        when(mockMemQuery.getResultList()).thenReturn(Collections.emptyList());
+
+        TypedQuery<Sprint> mockSprintQuery = mock(TypedQuery.class);
+        when(mockEm.createQuery(eq("SELECT s FROM Sprint s"), eq(Sprint.class))).thenReturn(mockSprintQuery);
+        when(mockSprintQuery.getResultList()).thenReturn(Collections.emptyList());
+
+        TypedQuery<TaskItem> mockTaskQuery = mock(TypedQuery.class);
+        when(mockEm.createQuery(eq("SELECT t FROM TaskItem t"), eq(TaskItem.class))).thenReturn(mockTaskQuery);
+        when(mockTaskQuery.getResultList()).thenReturn(Collections.emptyList());
+
+        TypedQuery<Repository> mockRepoQuery = mock(TypedQuery.class);
+        when(mockEm.createQuery(eq("SELECT r FROM Repository r"), eq(Repository.class))).thenReturn(mockRepoQuery);
+        when(mockRepoQuery.getResultList()).thenReturn(Collections.emptyList());
+
+        TypedQuery<ChatMessageItem> mockChatQuery = mock(TypedQuery.class);
+        when(mockEm.createQuery(eq("SELECT c FROM ChatMessageItem c ORDER BY c.sentAt ASC"), eq(ChatMessageItem.class)))
+                .thenReturn(mockChatQuery);
+        when(mockChatQuery.getResultList()).thenReturn(Collections.emptyList());
+
+        ReflectionTestUtils.setField(service, "entityManager", mockEm);
+        service.initSampleData();
+
+        verify(mockEm, never()).remove(any());
+        assertNotNull(service.getProjectById("PRJ-01"));
+        assertNotNull(service.getProjectById("PRJ-GG-01"));
+    }
+
+    @Test
+    @DisplayName("purgeNonGoogleProjects preserves Google OAuth2 projects while removing JWT-only projects; explicit delete still works")
+    void testGoogleProjectProtectionAndExplicitDelete() {
+        CustomUserDetailsService userDetailsService = new CustomUserDetailsService();
+        userDetailsService.registerUser(
+                "jwtuser",
+                "encoded_pwd",
+                "ROLE_STUDENT",
+                "JWT User",
+                "SV001",
+                "CNTT"
+        );
+        userDetailsService.registerUser(
+                "googleuser@gmail.com",
+                CustomUserDetailsService.GOOGLE_OAUTH2_PASSWORD_HASH,
+                "ROLE_STUDENT",
+                "Google User",
+                "GG-12345",
+                "Google User"
+        );
+        ReflectionTestUtils.setField(teamFlowService, "customUserDetailsService", userDetailsService);
+
+        ProjectWrapper jwtWrapper = new ProjectWrapper();
+        jwtWrapper.setName("JWT Local Project");
+        Project jwtProject = teamFlowService.createProject(jwtWrapper, "jwtuser", "JWT User");
+
+        ProjectWrapper googleWrapper = new ProjectWrapper();
+        googleWrapper.setName("Google Persistent Project");
+        Project googleProject = teamFlowService.createProject(googleWrapper, "googleuser@gmail.com", "Google User");
+
+        assertFalse(teamFlowService.isGoogleProject(jwtProject.getId()));
+        assertTrue(teamFlowService.isGoogleProject(googleProject.getId()));
+
+        int purged = teamFlowService.purgeNonGoogleProjects();
+        assertTrue(purged >= 1);
+        assertNull(teamFlowService.getProjectById(jwtProject.getId()));
+        assertNotNull(teamFlowService.getProjectById(googleProject.getId()));
+
+        // Người dùng tự ấn xóa vẫn xóa được dự án Google bình thường
+        assertTrue(teamFlowService.deleteProject(googleProject.getId()));
+        assertNull(teamFlowService.getProjectById(googleProject.getId()));
     }
 }

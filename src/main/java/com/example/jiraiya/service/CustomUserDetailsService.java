@@ -29,6 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class CustomUserDetailsService implements UserDetailsService {
 
     private static final Logger logger = LoggerFactory.getLogger(CustomUserDetailsService.class);
+    public static final String GOOGLE_OAUTH2_PASSWORD_HASH = "GOOGLE_OAUTH2_NO_PWD";
     private final Map<String, UserInfo> userStore = new ConcurrentHashMap<>();
 
     @PersistenceContext
@@ -159,6 +160,34 @@ public class CustomUserDetailsService implements UserDetailsService {
     public boolean userExists(String username) {
         if (username == null) return false;
         return userStore.containsKey(username.toLowerCase());
+    }
+
+    /**
+     * Xác định tài khoản có đăng nhập qua Google OAuth2 hay không.
+     * Kiểm tra cả userStore in-memory lẫn bảng auth_accounts trong MySQL để dùng được trong mọi thứ tự khởi tạo bean.
+     */
+    public boolean isGoogleAccount(String username) {
+        if (username == null || username.trim().isEmpty()) {
+            return false;
+        }
+        String key = username.trim().toLowerCase();
+        UserInfo cached = userStore.get(key);
+        if (cached != null) {
+            return GOOGLE_OAUTH2_PASSWORD_HASH.equals(cached.getPasswordHash())
+                    || "Google User".equalsIgnoreCase(cached.getDepartment());
+        }
+        if (entityManager != null) {
+            try {
+                AuthAccount account = entityManager.find(AuthAccount.class, key);
+                if (account != null) {
+                    return GOOGLE_OAUTH2_PASSWORD_HASH.equals(account.getPasswordHash())
+                            || "Google User".equalsIgnoreCase(account.getDepartment());
+                }
+            } catch (Exception ex) {
+                logger.warn("Could not inspect auth account '{}' in DB: {}", username, ex.getMessage());
+            }
+        }
+        return false;
     }
 
     @Override

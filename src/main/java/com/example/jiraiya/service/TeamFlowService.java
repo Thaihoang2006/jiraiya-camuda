@@ -73,60 +73,12 @@ public class TeamFlowService {
                 Long projectCount = entityManager.createQuery("SELECT count(p) FROM Project p", Long.class).getSingleResult();
                 if (projectCount != null && projectCount > 0) {
                     loadDataFromDatabase();
-                    Project existingP1 = projectMap.get("PRJ-01");
-                    boolean hasSeedP1 = existingP1 != null;
-                    boolean hasLegacyP1 = hasSeedP1 && existingP1.getName() != null
-                            && (existingP1.getName().contains("Thương mại Điện tử") || existingP1.getName().contains("Kết nối Trường"));
-                    boolean hasStaleSprints = hasSeedP1 && sprintMap.values().stream().anyMatch(sp ->
-                            (sp.getGoal() != null && sp.getGoal().contains("VNPAY")) ||
-                            (sp.getName() != null && (sp.getName().contains("Auto Sequence") || sp.getName().contains("Sprint 99") || sp.getName().contains("E2E"))));
-                    boolean hasStaleTasks = hasSeedP1 && taskMap.values().stream().anyMatch(t ->
-                            "TF-999".equals(t.getIssueKey()) || "TF-UPD".equals(t.getIssueKey()) ||
-                            "TF-101".equals(t.getIssueKey()) || "TF-102".equals(t.getIssueKey()) || "TF-103".equals(t.getIssueKey()) ||
-                            (t.getTitle() != null && (t.getTitle().contains("VNPAY") || t.getTitle().contains("Updated Title") || t.getTitle().contains("Giỏ hàng"))));
-                    boolean hasStaleRepos = hasSeedP1 && repoMap.values().stream().anyMatch(r ->
-                            r.getName() != null && r.getName().contains("teamflow-core"));
-                    boolean missingP3 = hasSeedP1 && (!projectMap.containsKey("PRJ-03") || !taskMap.containsKey("TSK-301"));
-                    boolean missingDoingInSpr02 = hasSeedP1 && taskMap.values().stream()
-                            .noneMatch(t -> "SPR-02".equals(t.getSprintId()) && ("DOING".equalsIgnoreCase(t.getStatus()) || "IN_PROGRESS".equalsIgnoreCase(t.getStatus())));
-
-                    if (!hasLegacyP1 && !hasStaleSprints && !hasStaleTasks && !hasStaleRepos && !missingP3 && !missingDoingInSpr02) {
-                        logger.info("TeamFlow database already has {} clean projects. Loading from MySQL DB...", projectCount);
-                        return;
-                    }
-                    logger.info("Refreshing stale/test seed rows in MySQL DB for BGO / AI Chess / Book Manager...");
-                    for (TaskItem t : new ArrayList<>(taskMap.values())) {
-                        TaskItem managed = entityManager.find(TaskItem.class, t.getId());
-                        if (managed != null) entityManager.remove(managed);
-                    }
-                    for (Sprint sp : new ArrayList<>(sprintMap.values())) {
-                        Sprint managed = entityManager.find(Sprint.class, sp.getId());
-                        if (managed != null) entityManager.remove(managed);
-                    }
-                    for (List<ProjectMember> mList : new ArrayList<>(memberMap.values())) {
-                        for (ProjectMember m : mList) {
-                            ProjectMember managed = entityManager.find(ProjectMember.class, m.getId());
-                            if (managed != null) entityManager.remove(managed);
-                        }
-                    }
-                    for (Repository r : new ArrayList<>(repoMap.values())) {
-                        Repository managed = entityManager.find(Repository.class, r.getId());
-                        if (managed != null) entityManager.remove(managed);
-                    }
-                    for (Project p : new ArrayList<>(projectMap.values())) {
-                        Project managed = entityManager.find(Project.class, p.getId());
-                        if (managed != null) entityManager.remove(managed);
-                    }
-                    entityManager.flush();
-                    entityManager.clear();
-                    projectMap.clear();
-                    memberMap.clear();
-                    sprintMap.clear();
-                    taskMap.clear();
-                    repoMap.clear();
+                    // Không tự động xóa dự án khi restart server; chỉ nạp lại toàn bộ dự án đang lưu trong MySQL.
+                    logger.info("TeamFlow database has {} existing projects. Loading from MySQL DB without deleting on restart.", projectCount);
+                    return;
                 }
             } catch (Exception ex) {
-                logger.warn("Could not query/migrate DB for existing projects, falling back to seed creation: {}", ex.getMessage());
+                logger.warn("Could not query DB for existing projects, falling back to seed creation: {}", ex.getMessage());
             }
         }
 
@@ -581,7 +533,11 @@ public class TeamFlowService {
 
         String id = wrapper.getId();
         if (id == null || id.trim().isEmpty()) {
-            id = "PRJ-" + String.format("%02d", projectMap.size() + 1);
+            int seq = projectMap.size() + 1;
+            while (projectMap.containsKey("PRJ-" + String.format("%02d", seq))) {
+                seq++;
+            }
+            id = "PRJ-" + String.format("%02d", seq);
         }
 
         String rawLeaderUser = wrapper.getLeaderUsername();
@@ -696,6 +652,70 @@ public class TeamFlowService {
             }
         }
         return true;
+    }
+
+    /**
+     * Kiểm tra một username có phải tài khoản đăng nhập bằng Google OAuth2 hay không.
+     */
+    private boolean isGoogleAccountUsername(String username) {
+        if (username == null || username.trim().isEmpty()) {
+            return false;
+        }
+        if (customUserDetailsService != null) {
+            return customUserDetailsService.isGoogleAccount(username);
+        }
+        if (entityManager != null) {
+            try {
+                AuthAccount account = entityManager.find(AuthAccount.class, username.trim().toLowerCase());
+                if (account != null) {
+                    return CustomUserDetailsService.GOOGLE_OAUTH2_PASSWORD_HASH.equals(account.getPasswordHash())
+                            || "Google User".equalsIgnoreCase(account.getDepartment());
+                }
+            } catch (Exception ex) {
+                logger.warn("Could not inspect auth account '{}': {}", username, ex.getMessage());
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Dự án gắn với tài khoản Google OAuth2 (chủ dự án hoặc thành viên dùng Google)
+     * được bảo vệ khỏi mọi cơ chế dọn dẹp tự động, chỉ bị xóa khi người dùng chủ động nhấn Xóa.
+     */
+    public boolean isGoogleProject(String projectId) {
+        Project project = projectMap.get(projectId);
+        if (project == null) {
+            return false;
+        }
+        if (isGoogleAccountUsername(project.getLeaderUsername())) {
+            return true;
+        }
+        List<ProjectMember> members = memberMap.getOrDefault(projectId, Collections.emptyList());
+        for (ProjectMember member : members) {
+            if (isGoogleAccountUsername(member.getUsername())) {
+                return true;
+            }
+            if (member.getStudentId() != null && member.getStudentId().startsWith("GG-")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Dọn dẹp riêng các dự án của tài khoản cục bộ / JWT; tuyệt đối giữ nguyên mọi dự án dùng tài khoản Google.
+     */
+    public int purgeNonGoogleProjects() {
+        int deletedCount = 0;
+        for (String projectId : new ArrayList<>(projectMap.keySet())) {
+            if (isGoogleProject(projectId)) {
+                continue;
+            }
+            if (deleteProject(projectId)) {
+                deletedCount++;
+            }
+        }
+        return deletedCount;
     }
 
     // ==========================================

@@ -68,7 +68,7 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
         if (!userDetailsService.userExists(email)) {
             userDetailsService.registerUser(
                     email,
-                    "GOOGLE_OAUTH2_NO_PWD",
+                    CustomUserDetailsService.GOOGLE_OAUTH2_PASSWORD_HASH,
                     role,
                     name,
                     "GG-" + Math.abs(email.hashCode() % 100000),
