@@ -240,3 +240,7 @@ export function getLocalIsoDate(offsetDays = 0) {
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 }
+
+export function normalizeProjectNameKey(name) {
+  return String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
+}

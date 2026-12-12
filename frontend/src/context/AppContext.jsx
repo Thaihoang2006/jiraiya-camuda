@@ -24,6 +24,7 @@ import {
   getWorkflowStageLabel,
   isProjectLeaderOwner,
   isTaskAssignee,
+  normalizeProjectNameKey,
   normalizeWorkflowStage,
   validateTaskStepTransition,
 } from '../utils/workflow';
@@ -1631,6 +1632,22 @@ export function AppProvider({ children }) {
 
   const addProject = useCallback(
     async (projInput) => {
+      const cleanName = String(projInput?.name || '').trim();
+      if (!cleanName) {
+        const msg = isEn
+          ? 'Project name cannot be empty or whitespace only.'
+          : 'Tên dự án không được để trống hoặc chỉ chứa khoảng trắng.';
+        showToast(msg, 'error');
+        throw new Error(msg);
+      }
+      const normalizedCandidate = normalizeProjectNameKey(cleanName);
+      if (workspace.projects.some((p) => normalizeProjectNameKey(p.name) === normalizedCandidate)) {
+        const msg = isEn
+          ? `Project name "${cleanName}" already exists. Please choose another name.`
+          : `Tên dự án "${cleanName}" đã tồn tại! Vui lòng đặt tên khác.`;
+        showToast(msg, 'error');
+        throw new Error(msg);
+      }
       const nextNum = workspace.projects.length + 1;
       const leaderDisplay = session?.name || session?.email || '';
       const selfMember = buildSelfMember({ ...(session || {}), name: leaderDisplay }, 'LEADER');
@@ -1638,7 +1655,7 @@ export function AppProvider({ children }) {
         id: `PRJ-0${nextNum}-${Date.now().toString().slice(-3)}`,
         courseCode: projInput.courseCode || '',
         courseName: projInput.courseName || '',
-        name: projInput.name,
+        name: cleanName,
         description: projInput.description || '',
         leaderName: leaderDisplay,
         memberCount: 1,
@@ -1664,8 +1681,13 @@ export function AppProvider({ children }) {
             }
           }
         }
-      } catch {
-        // fallback optimistic state when offline
+      } catch (err) {
+        const isSeededDemo = Boolean(session?.email && SEEDED_USERNAMES.has(String(session.email).toLowerCase()));
+        if (err?.status || !isSeededDemo) {
+          const msg = err?.message || (isEn ? 'Could not create project.' : 'Không thể tạo dự án.');
+          showToast(msg, 'error');
+          throw err;
+        }
       }
       setWorkspace((prev) => ({
         ...prev,
@@ -1676,26 +1698,49 @@ export function AppProvider({ children }) {
       showToast(isEn ? `Created project "${savedProj.name}"` : `Đã tạo dự án "${savedProj.name}"`, 'success');
       return savedProj;
     },
-    [workspace.projects.length, session, isEn, showToast, addProjectMember]
+    [workspace.projects, session, isEn, showToast, addProjectMember]
   );
 
   const updateProject = useCallback(
     async (projectId, patch) => {
-      setWorkspace((prev) => ({
-        ...prev,
-        projects: prev.projects.map((p) => (p.id === projectId ? normalizeProject({ ...p, ...patch }) : p)),
-      }));
-      showToast(isEn ? 'Project updated' : 'Đã cập nhật dự án', 'success');
+      if (patch?.name !== undefined) {
+        const cleanName = String(patch.name || '').trim();
+        if (!cleanName) {
+          const msg = isEn
+            ? 'Project name cannot be empty or whitespace only.'
+            : 'Tên dự án không được để trống hoặc chỉ chứa khoảng trắng.';
+          showToast(msg, 'error');
+          throw new Error(msg);
+        }
+        const normalizedCandidate = normalizeProjectNameKey(cleanName);
+        if (workspace.projects.some((p) => p.id !== projectId && normalizeProjectNameKey(p.name) === normalizedCandidate)) {
+          const msg = isEn
+            ? `Project name "${cleanName}" already exists. Please choose another name.`
+            : `Tên dự án "${cleanName}" đã tồn tại! Vui lòng đặt tên khác.`;
+          showToast(msg, 'error');
+          throw new Error(msg);
+        }
+      }
       try {
         await api.updateProject(projectId, {
           ...patch,
           ...(patch.courseCode !== undefined ? { code: patch.courseCode } : {}),
         });
-      } catch {
-        // ignore
+      } catch (err) {
+        const isSeededDemo = Boolean(session?.email && SEEDED_USERNAMES.has(String(session.email).toLowerCase()));
+        if (err?.status || !isSeededDemo) {
+          const msg = err?.message || (isEn ? 'Could not update project.' : 'Không thể cập nhật dự án.');
+          showToast(msg, 'error');
+          throw err;
+        }
       }
+      setWorkspace((prev) => ({
+        ...prev,
+        projects: prev.projects.map((p) => (p.id === projectId ? normalizeProject({ ...p, ...patch }) : p)),
+      }));
+      showToast(isEn ? 'Project updated' : 'Đã cập nhật dự án', 'success');
     },
-    [isEn, showToast]
+    [workspace.projects, session, isEn, showToast]
   );
 
   const deleteProject = useCallback(

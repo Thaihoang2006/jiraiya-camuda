@@ -143,6 +143,23 @@ public class TeamFlowServiceOptimizationTest {
         assertTrue(autoCreated.getId().startsWith("PRJ-"));
         assertEquals("HP2026", autoCreated.getCode());
         assertEquals("default_user", autoCreated.getLeaderUsername());
+
+        // Validation: duplicate project name (case-insensitive / extra whitespace) is rejected on create & update
+        ProjectWrapper dupWrapper = new ProjectWrapper();
+        dupWrapper.setName("  ai   project management ");
+        BusinessException dupEx = assertThrows(BusinessException.class, () ->
+                teamFlowService.createProject(dupWrapper, "another_user", "Another"));
+        assertTrue(dupEx.getMessage().contains("đã tồn tại"));
+
+        ProjectWrapper dupUpdateWrapper = new ProjectWrapper();
+        dupUpdateWrapper.setName("AI PROJECT MANAGEMENT");
+        assertThrows(BusinessException.class, () ->
+                teamFlowService.updateProject(autoCreated.getId(), dupUpdateWrapper));
+
+        // Updating the same project keeping its own name succeeds
+        ProjectWrapper sameNameUpdate = new ProjectWrapper();
+        sameNameUpdate.setName("Auto Generated ID Project");
+        assertDoesNotThrow(() -> teamFlowService.updateProject(autoCreated.getId(), sameNameUpdate));
     }
 
     @Test

@@ -526,10 +526,33 @@ public class TeamFlowService {
         return projectMap.get(id);
     }
 
+    private String normalizeProjectNameKey(String name) {
+        if (name == null) {
+            return "";
+        }
+        return name.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+    }
+
+    private void validateUniqueProjectName(String rawName, String excludeProjectId) {
+        String candidate = normalizeProjectNameKey(rawName);
+        if (candidate.isEmpty()) {
+            return;
+        }
+        for (Project other : projectMap.values()) {
+            if (excludeProjectId != null && excludeProjectId.equals(other.getId())) {
+                continue;
+            }
+            if (candidate.equals(normalizeProjectNameKey(other.getName()))) {
+                throw new BusinessException("Tên dự án '" + rawName.trim() + "' đã tồn tại! Vui lòng đặt tên khác.");
+            }
+        }
+    }
+
     public Project createProject(ProjectWrapper wrapper, String currentUsername, String currentFullName) {
         if (wrapper == null || wrapper.getName() == null || wrapper.getName().trim().isEmpty()) {
             throw new BusinessException("Tên dự án không được để trống!");
         }
+        validateUniqueProjectName(wrapper.getName(), null);
 
         String id = wrapper.getId();
         if (id == null || id.trim().isEmpty()) {
@@ -608,6 +631,7 @@ public class TeamFlowService {
             if (wrapper.getName().trim().isEmpty()) {
                 throw new BusinessException("Tên dự án không được để trống!");
             }
+            validateUniqueProjectName(wrapper.getName(), existing.getId());
             existing.setName(wrapper.getName().trim());
         }
         if (wrapper.getCode() != null) existing.setCode(wrapper.getCode());

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useApp, isValidExternalUrl, normalizeExternalUrl } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
-import { canManageProject, getLocalIsoDate, isProjectLeaderOwner } from '../utils/workflow';
+import { canManageProject, getLocalIsoDate, isProjectLeaderOwner, normalizeProjectNameKey } from '../utils/workflow';
 
 export default function Modals() {
   const {
@@ -99,6 +99,7 @@ export default function Modals() {
       <ProjectFormModal
         mode={type}
         initialProject={payload}
+        projects={projects}
         session={session}
         courses={courses}
         onClose={closeModal}
@@ -777,7 +778,7 @@ function TaskFormModal({
   );
 }
 
-function ProjectFormModal({ mode, initialProject, session, courses, onClose, showToast, onSubmit, t, isEn }) {
+function ProjectFormModal({ mode, initialProject, projects = [], session, courses, onClose, showToast, onSubmit, t, isEn }) {
   const [form, setForm] = useState({
     name: initialProject?.name || '',
     courseCode: initialProject?.courseCode || courses[0]?.code || '',
@@ -827,6 +828,21 @@ function ProjectFormModal({ mode, initialProject, session, courses, onClose, sho
               const msg = isEn
                 ? 'Project name cannot be empty or whitespace only.'
                 : 'Tên dự án không được để trống hoặc chỉ chứa khoảng trắng.';
+              setFormError(msg);
+              showToast?.(msg, 'error');
+              return;
+            }
+            const cleanName = form.name.trim();
+            const normalizedCandidate = normalizeProjectNameKey(cleanName);
+            const hasDuplicate = projects.some(
+              (p) =>
+                p.id !== initialProject?.id &&
+                normalizeProjectNameKey(p.name) === normalizedCandidate
+            );
+            if (hasDuplicate) {
+              const msg = isEn
+                ? `Project name "${cleanName}" already exists. Please choose another name.`
+                : `Tên dự án "${cleanName}" đã tồn tại! Vui lòng đặt tên khác.`;
               setFormError(msg);
               showToast?.(msg, 'error');
               return;
