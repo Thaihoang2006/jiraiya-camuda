@@ -344,7 +344,7 @@ export default function IssueQuickDrawer() {
 
             <div className="drawer-meta-item">
               <div className="drawer-meta-label">SPRINT</div>
-              <div className="drawer-meta-value">{sprint ? sprint.name : 'Backlog'}</div>
+              <div className="drawer-meta-value">{sprint ? sprint.name : isEn ? 'Backlog' : 'Công việc'}</div>
             </div>
 
             <div className="drawer-meta-item">

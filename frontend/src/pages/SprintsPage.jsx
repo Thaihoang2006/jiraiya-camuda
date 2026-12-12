@@ -248,7 +248,7 @@ export default function SprintsPage() {
                   <td colSpan={6} style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 13.5 }}>
                     {isEn
                       ? 'No Sprints in this view yet.'
-                      : 'Chưa có chu kỳ Sprint nào trong mục này.'}
+                      : 'Chưa có chu kỳ nào trong mục này.'}
                   </td>
                 </tr>
               ) : (
@@ -396,7 +396,7 @@ export default function SprintsPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {displaySprints.length === 0 ? (
             <div className="card" style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 13.5 }}>
-              {isEn ? 'No Sprints in this view yet.' : 'Chưa có chu kỳ Sprint nào trong mục này.'}
+              {isEn ? 'No Sprints in this view yet.' : 'Chưa có chu kỳ nào trong mục này.'}
             </div>
           ) : (
             displaySprints.map((sp) => {

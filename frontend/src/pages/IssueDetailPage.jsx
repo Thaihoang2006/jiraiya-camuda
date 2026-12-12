@@ -318,7 +318,7 @@ export default function IssueDetailPage() {
                 <strong>{formatPriorityLabel(task.priority, isEn)}</strong>
               </div>
               <div style={{ marginBottom: 8 }}>
-                <span style={{ color: 'var(--text-muted)' }}>Sprint:</span> <strong>{sprint?.name || 'Backlog'}</strong>
+                <span style={{ color: 'var(--text-muted)' }}>Sprint:</span> <strong>{sprint?.name || (isEn ? 'Backlog' : 'Công việc')}</strong>
               </div>
               <div style={{ marginBottom: 8 }}>
                 <span style={{ color: 'var(--text-muted)' }}>Story Points:</span> <strong>{task.storyPoints} SP</strong>

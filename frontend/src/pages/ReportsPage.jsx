@@ -137,13 +137,13 @@ export default function ReportsPage() {
             onChange={(e) => setSprintFilter(e.target.value)}
             style={{ width: 'auto', minWidth: 165, padding: '6px 10px', fontSize: 13 }}
           >
-            <option value="ALL">{isEn ? 'All Sprints & Backlog' : 'Tất cả Sprint & Backlog'}</option>
+            <option value="ALL">{isEn ? 'All Sprints & Backlog' : 'Tất cả chu kỳ & Công việc'}</option>
             {projectSprints.map((s) => (
               <option key={s.id} value={s.id}>
                 {cleanSprintName(s.name)}
               </option>
             ))}
-            <option value="BACKLOG">Backlog</option>
+            <option value="BACKLOG">{isEn ? 'Backlog' : 'Công việc'}</option>
           </select>
           <button
             type="button"

@@ -648,7 +648,7 @@ function TaskFormModal({
                   disabled={isMemberLinkOnlyMode}
                   onChange={(e) => setForm({ ...form, sprintId: e.target.value })}
                 >
-                  <option value="">Backlog</option>
+                  <option value="">{isEn ? 'Backlog' : 'Công việc'}</option>
                   {projectSprints.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
@@ -1031,7 +1031,7 @@ function SprintFormModal({ projects, selectedProjectId, onClose, onSubmit, showT
     <div className="modal-overlay open" onClick={onClose}>
       <div className="modal-window" role="dialog" aria-modal="true" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3>{isEn ? 'Create New Sprint' : 'Tạo chu kỳ Sprint mới'}</h3>
+          <h3>{isEn ? 'Create New Sprint' : 'Tạo chu kỳ mới'}</h3>
           <button type="button" className="modal-close-btn" onClick={onClose}>
             ✕
           </button>
@@ -1046,7 +1046,7 @@ function SprintFormModal({ projects, selectedProjectId, onClose, onSubmit, showT
             if (!form.projectId || !projects.some((p) => p.id === form.projectId)) {
               const msg = isEn
                 ? 'Please create or select a project before creating a Sprint.'
-                : 'Vui lòng tạo hoặc chọn dự án trước khi tạo chu kỳ Sprint.';
+                : 'Vui lòng tạo hoặc chọn dự án trước khi tạo chu kỳ.';
               setFormError(msg);
               showToast?.(msg, 'error');
               return;
@@ -1080,7 +1080,7 @@ function SprintFormModal({ projects, selectedProjectId, onClose, onSubmit, showT
               await onSubmit({ ...form, name: form.name.trim() });
               onClose();
             } catch (err) {
-              setFormError(err?.message || (isEn ? 'Could not create sprint.' : 'Không thể tạo chu kỳ Sprint.'));
+              setFormError(err?.message || (isEn ? 'Could not create sprint.' : 'Không thể tạo chu kỳ.'));
             } finally {
               setSubmitting(false);
             }
@@ -1211,7 +1211,7 @@ function CompleteSprintModal({ sprint, sprints, tasks, onClose, onConfirm, isEn 
                 value={moveTo}
                 onChange={(e) => setMoveTo(e.target.value)}
               >
-                <option value="backlog">Backlog</option>
+                <option value="backlog">{isEn ? 'Backlog' : 'Công việc'}</option>
                 {plannedTargets.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}

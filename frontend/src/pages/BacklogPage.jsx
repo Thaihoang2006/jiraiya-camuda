@@ -84,7 +84,7 @@ export default function BacklogPage() {
             {t('backlog_title')}
           </h1>
           <p style={{ fontSize: 13.5, color: 'var(--text-muted)' }}>
-            {isEn ? 'Refine issues and assign work into sprints.' : 'Sắp xếp danh sách công việc và phân bổ vào các chu kỳ Sprint.'}
+            {isEn ? 'Refine issues and assign work into sprints.' : 'Sắp xếp danh sách công việc và phân bổ vào các chu kỳ.'}
           </p>
         </div>
 
@@ -201,7 +201,7 @@ export default function BacklogPage() {
                       : bucket.status === 'BACKLOG'
                         ? isEn
                           ? 'Backlog'
-                          : 'Chưa vào Sprint'
+                          : 'Công việc'
                         : isEn
                           ? 'Planned'
                           : 'Kế hoạch'}

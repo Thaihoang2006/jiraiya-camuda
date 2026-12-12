@@ -1742,14 +1742,14 @@ export function AppProvider({ children }) {
       if (!targetProjId || !targetProj) {
         const msg = isEn
           ? 'Please create or select a project before creating a Sprint.'
-          : 'Vui lòng tạo hoặc chọn dự án trước khi tạo chu kỳ Sprint.';
+          : 'Vui lòng tạo hoặc chọn dự án trước khi tạo chu kỳ.';
         showToast(msg, 'error');
         throw new Error(msg);
       }
       if (!canManageProject(targetProj, session)) {
         const msg = isEn
           ? 'Only Project Owner or Deputy Lead can create Sprints.'
-          : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền tạo chu kỳ Sprint.';
+          : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền tạo chu kỳ.';
         showToast(msg, 'error');
         throw new Error(msg);
       }
@@ -1761,14 +1761,14 @@ export function AppProvider({ children }) {
       if (startDate < todayIso) {
         const msg = isEn
           ? 'Sprint start date cannot be earlier than today.'
-          : 'Ngày bắt đầu chu kỳ Sprint không được nhỏ hơn ngày hiện tại.';
+          : 'Ngày bắt đầu chu kỳ không được nhỏ hơn ngày hiện tại.';
         showToast(msg, 'error');
         throw new Error(msg);
       }
       if (!endDate || endDate < startDate) {
         const msg = isEn
           ? 'Sprint end date cannot be earlier than start date.'
-          : 'Ngày kết thúc chu kỳ Sprint không được trước ngày bắt đầu.';
+          : 'Ngày kết thúc chu kỳ không được trước ngày bắt đầu.';
         showToast(msg, 'error');
         throw new Error(msg);
       }
@@ -1793,7 +1793,7 @@ export function AppProvider({ children }) {
         if (err?.status || !isSeededDemo) {
           const msg =
             err?.message ||
-            (isEn ? 'You do not have permission to create sprints.' : 'Bạn không có quyền tạo chu kỳ Sprint.');
+            (isEn ? 'You do not have permission to create sprints.' : 'Bạn không có quyền tạo chu kỳ.');
           showToast(msg, 'error');
           throw err;
         }
@@ -1854,9 +1854,9 @@ export function AppProvider({ children }) {
             })
           )
         );
-        showToast(isEn ? 'Sprint started!' : 'Đã bắt đầu chu kỳ Sprint!', 'success');
+        showToast(isEn ? 'Sprint started!' : 'Đã bắt đầu chu kỳ!', 'success');
       } catch (err) {
-        showToast(err?.message || (isEn ? 'Could not start Sprint.' : 'Không thể bắt đầu chu kỳ Sprint.'), 'error');
+        showToast(err?.message || (isEn ? 'Could not start Sprint.' : 'Không thể bắt đầu chu kỳ.'), 'error');
         syncFromBackend({ silentAuthError: true });
       }
     },
@@ -1904,9 +1904,9 @@ export function AppProvider({ children }) {
             api.updateTask(t.dbId || t.id, { sprintId: nextSprintId })
           )
         );
-        showToast(isEn ? 'Sprint completed!' : 'Đã hoàn thành chu kỳ Sprint!', 'success');
+        showToast(isEn ? 'Sprint completed!' : 'Đã hoàn thành chu kỳ!', 'success');
       } catch (err) {
-        showToast(err?.message || (isEn ? 'Could not complete Sprint.' : 'Không thể hoàn thành chu kỳ Sprint.'), 'error');
+        showToast(err?.message || (isEn ? 'Could not complete Sprint.' : 'Không thể hoàn thành chu kỳ.'), 'error');
         syncFromBackend({ silentAuthError: true });
       }
     },
