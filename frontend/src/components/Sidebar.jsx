@@ -306,7 +306,17 @@ export default function Sidebar() {
 
         <div className="sidebar-footer">
           <div className="sidebar-user-card" onClick={() => navigate('settings')} style={{ cursor: 'pointer' }}>
-            <div className="user-avatar">{getInitials(userName)}</div>
+            <div className="user-avatar" style={{ overflow: 'hidden' }}>
+              {session?.avatar ? (
+                <img
+                  src={session.avatar}
+                  alt={userName}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', borderRadius: '50%' }}
+                />
+              ) : (
+                getInitials(userName)
+              )}
+            </div>
             <div className="sidebar-user-info">
               <div className="sidebar-user-name">{userName}</div>
             </div>

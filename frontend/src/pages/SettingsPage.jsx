@@ -1,15 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 import { THEME_OPTIONS, useTheme } from '../context/ThemeContext';
-import { getInitials, getUserProjectRole } from '../utils/workflow';
+import { getInitials } from '../utils/workflow';
 
 export default function SettingsPage() {
   const {
     session,
     setSession,
     logout,
-    projects,
     showToast,
   } = useApp();
   const { lang, isEn, setLanguage, t } = useLanguage();
@@ -20,7 +19,9 @@ export default function SettingsPage() {
   const [jobTitle, setJobTitle] = useState(session?.jobTitle || (isEn ? 'Member' : 'Thành viên'));
   const [phone, setPhone] = useState(session?.phone || '');
   const [bio, setBio] = useState(session?.bio || '');
+  const [avatarPreview, setAvatarPreview] = useState(session?.avatar || '');
   const [profileError, setProfileError] = useState('');
+  const avatarInputRef = useRef(null);
 
   useEffect(() => {
     setName(session?.name || '');
@@ -28,7 +29,66 @@ export default function SettingsPage() {
     setJobTitle(session?.jobTitle || (isEn ? 'Member' : 'Thành viên'));
     setPhone(session?.phone || '');
     setBio(session?.bio || '');
+    setAvatarPreview(session?.avatar || '');
   }, [session, isEn]);
+
+  const updateAvatarInSession = (nextAvatar) => {
+    setAvatarPreview(nextAvatar || '');
+    setSession((prev) => {
+      const updated = {
+        ...(prev || {}),
+        avatar: nextAvatar || null,
+      };
+      try {
+        localStorage.setItem('jiraiya_session_v1', JSON.stringify(updated));
+      } catch {
+        // ignore storage quota errors
+      }
+      return updated;
+    });
+  };
+
+  const handleAvatarFileChange = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type || !file.type.startsWith('image/')) {
+      showToast(isEn ? 'Please select an image file (PNG, JPG, WEBP).' : 'Vui lòng chọn tệp hình ảnh (PNG, JPG, WEBP).', 'error');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast(isEn ? 'Image size must be under 5MB.' : 'Dung lượng ảnh tối đa là 5MB.', 'error');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxSize = 256;
+          const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+          updateAvatarInSession(dataUrl);
+          showToast(isEn ? 'Avatar updated' : 'Đã cập nhật ảnh đại diện', 'success');
+        } catch {
+          updateAvatarInSession(String(reader.result || ''));
+          showToast(isEn ? 'Avatar updated' : 'Đã cập nhật ảnh đại diện', 'success');
+        }
+      };
+      img.onerror = () => {
+        showToast(isEn ? 'Could not read image file.' : 'Không thể đọc tệp ảnh này.', 'error');
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleSaveProfile = (e) => {
     e.preventDefault();
@@ -88,26 +148,65 @@ export default function SettingsPage() {
           </button>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', gap: 24, alignItems: 'start' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', gap: 24, alignItems: 'start' }}>
           <div style={{ textAlign: 'center' }}>
             <div
               className="user-avatar-circle"
+              onClick={() => avatarInputRef.current?.click()}
+              title={isEn ? 'Click to upload avatar' : 'Nhấn để tải ảnh đại diện'}
               style={{
-                width: 80,
-                height: 80,
+                width: 84,
+                height: 84,
                 fontSize: 28,
                 fontWeight: 700,
                 margin: '0 auto 10px',
                 background: 'var(--color-royal)',
                 color: '#fff',
                 boxShadow: '0 4px 12px rgba(37,59,115,0.2)',
+                overflow: 'hidden',
+                cursor: 'pointer',
               }}
             >
-              {getInitials(name)}
+              {avatarPreview ? (
+                <img
+                  src={avatarPreview}
+                  alt={name || 'Avatar'}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+              ) : (
+                getInitials(name)
+              )}
             </div>
-            <span style={{ fontSize: 11.5, color: 'var(--text-muted)', display: 'block' }}>
-              {isEn ? 'Avatar' : 'Ảnh đại diện'}
-            </span>
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarFileChange}
+              style={{ display: 'none' }}
+            />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center' }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                style={{ fontSize: 11.5, padding: '4px 10px' }}
+                onClick={() => avatarInputRef.current?.click()}
+              >
+                {isEn ? 'Upload Photo' : 'Đổi ảnh'}
+              </button>
+              {avatarPreview && (
+                <button
+                  type="button"
+                  className="btn btn-subtle btn-sm"
+                  style={{ fontSize: 11, color: '#DC2626', padding: '2px 8px' }}
+                  onClick={() => {
+                    updateAvatarInSession(null);
+                    showToast(isEn ? 'Avatar removed' : 'Đã xóa ảnh đại diện', 'info');
+                  }}
+                >
+                  {isEn ? 'Remove' : 'Xóa ảnh'}
+                </button>
+              )}
+            </div>
           </div>
 
           <div>
@@ -189,61 +288,9 @@ export default function SettingsPage() {
                 </button>
               </div>
             </form>
-
-            {/* Roles by Project */}
-            <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px dashed var(--border-color)' }}>
-              <h4 style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-title)', margin: '0 0 10px 0' }}>
-                {isEn ? 'Your Role Across Projects' : 'Vai trò của bạn theo từng Dự án'}
-              </h4>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 10 }}>
-                {projects.map((p) => (
-                  <div
-                    key={p.id}
-                    style={{
-                      padding: '10px 12px',
-                      border: '1px solid var(--border-color)',
-                      borderRadius: 8,
-                      background: 'var(--bg-page)',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: 8,
-                    }}
-                  >
-                    <span style={{ fontSize: 12.5, fontWeight: 600 }}>{p.name}</span>
-                    {(() => {
-                      const r = getUserProjectRole(p, session);
-                      return (
-                        <span className={`project-role-badge ${r === 'LEADER' ? 'role-leader' : r === 'DEPUTY' ? 'badge-purple' : 'role-member'}`}>
-                          {r === 'LEADER' ? t('role_leader') : r === 'DEPUTY' ? t('role_deputy') : t('role_member')}
-                        </span>
-                      );
-                    })()}
-                  </div>
-                ))}
-              </div>
-            </div>
           </div>
         </div>
       </div>
-
-          {/* 2. Authentication Method Card */}
-          <div className="card" style={{ padding: '20px 24px' }}>
-            <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-title)', marginBottom: 4 }}>
-              {session?.provider === 'google'
-                ? t('settings_google_title')
-                : isEn
-                  ? 'Account Authentication'
-                  : 'Phương thức bảo mật tài khoản'}
-            </h3>
-            <p style={{ fontSize: 12.5, color: 'var(--text-muted)', margin: 0 }}>
-              {session?.provider === 'google'
-                ? t('settings_google_desc')
-                : isEn
-                  ? 'Signed in with email/username & password protected by JWT Bearer token.'
-                  : 'Phiên đăng nhập đang sử dụng tài khoản nội bộ (Email & Mật khẩu) với JWT Bearer token.'}
-            </p>
-          </div>
         </div>
 
         {/* Right Column: Theme Palette & Language right next to Profile */}
