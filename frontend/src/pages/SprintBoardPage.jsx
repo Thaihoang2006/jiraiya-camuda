@@ -7,9 +7,8 @@ import IssueCard from '../components/IssueCard';
 const BOARD_COLUMNS = [
   { id: STAGES.TODO, titleEn: 'TO DO', titleVi: 'TO DO' },
   { id: STAGES.DOING, titleEn: 'IN PROGRESS', titleVi: 'IN PROGRESS' },
-  { id: STAGES.IN_REVIEW, titleEn: 'IN REVIEW', titleVi: 'IN REVIEW' },
-  { id: STAGES.DONE, titleEn: 'DONE', titleVi: 'DONE' },
   { id: STAGES.TESTING, titleEn: 'TESTING', titleVi: 'TESTING' },
+  { id: STAGES.DONE, titleEn: 'DONE', titleVi: 'DONE' },
 ];
 
 export default function SprintBoardPage() {
@@ -36,6 +35,7 @@ export default function SprintBoardPage() {
   const [scope, setScope] = useState('all'); // 'all' | 'mine'
   const [assigneeFilter, setAssigneeFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [includeUnassigned, setIncludeUnassigned] = useState(true);
   const [draggedTaskId, setDraggedTaskId] = useState(null);
   const [dragOverCol, setDragOverCol] = useState(null);
 
@@ -46,14 +46,16 @@ export default function SprintBoardPage() {
     [sprints, selectedProjectId]
   );
 
-  const currentSprint = useMemo(
-    () =>
-      projectSprints.find((s) => s.id === selectedSprintId) ||
+  const sprintSelection = selectedSprintId || '';
+  const currentSprint = useMemo(() => {
+    if (sprintSelection === 'ALL' || sprintSelection === 'UNASSIGNED') return null;
+    return (
+      projectSprints.find((s) => s.id === sprintSelection) ||
       projectSprints.find((s) => s.status === 'ACTIVE') ||
       projectSprints[0] ||
-      null,
-    [projectSprints, selectedSprintId]
-  );
+      null
+    );
+  }, [projectSprints, sprintSelection]);
 
   const projectEpics = useMemo(
     () => epics.filter((e) => e.projectId === selectedProjectId),
@@ -66,7 +68,13 @@ export default function SprintBoardPage() {
     const myName = (session?.name || '').trim().toLowerCase();
     return tasks.filter((item) => {
       if (item.projectId !== selectedProjectId) return false;
-      if (currentSprint && item.sprintId !== currentSprint.id) return false;
+      const hasSprint = Boolean(item.sprintId && String(item.sprintId).trim() !== '');
+      if (sprintSelection === 'UNASSIGNED') {
+        if (hasSprint) return false;
+      } else if (sprintSelection !== 'ALL' && currentSprint) {
+        const inSelectedSprint = item.sprintId === currentSprint.id;
+        if (!inSelectedSprint && !(includeUnassigned && !hasSprint)) return false;
+      }
       if (scope === 'mine') {
         const assignee = (item.assignee || '').trim().toLowerCase();
         const isMine =
@@ -85,7 +93,7 @@ export default function SprintBoardPage() {
       }
       return true;
     });
-  }, [tasks, selectedProjectId, currentSprint, scope, assigneeFilter, searchQuery, session]);
+  }, [tasks, selectedProjectId, sprintSelection, currentSprint, includeUnassigned, scope, assigneeFilter, searchQuery, session]);
 
   const totalSp = boardTasks.reduce((sum, item) => sum + (Number(item.storyPoints) || 0), 0);
   const doneSp = boardTasks
@@ -130,7 +138,7 @@ export default function SprintBoardPage() {
 
             <select
               id="scrum-board-sprint-select"
-              value={currentSprint?.id || ''}
+              value={sprintSelection === 'ALL' || sprintSelection === 'UNASSIGNED' ? sprintSelection : currentSprint?.id || 'ALL'}
               onChange={(e) => setSelectedSprintId(e.target.value)}
               style={{
                 padding: '5px 12px',
@@ -145,12 +153,35 @@ export default function SprintBoardPage() {
                 boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
               }}
             >
+              <option value="ALL">{isEn ? 'All project tasks' : 'Tất cả công việc'}</option>
+              <option value="UNASSIGNED">{isEn ? 'No Sprint assigned' : 'Chưa vào Sprint'}</option>
               {projectSprints.map((s) => (
                 <option key={s.id} value={s.id}>
                   {cleanSprintName(s.name)} ({s.status === 'ACTIVE' ? (isEn ? 'Active' : 'Đang diễn ra') : s.status})
                 </option>
               ))}
             </select>
+
+            {currentSprint && (
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 12.5,
+                  color: 'var(--text-body)',
+                  cursor: 'pointer',
+                  userSelect: 'none',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={includeUnassigned}
+                  onChange={(e) => setIncludeUnassigned(e.target.checked)}
+                />
+                <span>{isEn ? 'Include unassigned tasks' : 'Hiện cả việc chưa vào Sprint'}</span>
+              </label>
+            )}
 
             {currentSprint && (
               <span
@@ -318,7 +349,12 @@ export default function SprintBoardPage() {
           {BOARD_COLUMNS.map((col) => {
             const colTasks = boardTasks.filter((item) => {
               const norm = normalizeWorkflowStage(item.status);
-              const bucket = norm === 'REWORK' || norm === 'BLOCKED' ? 'DOING' : norm;
+              const bucket =
+                norm === 'REWORK' || norm === 'BLOCKED'
+                  ? 'DOING'
+                  : norm === 'IN_REVIEW'
+                    ? 'TESTING'
+                    : norm;
               return bucket === col.id;
             });
 

@@ -16,7 +16,7 @@ export default function WorkflowPage() {
   } = useApp();
   const { isEn, t } = useLanguage();
 
-  const [inboxTab, setInboxTab] = useState('IN_REVIEW');
+  const [inboxTab, setInboxTab] = useState('TESTING');
   const [showLifecycle, setShowLifecycle] = useState(true);
 
   const projectTasks = useMemo(
@@ -25,6 +25,7 @@ export default function WorkflowPage() {
   );
 
   const reviewQueue = projectTasks.filter((tItem) => normalizeWorkflowStage(tItem.status) === STAGES.IN_REVIEW);
+  const doneQueue = projectTasks.filter((tItem) => normalizeWorkflowStage(tItem.status) === STAGES.DONE);
   const qaQueue = projectTasks.filter((tItem) => normalizeWorkflowStage(tItem.status) === STAGES.TESTING);
   const reworkQueue = projectTasks.filter(
     (tItem) =>
@@ -33,13 +34,15 @@ export default function WorkflowPage() {
   );
 
   const visibleItems =
-    inboxTab === 'IN_REVIEW'
-      ? reviewQueue
-      : inboxTab === 'TESTING'
-        ? qaQueue
-        : inboxTab === 'REWORK'
-          ? reworkQueue
-          : projectTasks;
+    inboxTab === 'DONE'
+      ? doneQueue
+      : inboxTab === 'IN_REVIEW'
+        ? reviewQueue
+        : inboxTab === 'TESTING'
+          ? qaQueue
+          : inboxTab === 'REWORK'
+            ? reworkQueue
+            : projectTasks;
 
   const stages = [
     {
@@ -49,48 +52,38 @@ export default function WorkflowPage() {
       role: isEn ? 'Planned' : 'Gán việc',
       roleStyle: { background: '#E2E8F0', color: '#475569' },
       desc: isEn
-        ? 'Issue is created in Backlog and assigned to a Sprint.'
-        : 'Công việc được tạo từ danh sách chờ và đưa vào Sprint để thành viên nhận việc.',
+        ? 'Task is created and ready for the assignee to start.'
+        : 'Công việc được tạo và sẵn sàng để thành viên bắt đầu thực hiện.',
     },
     {
       num: 2,
       bg: '#0284C7',
       title: isEn ? 'In Progress' : 'Đang thực hiện',
-      role: isEn ? 'Developer' : 'Thành viên thực hiện',
+      role: isEn ? 'Assignee' : 'Thành viên thực hiện',
       roleStyle: { background: '#E0F2FE', color: '#0369A1' },
       desc: isEn
-        ? 'Developer creates a feature branch and implements code.'
-        : 'Thành viên tạo nhánh mã nguồn và triển khai tính năng theo yêu cầu.',
+        ? 'Assignee implements the task and updates source link / progress.'
+        : 'Thành viên triển khai công việc và cập nhật link nguồn, tiến độ.',
     },
     {
       num: 3,
-      bg: '#D97706',
-      title: isEn ? 'In Review' : 'Chờ duyệt',
-      role: isEn ? 'Team Lead / Reviewer' : 'Trưởng nhóm duyệt',
-      roleStyle: { background: '#FEF3C7', color: '#B45309' },
+      bg: '#7C3AED',
+      title: isEn ? 'Testing' : 'Kiểm thử',
+      role: isEn ? 'Owner / Deputy Check' : 'Chủ / Phó dự án kiểm tra',
+      roleStyle: { background: '#EDE9FE', color: '#6D28D9' },
       desc: isEn
-        ? 'Review Pull Request, inspect code quality, and verify acceptance criteria.'
-        : 'Đánh giá mã nguồn, kiểm tra chất lượng và các tiêu chí nghiệm thu.',
+        ? 'Owner/Deputy tests the deliverable: approve to Done or return to In Progress.'
+        : 'Chủ/Phó dự án kiểm tra kết quả: đạt thì duyệt sang Hoàn thành, chưa đạt kéo lại Đang thực hiện.',
     },
     {
       num: 4,
-      bg: '#7C3AED',
-      title: isEn ? 'QA Testing' : 'Kiểm thử',
-      role: isEn ? 'QA Tester' : 'Kiểm thử viên',
-      roleStyle: { background: '#EDE9FE', color: '#6D28D9' },
-      desc: isEn
-        ? 'Run functional & regression checks on test environment.'
-        : 'Chạy kịch bản kiểm thử tính năng trên môi trường thử nghiệm.',
-    },
-    {
-      num: 5,
       bg: '#16A34A',
       title: isEn ? 'Done' : 'Hoàn thành',
-      role: isEn ? 'Merged & Done' : 'Hoàn tất',
+      role: isEn ? 'Verified & Done' : 'Hoàn tất',
       roleStyle: { background: '#DCFCE7', color: '#15803D' },
       desc: isEn
-        ? 'Code is merged into main branch and the issue is closed cleanly.'
-        : 'Mã nguồn được hợp nhất vào nhánh chính, công việc được đóng lại.',
+        ? 'Task is verified and closed. Can still be pulled back to In Progress if needed.'
+        : 'Công việc đã hoàn thành và nghiệm thu. Vẫn có thể kéo lại Đang thực hiện nếu cần sửa.',
     },
   ];
 
@@ -110,12 +103,12 @@ export default function WorkflowPage() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
           <div>
             <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-title)', marginBottom: 2 }}>
-              {isEn ? '5-Stage Standard Task Lifecycle' : '5 Giai đoạn chuẩn của công việc'}
+              {isEn ? '4-Stage Standard Task Lifecycle' : '4 Giai đoạn chuẩn của công việc'}
             </h3>
             <p style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
               {isEn
-                ? 'Every project task progresses step-by-step through these 5 stages to ensure delivery quality.'
-                : 'Mỗi nhiệm vụ trong dự án đều trải qua tuần tự 5 bước sau để đảm bảo chất lượng phần mềm.'}
+                ? 'Every project task flows cleanly through To Do → In Progress → Testing → Done.'
+                : 'Mỗi nhiệm vụ đi theo luồng chuẩn Jira: Cần làm → Đang thực hiện → Kiểm thử → Hoàn thành.'}
             </p>
           </div>
 
@@ -171,6 +164,13 @@ export default function WorkflowPage() {
         </div>
 
         <div className="table-tabs" style={{ marginBottom: 14 }}>
+          <button
+            type="button"
+            className={`tab-btn ${inboxTab === 'DONE' ? 'active' : ''}`}
+            onClick={() => setInboxTab('DONE')}
+          >
+            {isEn ? 'Done (Verify)' : 'Đã xong · Kiểm tra'} ({doneQueue.length})
+          </button>
           <button
             type="button"
             className={`tab-btn ${inboxTab === 'IN_REVIEW' ? 'active' : ''}`}
@@ -237,26 +237,45 @@ export default function WorkflowPage() {
                       ▶ {t('btn_start_task')}
                     </button>
                   )}
-                  {(st === STAGES.DOING || st === STAGES.REWORK) && canUserTransitionTask(task, STAGES.IN_REVIEW, session, activeProject, isEn).allowed && (
-                    <button type="button" className="btn btn-primary btn-sm" onClick={() => transitionTaskStatus(task.id, STAGES.IN_REVIEW)}>
-                      {t('btn_submit_review')}
+                  {(st === STAGES.DOING || st === STAGES.REWORK) && canUserTransitionTask(task, STAGES.DONE, session, activeProject, isEn).allowed && (
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      style={{ background: '#16A34A', color: '#FFFFFF', border: 'none' }}
+                      onClick={() => transitionTaskStatus(task.id, STAGES.DONE)}
+                    >
+                      ✓ {isEn ? 'Mark Done' : 'Hoàn thành (Done)'}
                     </button>
                   )}
+                  {st === STAGES.DONE && canUserTransitionTask(task, STAGES.DOING, session, activeProject, isEn).allowed && (
+                    <>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => transitionTaskStatus(task.id, STAGES.TESTING)}
+                      >
+                        {isEn ? 'Move to Testing' : 'Chuyển Kiểm thử'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        title={isEn ? 'Return to In Progress' : 'Chưa đạt · Kéo lại Đang thực hiện'}
+                        onClick={() => transitionTaskStatus(task.id, STAGES.DOING, 'Returned from Done')}
+                      >
+                        ↩ {isEn ? 'Return' : 'Kéo lại'}
+                      </button>
+                    </>
+                  )}
                   {(st === STAGES.IN_REVIEW || st === STAGES.TESTING) &&
-                    canUserTransitionTask(task, st === STAGES.IN_REVIEW ? STAGES.TESTING : STAGES.DONE, session, activeProject, isEn).allowed && (
+                    canUserTransitionTask(task, STAGES.DONE, session, activeProject, isEn).allowed && (
                     <>
                       <button
                         type="button"
                         className="btn btn-sm"
-                        title={st === STAGES.IN_REVIEW ? t('btn_approve_review') : t('btn_qa_pass')}
-                        aria-label={st === STAGES.IN_REVIEW ? t('btn_approve_review') : t('btn_qa_pass')}
+                        title={st === STAGES.IN_REVIEW ? (isEn ? 'Approve → Done' : 'Duyệt → Hoàn thành') : t('btn_qa_pass')}
+                        aria-label={st === STAGES.IN_REVIEW ? (isEn ? 'Approve → Done' : 'Duyệt → Hoàn thành') : t('btn_qa_pass')}
                         style={{ background: '#16A34A', color: '#FFFFFF', border: 'none', minWidth: 34, fontWeight: 700 }}
-                        onClick={() =>
-                          transitionTaskStatus(
-                            task.id,
-                            st === STAGES.IN_REVIEW ? STAGES.TESTING : STAGES.DONE
-                          )
-                        }
+                        onClick={() => transitionTaskStatus(task.id, STAGES.DONE)}
                       >
                         ✓
                       </button>

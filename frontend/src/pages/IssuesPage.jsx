@@ -103,7 +103,6 @@ export default function IssuesPage({ onlyMine = false }) {
               { id: 'ALL', label: isEn ? 'All' : 'Tất cả' },
               { id: STAGES.TODO, label: getWorkflowStageLabel(STAGES.TODO, isEn) },
               { id: STAGES.DOING, label: getWorkflowStageLabel(STAGES.DOING, isEn) },
-              { id: STAGES.IN_REVIEW, label: getWorkflowStageLabel(STAGES.IN_REVIEW, isEn) },
               { id: STAGES.TESTING, label: getWorkflowStageLabel(STAGES.TESTING, isEn) },
               { id: STAGES.DONE, label: getWorkflowStageLabel(STAGES.DONE, isEn) },
             ].map((item) => (

@@ -1513,7 +1513,7 @@ public class TeamFlowService {
                 allowed = "DOING".equals(target) || "BLOCKED".equals(target);
                 break;
             case "DOING":
-                allowed = "TODO".equals(target) || "IN_REVIEW".equals(target) || "DONE".equals(target) || "BLOCKED".equals(target);
+                allowed = "TODO".equals(target) || "IN_REVIEW".equals(target) || "TESTING".equals(target) || "DONE".equals(target) || "BLOCKED".equals(target);
                 break;
             case "BLOCKED":
                 allowed = "TODO".equals(target) || "DOING".equals(target);
@@ -1522,7 +1522,7 @@ public class TeamFlowService {
                 allowed = "DONE".equals(target) || "TESTING".equals(target) || "REWORK".equals(target) || "DOING".equals(target);
                 break;
             case "REWORK":
-                allowed = "DOING".equals(target) || "IN_REVIEW".equals(target) || "DONE".equals(target);
+                allowed = "DOING".equals(target) || "IN_REVIEW".equals(target) || "TESTING".equals(target) || "DONE".equals(target);
                 break;
             case "DONE":
                 allowed = "TESTING".equals(target) || "DOING".equals(target) || "IN_REVIEW".equals(target) || "REWORK".equals(target);
@@ -1576,7 +1576,7 @@ public class TeamFlowService {
 
         boolean isExecutionStep = ("TODO".equals(cur) && "DOING".equals(tgt))
                 || (("DOING".equals(cur) || "REWORK".equals(cur) || "BLOCKED".equals(cur))
-                    && ("IN_REVIEW".equals(tgt) || "DONE".equals(tgt) || "DOING".equals(tgt) || "TODO".equals(tgt) || "BLOCKED".equals(tgt)));
+                    && ("TESTING".equals(tgt) || "IN_REVIEW".equals(tgt) || "DONE".equals(tgt) || "DOING".equals(tgt) || "TODO".equals(tgt) || "BLOCKED".equals(tgt)));
         boolean isReviewOrQaStep = "IN_REVIEW".equals(cur) || "TESTING".equals(cur) || "DONE".equals(cur);
 
         if (isExecutionStep) {
@@ -1769,13 +1769,13 @@ public class TeamFlowService {
                         "warning",
                         key
                 );
-            } else if ("DOING".equals(previousStatus) && "IN_REVIEW".equals(nextStatus)) {
+            } else if ("DOING".equals(previousStatus) && ("IN_REVIEW".equals(nextStatus) || "TESTING".equals(nextStatus))) {
                 notificationService.upsertTaskNotification(
                         mgr,
-                        actorDisplay + " đang chờ được duyệt: " + key,
-                        actorDisplay + " requested review: " + key,
-                        "\"" + label + "\" đang chờ bạn duyệt.",
-                        "\"" + label + "\" is waiting for your review.",
+                        actorDisplay + ("TESTING".equals(nextStatus) ? " đã chuyển sang Kiểm thử: " : " đang chờ được duyệt: ") + key,
+                        actorDisplay + ("TESTING".equals(nextStatus) ? " moved to Testing: " : " requested review: ") + key,
+                        "\"" + label + ("TESTING".equals(nextStatus) ? "\" đã chuyển sang Kiểm thử, chờ bạn kiểm tra." : "\" đang chờ bạn duyệt."),
+                        "\"" + label + ("TESTING".equals(nextStatus) ? "\" moved to Testing for verification." : "\" is waiting for your review."),
                         "warning",
                         key
                 );

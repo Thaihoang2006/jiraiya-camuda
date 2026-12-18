@@ -98,14 +98,12 @@ export default function IssueQuickDrawer() {
     stage === 'TODO'
       ? 'DOING'
       : stage === 'DOING'
-        ? 'DONE'
-        : stage === 'IN_REVIEW'
+        ? 'TESTING'
+        : stage === 'IN_REVIEW' || stage === 'TESTING'
           ? 'DONE'
           : stage === 'DONE'
             ? 'DOING'
-            : stage === 'TESTING'
-              ? 'DONE'
-              : stage;
+            : stage;
   const stageActionCheck = canUserTransitionTask(task, nextTransitionTarget, session, taskProject, isEn);
 
   const handleTransition = async (targetStage) => {
@@ -212,10 +210,10 @@ export default function IssueQuickDrawer() {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                 <strong style={{ fontSize: 12.5, color: 'var(--text-title)' }}>
-                  {stage === 'TODO' && (isEn ? 'Step 1/5 · Ready to Start' : 'Bước 1/5 · Sẵn sàng thực hiện')}
-                  {stage === 'DOING' && (isEn ? 'Step 2/5 · Work In Progress' : 'Bước 2/5 · Đang thực hiện')}
-                  {stage === 'IN_REVIEW' && (isEn ? 'Step 3/5 · Leader Review' : 'Bước 3/5 · Chờ trưởng nhóm duyệt')}
-                  {stage === 'TESTING' && (isEn ? 'Step 5/5 · QA Testing' : 'Bước 5/5 · Kiểm thử QA')}
+                  {stage === 'TODO' && (isEn ? 'Step 1/4 · Ready to Start' : 'Bước 1/4 · Sẵn sàng thực hiện')}
+                  {stage === 'DOING' && (isEn ? 'Step 2/4 · Work In Progress' : 'Bước 2/4 · Đang thực hiện')}
+                  {stage === 'IN_REVIEW' && (isEn ? 'Step 3/4 · Review' : 'Bước 3/4 · Chờ duyệt')}
+                  {stage === 'TESTING' && (isEn ? 'Step 3/4 · Testing & Verification' : 'Bước 3/4 · Kiểm thử')}
                 </strong>
                 <span className={`badge ${getStageBadgeClass(stage)}`}>{stageLabel}</span>
               </div>
@@ -227,16 +225,16 @@ export default function IssueQuickDrawer() {
                     : 'Chuyển sang trạng thái Đang thực hiện khi bạn bắt đầu triển khai công việc.')}
                 {stage === 'DOING' &&
                   (isEn
-                    ? 'When finished, mark Done directly (Jira-style) or submit for review.'
-                    : 'Sau khi hoàn thiện, chuyển sang Hoàn thành (Done) để Chủ/Phó dự án kiểm tra hoặc gửi Chờ duyệt.')}
+                    ? 'When finished, move to Testing for verification or mark Done.'
+                    : 'Sau khi làm xong, chuyển sang Kiểm thử để Chủ/Phó dự án kiểm tra hoặc đánh dấu Hoàn thành.')}
                 {stage === 'IN_REVIEW' &&
                   (isEn
-                    ? 'Review changes below, then approve to Done, send to Testing, or return to In Progress.'
-                    : 'Kiểm tra kết quả bên dưới, rồi duyệt sang Hoàn thành, chuyển Kiểm thử hoặc trả về Đang thực hiện.')}
+                    ? 'Review changes below, then approve to Done or return to In Progress.'
+                    : 'Kiểm tra kết quả bên dưới, rồi duyệt sang Hoàn thành hoặc trả về Đang thực hiện.')}
                 {stage === 'TESTING' &&
                   (isEn
-                    ? 'Verify acceptance criteria and confirm Done or return to In Progress.'
-                    : 'Kiểm tra lại công việc: Đạt thì chuyển về Hoàn thành, chưa đạt thì kéo lại Đang thực hiện.')}
+                    ? 'Verify the work: approve to Done or return to In Progress if fixes are needed.'
+                    : 'Kiểm tra kết quả: Đạt thì chuyển sang Hoàn thành (Done), chưa đạt thì kéo lại Đang thực hiện.')}
               </p>
 
               {(stage === 'IN_REVIEW' || stage === 'TESTING') && stageActionCheck.allowed && (
@@ -281,20 +279,20 @@ export default function IssueQuickDrawer() {
                   <>
                     <button
                       type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={submitting}
+                      onClick={() => handleTransition('TESTING')}
+                    >
+                      {isEn ? 'Move to Testing' : 'Chuyển Kiểm thử'}
+                    </button>
+                    <button
+                      type="button"
                       className="btn btn-sm"
                       disabled={submitting}
                       onClick={() => handleTransition('DONE')}
                       style={{ background: '#16A34A', color: '#FFFFFF', border: 'none' }}
                     >
                       ✓ {isEn ? 'Mark Done' : 'Hoàn thành (Done)'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      disabled={submitting}
-                      onClick={() => handleTransition('IN_REVIEW')}
-                    >
-                      {t('btn_submit_review')}
                     </button>
                   </>
                 )}

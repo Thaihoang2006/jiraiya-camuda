@@ -1,4 +1,4 @@
-export const STAGE_ORDER = ['TODO', 'DOING', 'IN_REVIEW', 'DONE', 'TESTING'];
+export const STAGE_ORDER = ['TODO', 'DOING', 'TESTING', 'DONE'];
 export const STAGES = {
   TODO: 'TODO',
   DOING: 'DOING',
@@ -22,9 +22,8 @@ export function normalizeWorkflowStage(rawStatus) {
 export function getNextWorkflowStage(rawStatus) {
   const cur = normalizeWorkflowStage(rawStatus);
   if (cur === 'TODO') return 'DOING';
-  if (cur === 'DOING' || cur === 'REWORK') return 'DONE';
-  if (cur === 'IN_REVIEW') return 'DONE';
-  if (cur === 'DONE') return 'TESTING';
+  if (cur === 'DOING' || cur === 'REWORK') return 'TESTING';
+  if (cur === 'IN_REVIEW' || cur === 'TESTING') return 'DONE';
   return null;
 }
 
@@ -52,10 +51,10 @@ export function getWorkflowStageLabel(stage, isEn = false) {
 
 const ALLOWED_MAP = {
   TODO: ['DOING', 'BLOCKED'],
-  DOING: ['TODO', 'IN_REVIEW', 'DONE', 'BLOCKED'],
+  DOING: ['TODO', 'IN_REVIEW', 'TESTING', 'DONE', 'BLOCKED'],
   BLOCKED: ['TODO', 'DOING'],
   IN_REVIEW: ['DONE', 'TESTING', 'REWORK', 'DOING'],
-  REWORK: ['DOING', 'IN_REVIEW', 'DONE'],
+  REWORK: ['DOING', 'IN_REVIEW', 'TESTING', 'DONE'],
   DONE: ['TESTING', 'DOING', 'IN_REVIEW', 'REWORK'],
   TESTING: ['DONE', 'DOING', 'REWORK']
 };
@@ -160,7 +159,7 @@ export function canUserTransitionTask(task, targetRawStatus, session, project, i
   const isExecutionStep =
     (current === 'TODO' && target === 'DOING') ||
     ((current === 'DOING' || current === 'REWORK' || current === 'BLOCKED') &&
-      (target === 'IN_REVIEW' || target === 'DONE' || target === 'DOING' || target === 'TODO' || target === 'BLOCKED'));
+      (target === 'TESTING' || target === 'IN_REVIEW' || target === 'DONE' || target === 'DOING' || target === 'TODO' || target === 'BLOCKED'));
 
   if (isExecutionStep) {
     if (isTaskAssignee(task, session)) return { allowed: true };

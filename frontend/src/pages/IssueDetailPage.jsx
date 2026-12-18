@@ -12,7 +12,7 @@ import {
   STAGES,
 } from '../utils/workflow';
 
-const STEP_LIST = [STAGES.TODO, STAGES.DOING, STAGES.IN_REVIEW, STAGES.DONE, STAGES.TESTING];
+const STEP_LIST = [STAGES.TODO, STAGES.DOING, STAGES.TESTING, STAGES.DONE];
 
 export default function IssueDetailPage() {
   const {
