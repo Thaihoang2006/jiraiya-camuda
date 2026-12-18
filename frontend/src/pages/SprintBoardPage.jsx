@@ -207,14 +207,14 @@ export default function SprintBoardPage() {
           )}
         </div>
 
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-secondary" onClick={() => navigate('reports')}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', maxWidth: '100%' }}>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigate('reports')}>
             {t('scrum_burndown')}
           </button>
           {canManage && (
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary btn-sm"
               disabled={projects.length === 0}
               title={
                 projects.length === 0
@@ -229,7 +229,7 @@ export default function SprintBoardPage() {
             </button>
           )}
           {canManage && currentSprint?.status === 'ACTIVE' && (
-            <button type="button" className="btn btn-secondary" onClick={() => openModal('complete-sprint', currentSprint)}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => openModal('complete-sprint', currentSprint)}>
               ✓ {t('sprint_complete_btn')}
             </button>
           )}

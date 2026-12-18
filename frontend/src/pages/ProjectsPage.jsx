@@ -187,7 +187,6 @@ export default function ProjectsPage() {
                 <tr>
                   <th>{isEn ? 'Code' : 'Mã'}</th>
                   <th>{isEn ? 'Project Name' : 'Tên dự án'}</th>
-                  <th>{isEn ? 'Category' : 'Lĩnh vực'}</th>
                   <th>{isEn ? 'Role' : 'Vai trò'}</th>
                   <th>{t('col_status')}</th>
                   <th>{isEn ? 'Progress' : 'Tiến độ'}</th>
@@ -218,28 +217,27 @@ export default function ProjectsPage() {
                       }}
                       style={{ cursor: 'pointer' }}
                     >
-                      <td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
                         <span className="project-code-tag">{p.courseCode || p.id}</span>
                       </td>
                       <td>
                         <div style={{ fontWeight: 700, color: 'var(--text-heading)' }}>{p.name}</div>
-                        {p.description && (
+                        {(p.courseName || p.description) && (
                           <div
                             style={{
-                              fontSize: 12,
+                              fontSize: 11.5,
                               color: 'var(--text-muted)',
-                              maxWidth: 320,
+                              maxWidth: 230,
                               whiteSpace: 'nowrap',
                               overflow: 'hidden',
                               textOverflow: 'ellipsis',
                             }}
                           >
-                            {p.description}
+                            {p.courseName || p.description}
                           </div>
                         )}
                       </td>
-                      <td style={{ color: 'var(--text-body)', fontSize: 13 }}>{p.courseName || '—'}</td>
-                      <td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
                         <span
                           className={`project-role-badge ${
                             projRole === 'LEADER' ? 'role-leader' : isDeputy ? 'role-deputy' : 'role-member'
@@ -248,29 +246,30 @@ export default function ProjectsPage() {
                           {projRole === 'LEADER' ? t('role_leader') : isDeputy ? t('role_deputy') : t('role_member')}
                         </span>
                       </td>
-                      <td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
                         <span className="badge badge-status-inprogress" style={{ fontSize: 11 }}>
                           {statusLabel}
                         </span>
                       </td>
-                      <td style={{ minWidth: 150 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: 600, marginBottom: 4 }}>
+                      <td style={{ minWidth: 105, width: 115 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 600, marginBottom: 4 }}>
                           <span style={{ color: 'var(--color-royal)' }}>{pct}%</span>
                           <span style={{ color: 'var(--text-muted)' }}>
                             {doneCount}/{pTasks.length}
                           </span>
                         </div>
-                        <div className="progress-bar-track" style={{ height: 6 }}>
+                        <div className="progress-bar-track" style={{ height: 5 }}>
                           <div className="progress-bar-fill" style={{ width: `${pct}%` }} />
                         </div>
                       </td>
                       <td onClick={(e) => e.stopPropagation()} style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                           {isOwner && (
                             <>
                               <button
                                 type="button"
                                 className="btn btn-sm btn-subtle"
+                                style={{ padding: '4px 8px', fontSize: 11.5 }}
                                 onClick={() => openModal('edit-project', p)}
                               >
                                 {t('edit')}
@@ -278,8 +277,15 @@ export default function ProjectsPage() {
                               <button
                                 type="button"
                                 className="btn btn-sm btn-subtle"
-                                style={{ color: '#DC2626' }}
-                                onClick={() => deleteProject(p.id)}
+                                style={{ color: '#DC2626', padding: '4px 8px', fontSize: 11.5 }}
+                                onClick={() => {
+                                  const ok = window.confirm(
+                                    isEn
+                                      ? `Are you sure you want to delete project "${p.name}"?`
+                                      : `Bạn có chắc muốn xóa dự án "${p.name}"?`
+                                  );
+                                  if (ok) deleteProject(p.id);
+                                }}
                               >
                                 {t('delete')}
                               </button>
@@ -288,6 +294,7 @@ export default function ProjectsPage() {
                           <button
                             type="button"
                             className="btn btn-sm btn-primary"
+                            style={{ padding: '4px 10px', fontSize: 11.5 }}
                             onClick={() => {
                               setSelectedProjectId(p.id);
                               navigate('project-detail', p.id);
@@ -361,7 +368,14 @@ export default function ProjectsPage() {
                         type="button"
                         className="btn btn-sm btn-subtle"
                         style={{ color: '#DC2626' }}
-                        onClick={() => deleteProject(p.id)}
+                        onClick={() => {
+                          const ok = window.confirm(
+                            isEn
+                              ? `Are you sure you want to delete project "${p.name}"?`
+                              : `Bạn có chắc muốn xóa dự án "${p.name}"?`
+                          );
+                          if (ok) deleteProject(p.id);
+                        }}
                       >
                         {t('delete')}
                       </button>

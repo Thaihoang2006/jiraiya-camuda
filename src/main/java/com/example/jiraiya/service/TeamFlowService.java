@@ -1991,8 +1991,17 @@ public class TeamFlowService {
             throw new BusinessException("Chỉ Chủ dự án hoặc Phó dự án mới có quyền xóa Sprint!");
         }
         Sprint removed = sprintMap.remove(id);
+        // Gỡ liên kết sprintId trên các công việc thuộc chu kỳ vừa xóa để việc quay về danh sách chưa gán Sprint
+        for (TaskItem t : taskMap.values()) {
+            if (id.equals(t.getSprintId())) {
+                t.setSprintId("");
+            }
+        }
         if (entityManager != null) {
             try {
+                entityManager.createQuery("UPDATE TaskItem t SET t.sprintId = '' WHERE t.sprintId = :sid")
+                        .setParameter("sid", id)
+                        .executeUpdate();
                 Sprint managed = entityManager.find(Sprint.class, id);
                 if (managed != null) {
                     entityManager.remove(managed);

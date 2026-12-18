@@ -13,6 +13,7 @@ export default function SprintsPage() {
     selectedProjectId,
     setSelectedSprintId,
     startSprint,
+    deleteSprint,
     navigate,
     openModal,
     openDrawer,
@@ -233,19 +234,18 @@ export default function SprintsPage() {
         <div className="table-responsive" style={{ background: '#FFFFFF', border: '1px solid var(--border-color)', borderRadius: 8, overflowX: 'auto', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--border-color)', background: '#F8FAFC', color: '#64748B', fontSize: 11.5, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                <th style={{ padding: '12px 14px', minWidth: 140 }}>{isEn ? 'Name' : 'Tên Sprint'}</th>
-                <th style={{ padding: '12px 10px', whiteSpace: 'nowrap' }}>{isEn ? 'Dates' : 'Thời gian'}</th>
-                <th style={{ padding: '12px 10px', width: 64 }}>{isEn ? 'Length' : 'Độ dài'}</th>
-                <th style={{ padding: '12px 10px', width: 78, whiteSpace: 'nowrap' }}>{isEn ? 'Issues' : 'Công việc'}</th>
-                <th style={{ padding: '12px 12px', minWidth: 130 }}>{isEn ? 'Progress' : 'Tiến độ'}</th>
-                <th style={{ padding: '12px 12px', minWidth: 120, textAlign: 'right', whiteSpace: 'nowrap' }}>{isEn ? 'Actions' : 'Thao tác'}</th>
+              <tr style={{ borderBottom: '1px solid var(--border-color)', background: '#F8FAFC', color: '#64748B', fontSize: 11.5, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <th style={{ padding: '10px 10px' }}>{isEn ? 'Name' : 'Tên Sprint'}</th>
+                <th style={{ padding: '10px 8px', whiteSpace: 'nowrap' }}>{isEn ? 'Dates' : 'Thời gian'}</th>
+                <th style={{ padding: '10px 6px', whiteSpace: 'nowrap' }}>{isEn ? 'Issues' : 'Việc'}</th>
+                <th style={{ padding: '10px 8px', minWidth: 95 }}>{isEn ? 'Progress' : 'Tiến độ'}</th>
+                <th style={{ padding: '10px 10px', textAlign: 'right', whiteSpace: 'nowrap' }}>{isEn ? 'Actions' : 'Thao tác'}</th>
               </tr>
             </thead>
             <tbody>
               {displaySprints.length === 0 ? (
                 <tr>
-                  <td colSpan={6} style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 13.5 }}>
+                  <td colSpan={5} style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 13.5 }}>
                     {isEn
                       ? 'No Sprints in this view yet.'
                       : 'Chưa có chu kỳ nào trong mục này.'}
@@ -257,7 +257,7 @@ export default function SprintsPage() {
                 return (
                   <React.Fragment key={grp.key}>
                     <tr style={{ background: '#F8FAFC', borderBottom: '1px solid var(--border-color)' }}>
-                      <td colSpan={6} style={{ padding: '8px 16px', fontWeight: 700, fontSize: 12, color: '#475569' }}>
+                      <td colSpan={5} style={{ padding: '8px 16px', fontWeight: 700, fontSize: 12, color: '#475569' }}>
                         <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: grp.color, marginRight: 8 }} />
                         {grp.label}{' '}
                         <span style={{ color: 'var(--text-muted)', fontWeight: 500, fontSize: 11 }}>{grp.items.length}</span>
@@ -282,41 +282,42 @@ export default function SprintsPage() {
                       return (
                         <React.Fragment key={sp.id}>
                           <tr style={{ borderBottom: '1px solid var(--border-color)', cursor: 'pointer' }}>
-                            <td style={{ padding: '12px 16px' }} onClick={() => toggleExpand(sp.id)}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <td style={{ padding: '10px 10px' }} onClick={() => toggleExpand(sp.id)}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                                 <span style={{ fontSize: 10, color: 'var(--text-muted)', transform: expanded ? 'rotate(90deg)' : 'none', transition: 'transform 0.15s' }}>▶</span>
-                                <div>
-                                  <span style={{ fontWeight: 600, color: '#0F172A', fontSize: 13.5 }}>{cleanSprintName(sp.name)}</span>
+                                <div style={{ minWidth: 0 }}>
+                                  <span style={{ fontWeight: 600, color: '#0F172A', fontSize: 13 }}>{cleanSprintName(sp.name)}</span>
                                   {sp.goal && (
-                                    <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--text-muted)', maxWidth: 280, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    <p style={{ margin: '2px 0 0', fontSize: 11.5, color: 'var(--text-muted)', maxWidth: 190, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                       {sp.goal}
                                     </p>
                                   )}
                                 </div>
                               </div>
                             </td>
-                            <td style={{ padding: '12px 14px', color: '#475569', fontSize: 12.5 }}>
-                              {sp.startDate} – {sp.endDate}
+                            <td style={{ padding: '10px 8px', color: '#475569', fontSize: 12, whiteSpace: 'nowrap' }}>
+                              <div>{sp.startDate} – {sp.endDate}</div>
+                              <div style={{ fontSize: 11, color: '#94A3B8' }}>{lengthStr}</div>
                             </td>
-                            <td style={{ padding: '12px 14px', color: '#64748B', fontSize: 12.5, fontWeight: 500 }}>{lengthStr}</td>
-                            <td style={{ padding: '12px 14px', color: '#0F172A', fontSize: 13, fontWeight: 600 }}>{spTasks.length}</td>
-                            <td style={{ padding: '12px 16px' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                <div style={{ flex: 1, height: 6, background: '#E2E8F0', borderRadius: 3, overflow: 'hidden' }}>
+                            <td style={{ padding: '10px 6px', color: '#0F172A', fontSize: 12.5, fontWeight: 600 }}>{spTasks.length}</td>
+                            <td style={{ padding: '10px 8px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                <div style={{ flex: 1, minWidth: 36, height: 6, background: '#E2E8F0', borderRadius: 3, overflow: 'hidden' }}>
                                   <div style={{ width: `${pct}%`, height: '100%', background: pct === 100 ? '#10B981' : '#3B82F6', borderRadius: 3 }} />
                                 </div>
-                                <span style={{ fontSize: 11.5, fontWeight: 600, color: '#475569', whiteSpace: 'nowrap' }}>
-                                  {doneSP}/{totalSP} SP ({pct}%)
+                                <span style={{ fontSize: 11, fontWeight: 600, color: '#475569', whiteSpace: 'nowrap' }}>
+                                  {doneSP}/{totalSP} ({pct}%)
                                 </span>
                               </div>
                             </td>
-                            <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6, flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
+                            <td style={{ padding: '10px 10px', textAlign: 'right' }}>
+                              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 4, flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
                                 {sp.status === 'ACTIVE' && (
                                   <>
                                     <button
                                       type="button"
                                       className="btn btn-sm btn-subtle"
+                                      style={{ padding: '4px 8px', fontSize: 11.5 }}
                                       onClick={() => {
                                         setSelectedSprintId(sp.id);
                                         navigate('sprint-board');
@@ -328,7 +329,7 @@ export default function SprintsPage() {
                                       <button
                                         type="button"
                                         className="btn btn-sm btn-secondary"
-                                        style={{ color: '#15803D' }}
+                                        style={{ color: '#15803D', padding: '4px 8px', fontSize: 11.5 }}
                                         onClick={() => openModal('complete-sprint', sp)}
                                       >
                                         ✓ {isEn ? 'Complete' : 'Đóng'}
@@ -337,13 +338,30 @@ export default function SprintsPage() {
                                   </>
                                 )}
                                 {(sp.status === 'FUTURE' || sp.status === 'PLANNED' || !sp.status) && canManage && (
-                                  <button type="button" className="btn btn-sm btn-secondary" onClick={() => startSprint(sp.id)}>
+                                  <button type="button" className="btn btn-sm btn-secondary" style={{ padding: '4px 8px', fontSize: 11.5 }} onClick={() => startSprint(sp.id)}>
                                     ▶ {isEn ? 'Start' : 'Bắt đầu'}
                                   </button>
                                 )}
                                 {sp.status === 'COMPLETED' && (
-                                  <button type="button" className="btn btn-sm btn-subtle" onClick={() => navigate('reports')}>
+                                  <button type="button" className="btn btn-sm btn-subtle" style={{ padding: '4px 8px', fontSize: 11.5 }} onClick={() => navigate('reports')}>
                                     {t('nav_reports')}
+                                  </button>
+                                )}
+                                {canManage && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm btn-danger"
+                                    style={{ padding: '4px 8px', fontSize: 11.5 }}
+                                    onClick={() => {
+                                      const ok = window.confirm(
+                                        isEn
+                                          ? `Delete sprint "${cleanSprintName(sp.name)}"? Tasks in this sprint will return to unassigned.`
+                                          : `Bạn có chắc muốn xóa chu kỳ "${cleanSprintName(sp.name)}"? Các công việc trong chu kỳ sẽ chuyển về Chưa vào Sprint.`
+                                      );
+                                      if (ok) deleteSprint(sp.id);
+                                    }}
+                                  >
+                                    {t('delete')}
                                   </button>
                                 )}
                               </div>
@@ -352,7 +370,7 @@ export default function SprintsPage() {
 
                           {expanded && (
                             <tr style={{ background: '#F8FAFC' }}>
-                              <td colSpan={6} style={{ padding: '12px 16px 16px 36px', borderBottom: '1px solid var(--border-color)' }}>
+                              <td colSpan={5} style={{ padding: '12px 16px 16px 36px', borderBottom: '1px solid var(--border-color)' }}>
                                 <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 8 }}>
                                   {isEn ? `Sprint issues (${spTasks.length})` : `Công việc trong Sprint (${spTasks.length})`}
                                 </div>
@@ -430,16 +448,34 @@ export default function SprintsPage() {
                     </div>
                     {sp.goal && <p style={{ fontSize: 13, marginTop: 8 }}>{sp.goal}</p>}
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-primary"
-                    onClick={() => {
-                      setSelectedSprintId(sp.id);
-                      navigate('sprint-board');
-                    }}
-                  >
-                    {isEn ? 'Board →' : 'Bảng Sprint →'}
-                  </button>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-primary"
+                      onClick={() => {
+                        setSelectedSprintId(sp.id);
+                        navigate('sprint-board');
+                      }}
+                    >
+                      {isEn ? 'Board →' : 'Bảng Sprint →'}
+                    </button>
+                    {canManage && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-danger"
+                        onClick={() => {
+                          const ok = window.confirm(
+                            isEn
+                              ? `Delete sprint "${cleanSprintName(sp.name)}"? Tasks in this sprint will return to unassigned.`
+                              : `Bạn có chắc muốn xóa chu kỳ "${cleanSprintName(sp.name)}"? Các công việc trong chu kỳ sẽ chuyển về Chưa vào Sprint.`
+                          );
+                          if (ok) deleteSprint(sp.id);
+                        }}
+                      >
+                        {t('delete')}
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div style={{ marginTop: 12 }}>
                   <div style={{ height: 7, background: '#E2E8F0', borderRadius: 999, overflow: 'hidden' }}>

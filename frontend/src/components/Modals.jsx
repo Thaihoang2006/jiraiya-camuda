@@ -673,7 +673,7 @@ function TaskFormModal({
                   disabled={isMemberLinkOnlyMode}
                   onChange={(e) => setForm({ ...form, sprintId: e.target.value })}
                 >
-                  <option value="">{isEn ? 'Backlog' : 'Công việc'}</option>
+                  <option value="">{isEn ? 'No Sprint' : 'Chưa vào Sprint'}</option>
                   {projectSprints.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
@@ -769,7 +769,15 @@ function TaskFormModal({
               disabled={!canSubmitTask || submitting}
               title={!canSubmitTask ? (isEn ? 'Requires Owner or Deputy permission' : 'Cần quyền Chủ/Phó dự án') : undefined}
             >
-              {submitting ? (isEn ? 'Saving...' : 'Đang lưu...') : t('save')}
+              {submitting
+                ? isEn
+                  ? 'Saving...'
+                  : 'Đang lưu...'
+                : mode === 'edit-task'
+                  ? t('save')
+                  : isEn
+                    ? 'Create Task'
+                    : 'Tạo công việc'}
             </button>
           </div>
         </form>
@@ -781,8 +789,8 @@ function TaskFormModal({
 function ProjectFormModal({ mode, initialProject, projects = [], session, courses, onClose, showToast, onSubmit, t, isEn }) {
   const [form, setForm] = useState({
     name: initialProject?.name || '',
-    courseCode: initialProject?.courseCode || courses[0]?.code || '',
-    courseName: initialProject?.courseName || courses[0]?.name || '',
+    courseCode: initialProject?.courseCode || '',
+    courseName: initialProject?.courseName || '',
     leaderName: initialProject?.leaderName || session?.name || session?.email || '',
     memberCount: initialProject?.memberCount || 1,
     status: initialProject?.status || 'IN_PROGRESS',
@@ -1223,7 +1231,7 @@ function SprintFormModal({ projects, selectedProjectId, onClose, onSubmit, showT
               {t('cancel')}
             </button>
             <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {submitting ? (isEn ? 'Saving...' : 'Đang lưu...') : t('save')}
+              {submitting ? (isEn ? 'Saving...' : 'Đang lưu...') : isEn ? 'Create Sprint' : 'Tạo Sprint'}
             </button>
           </div>
         </form>
@@ -1687,7 +1695,15 @@ function RepoFormModal({ projects, selectedProjectId, initialRepo, onClose, show
               {t('cancel')}
             </button>
             <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {submitting ? (isEn ? 'Saving...' : 'Đang lưu...') : t('save')}
+              {submitting
+                ? isEn
+                  ? 'Saving...'
+                  : 'Đang lưu...'
+                : isEdit
+                  ? t('save')
+                  : isEn
+                    ? 'Add Link'
+                    : 'Thêm liên kết'}
             </button>
           </div>
         </form>

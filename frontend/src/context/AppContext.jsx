@@ -1980,6 +1980,39 @@ export function AppProvider({ children }) {
     [workspace.sprints, workspace.projects, workspace.tasks, session, isEn, showToast, syncFromBackend]
   );
 
+  const deleteSprint = useCallback(
+    async (sprintId) => {
+      const target = workspace.sprints.find((s) => s.id === sprintId);
+      if (!target) return false;
+      const targetProj = workspace.projects.find((p) => p.id === target.projectId);
+      if (targetProj && !canManageProject(targetProj, session)) {
+        showToast(
+          isEn ? 'Only Project Owner or Deputy Lead can delete Sprints.' : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền xóa chu kỳ.',
+          'error'
+        );
+        return false;
+      }
+      try {
+        await api.deleteSprint(sprintId);
+      } catch (err) {
+        const isSeededDemo = Boolean(session?.email && SEEDED_USERNAMES.has(String(session.email).toLowerCase()));
+        if (err?.status || !isSeededDemo) {
+          showToast(err?.message || (isEn ? 'Could not delete Sprint.' : 'Không thể xóa chu kỳ.'), 'error');
+          return false;
+        }
+      }
+      setWorkspace((prev) => ({
+        ...prev,
+        sprints: prev.sprints.filter((s) => s.id !== sprintId),
+        tasks: prev.tasks.map((t) => (t.sprintId === sprintId ? { ...t, sprintId: '' } : t)),
+        selectedSprintId: prev.selectedSprintId === sprintId ? 'ALL' : prev.selectedSprintId,
+      }));
+      showToast(isEn ? `Deleted ${target.name}` : `Đã xóa chu kỳ ${target.name}`, 'info');
+      return true;
+    },
+    [workspace.sprints, workspace.projects, session, isEn, showToast]
+  );
+
   const addEpic = useCallback(
     (epicInput) => {
       const newEpic = normalizeEpic({
@@ -2354,6 +2387,7 @@ export function AppProvider({ children }) {
     addSprint,
     startSprint,
     completeSprint,
+    deleteSprint,
     addEpic,
     addInitiative,
     updateInitiative,

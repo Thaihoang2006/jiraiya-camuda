@@ -196,7 +196,7 @@ export default function CreateTaskPage() {
               value={form.sprintId}
               onChange={(e) => setForm({ ...form, sprintId: e.target.value })}
             >
-              <option value="">{isEn ? 'Backlog' : 'Công việc'}</option>
+              <option value="">{isEn ? 'No Sprint' : 'Chưa vào Sprint'}</option>
               {sprints
                 .filter((s) => s.projectId === form.projectId)
                 .map((s) => (

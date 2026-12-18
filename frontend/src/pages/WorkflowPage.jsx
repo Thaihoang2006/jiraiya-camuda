@@ -166,24 +166,17 @@ export default function WorkflowPage() {
         <div className="table-tabs" style={{ marginBottom: 14 }}>
           <button
             type="button"
-            className={`tab-btn ${inboxTab === 'DONE' ? 'active' : ''}`}
-            onClick={() => setInboxTab('DONE')}
-          >
-            {isEn ? 'Done (Verify)' : 'Đã xong · Kiểm tra'} ({doneQueue.length})
-          </button>
-          <button
-            type="button"
-            className={`tab-btn ${inboxTab === 'IN_REVIEW' ? 'active' : ''}`}
-            onClick={() => setInboxTab('IN_REVIEW')}
-          >
-            {t('workflow_tab_review')} ({reviewQueue.length})
-          </button>
-          <button
-            type="button"
             className={`tab-btn ${inboxTab === 'TESTING' ? 'active' : ''}`}
             onClick={() => setInboxTab('TESTING')}
           >
             {t('workflow_tab_testing')} ({qaQueue.length})
+          </button>
+          <button
+            type="button"
+            className={`tab-btn ${inboxTab === 'DONE' ? 'active' : ''}`}
+            onClick={() => setInboxTab('DONE')}
+          >
+            {isEn ? 'Done (Verify)' : 'Đã xong · Kiểm tra'} ({doneQueue.length})
           </button>
           <button
             type="button"

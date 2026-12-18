@@ -186,8 +186,8 @@ export function canUserTransitionTask(task, targetRawStatus, session, project, i
 }
 
 export function cleanSprintName(raw) {
-  if (!raw) return 'Sprint';
-  return raw.replace(/^.*?(Sprint\s*\d+).*$/i, '$1').trim() || raw;
+  const text = String(raw || '').trim();
+  return text || 'Sprint';
 }
 
 export function getProjectKeyPrefix(projectId) {

@@ -10,7 +10,7 @@ import {
   STAGES,
 } from '../utils/workflow';
 
-const STAGE_LIST = [STAGES.TODO, STAGES.DOING, STAGES.IN_REVIEW, STAGES.TESTING, STAGES.DONE];
+const STAGE_LIST = [STAGES.TODO, STAGES.DOING, STAGES.TESTING, STAGES.DONE];
 
 export default function ReportsPage() {
   const { activeProject, tasks, sprints, members, projects, selectedProjectId, showToast } = useApp();
@@ -143,7 +143,7 @@ export default function ReportsPage() {
                 {cleanSprintName(s.name)}
               </option>
             ))}
-            <option value="BACKLOG">{isEn ? 'Backlog' : 'Công việc'}</option>
+            <option value="BACKLOG">{isEn ? 'No Sprint' : 'Chưa vào Sprint'}</option>
           </select>
           <button
             type="button"
@@ -202,9 +202,9 @@ export default function ReportsPage() {
       {/* Velocity & Burndown Grid */}
       <div className="reports-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20 }}>
         <div className="card" style={{ padding: 20 }}>
-          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
             <span>{t('reports_velocity_chart_title')}</span>
-            <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-muted)' }}>
+            <span style={{ fontSize: 11.5, fontWeight: 500, color: 'var(--text-muted)' }}>
               {t('reports_velocity_chart_sub')}
             </span>
           </h3>
@@ -274,7 +274,7 @@ export default function ReportsPage() {
       {/* 5-Stage Breakdown Card */}
       <div className="card" style={{ padding: 20, marginBottom: 20 }}>
         <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 14 }}>{t('reports_breakdown_title')}</h3>
-        <div className="reports-stages-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 12 }}>
+        <div className="reports-stages-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12 }}>
           {STAGE_LIST.map((stage) => {
             const count = scopedTasks.filter((item) => normalizeWorkflowStage(item.status) === stage).length;
             return (

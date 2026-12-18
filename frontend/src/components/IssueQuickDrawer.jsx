@@ -8,6 +8,7 @@ import {
   getWorkflowStageLabel,
   isTaskAssignee,
   normalizeWorkflowStage,
+  resolveAssigneeDisplay,
 } from '../utils/workflow';
 
 function getStageBadgeClass(stage) {
@@ -35,6 +36,7 @@ export default function IssueQuickDrawer() {
     tasks,
     projects,
     sprints,
+    members = [],
     repositories,
     commits,
     pullRequests,
@@ -387,23 +389,31 @@ export default function IssueQuickDrawer() {
             <div className="drawer-meta-item">
               <div className="drawer-meta-label">{t('col_assignee')}</div>
               <div className="drawer-meta-value" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span
-                  style={{
-                    width: 22,
-                    height: 22,
-                    borderRadius: '50%',
-                    background: 'var(--color-royal)',
-                    color: '#FFFFFF',
-                    fontSize: 10,
-                    fontWeight: 700,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {getInitials(task.assignee)}
-                </span>
-                <span>{task.assignee}</span>
+                {(() => {
+                  const displayAssignee = resolveAssigneeDisplay(task.assignee, members, projects, task.projectId);
+                  return (
+                    <>
+                      <span
+                        style={{
+                          width: 22,
+                          height: 22,
+                          borderRadius: '50%',
+                          background: 'var(--color-royal)',
+                          color: '#FFFFFF',
+                          fontSize: 10,
+                          fontWeight: 700,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {getInitials(displayAssignee)}
+                      </span>
+                      <span>{displayAssignee}</span>
+                    </>
+                  );
+                })()}
               </div>
             </div>
 
@@ -414,7 +424,7 @@ export default function IssueQuickDrawer() {
 
             <div className="drawer-meta-item">
               <div className="drawer-meta-label">SPRINT</div>
-              <div className="drawer-meta-value">{sprint ? sprint.name : isEn ? 'Backlog' : 'Công việc'}</div>
+              <div className="drawer-meta-value">{sprint ? sprint.name : isEn ? 'No Sprint' : 'Chưa vào Sprint'}</div>
             </div>
 
             <div className="drawer-meta-item">

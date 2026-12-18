@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 import {
@@ -33,6 +33,12 @@ export default function ProjectDetailPage() {
     () => projects.find((p) => p.id === projectId) || projects[0],
     [projects, projectId]
   );
+
+  useEffect(() => {
+    if (project?.id && project.id !== selectedProjectId) {
+      setSelectedProjectId(project.id);
+    }
+  }, [project?.id, selectedProjectId, setSelectedProjectId]);
 
   if (!project) return null;
 
@@ -176,7 +182,14 @@ export default function ProjectDetailPage() {
                       className="btn btn-sm btn-subtle"
                       style={{ color: '#DC2626', padding: '2px 7px' }}
                       title={isEn ? 'Remove member' : 'Xóa thành viên'}
-                      onClick={() => removeProjectMember(project.id, m.id)}
+                      onClick={() => {
+                        const ok = window.confirm(
+                          isEn
+                            ? `Remove "${m.name || m.email}" from this project?`
+                            : `Bạn có chắc muốn xóa thành viên "${m.name || m.email}" khỏi dự án?`
+                        );
+                        if (ok) removeProjectMember(project.id, m.id);
+                      }}
                     >
                       ✕
                     </button>

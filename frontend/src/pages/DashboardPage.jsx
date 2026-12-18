@@ -304,7 +304,6 @@ export default function DashboardPage() {
                     <tr>
                       <th>{isEn ? 'Code' : 'Mã'}</th>
                       <th>{isEn ? 'Project' : 'Tên dự án'}</th>
-                      <th>{isEn ? 'Category' : 'Lĩnh vực'}</th>
                       <th>{isEn ? 'Role' : 'Vai trò'}</th>
                       <th>{isEn ? 'Progress' : 'Tiến độ'}</th>
                       <th>{isEn ? 'Due' : 'Hạn nộp'}</th>
@@ -335,12 +334,16 @@ export default function DashboardPage() {
                             background: isSelected ? 'rgba(37, 99, 235, 0.05)' : undefined,
                           }}
                         >
-                          <td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
                             <span className="project-code-tag">{p.courseCode || p.id}</span>
                           </td>
-                          <td style={{ fontWeight: 700, color: 'var(--text-heading)' }}>{p.name}</td>
-                          <td style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>{p.courseName || '—'}</td>
                           <td>
+                            <div style={{ fontWeight: 700, color: 'var(--text-heading)' }}>{p.name}</div>
+                            {p.courseName && (
+                              <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{p.courseName}</div>
+                            )}
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
                             <span
                               className={`project-role-badge ${
                                 role === 'LEADER' ? 'role-leader' : role === 'DEPUTY' ? 'role-deputy' : 'role-member'
@@ -349,7 +352,7 @@ export default function DashboardPage() {
                               {roleLabel}
                             </span>
                           </td>
-                          <td style={{ minWidth: 135 }}>
+                          <td style={{ minWidth: 95, width: 110 }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>
                               <span style={{ color: 'var(--color-royal)' }}>{pct}%</span>
                               <span style={{ color: 'var(--text-muted)' }}>

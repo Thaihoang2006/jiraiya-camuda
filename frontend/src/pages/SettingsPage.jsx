@@ -231,13 +231,14 @@ export default function SettingsPage() {
                 </div>
                 <div>
                   <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-title)', display: 'block', marginBottom: 6 }}>
-                    {isEn ? 'Contact Email' : 'Email liên hệ'} <span style={{ color: '#DC2626' }}>*</span>
+                    {isEn ? 'Contact Email / Account' : 'Email / Tài khoản liên hệ'} <span style={{ color: '#DC2626' }}>*</span>
                   </label>
                   <input
-                    type="email"
+                    type="text"
                     className="form-control"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@example.com"
                     required
                   />
                 </div>
