@@ -249,8 +249,8 @@ export default function ReportsPage() {
           >
             <em>
               {isEn
-                ? 'Live Sprint capacity and remaining Story Points overview.'
-                : 'Biểu diễn khối lượng điểm SP đã hoàn thành và phần còn lại của Sprint hiện tại.'}
+                ? 'Daily remaining Story Points: ideal linear burn vs current remaining workload.'
+                : 'Biểu đồ khối lượng điểm SP còn lại theo từng ngày: đường lý tưởng (nét đứt) và thực tế (nét liền).'}
             </em>
           </div>
 
@@ -259,15 +259,73 @@ export default function ReportsPage() {
             {activeDoneSp} SP {isEn ? 'completed' : 'hoàn thành'} / {Math.max(0, activeTotalSp - activeDoneSp)} SP{' '}
             {isEn ? 'remaining' : 'còn lại'}
           </div>
-          <div style={{ height: 12, background: '#E2E8F0', borderRadius: 999, overflow: 'hidden' }}>
-            <div
-              style={{
-                width: `${activeTotalSp > 0 ? Math.round((activeDoneSp / activeTotalSp) * 100) : 0}%`,
-                height: '100%',
-                background: 'linear-gradient(90deg, #3B82F6, #10B981)',
-              }}
-            />
-          </div>
+          {(() => {
+            if (!activeSprint) {
+              return (
+                <div style={{ padding: 14, borderRadius: 8, background: '#F8FAFC', fontSize: 12.5, color: 'var(--text-muted)' }}>
+                  {isEn
+                    ? 'No Sprint available yet. Create and start a Sprint to view the daily Burndown chart.'
+                    : 'Chưa có chu kỳ Sprint nào. Hãy tạo và bắt đầu Sprint để xem biểu đồ Burndown theo ngày.'}
+                </div>
+              );
+            }
+            const startMs = Date.parse(activeSprint.startDate);
+            const endMs = Date.parse(activeSprint.endDate);
+            const hasValidDates = Number.isFinite(startMs) && Number.isFinite(endMs) && endMs >= startMs;
+            if (!hasValidDates || activeTotalSp <= 0) {
+              return (
+                <div style={{ padding: 14, borderRadius: 8, background: '#F8FAFC', fontSize: 12.5, color: 'var(--text-muted)' }}>
+                  {isEn
+                    ? 'Not enough Sprint date or Story Point data yet to render the daily Burndown chart.'
+                    : 'Sprint chưa đủ điều kiện hiển thị biểu đồ Burndown theo ngày (cần ngày bắt đầu/kết thúc và công việc có SP).'}
+                </div>
+              );
+            }
+            const totalDays = Math.max(1, Math.round((endMs - startMs) / 86400000));
+            const todayMs = Date.parse(new Date().toISOString().slice(0, 10));
+            const elapsedRatio = Math.max(0, Math.min(1, (todayMs - startMs) / Math.max(86400000, endMs - startMs)));
+            const remainingSp = Math.max(0, activeTotalSp - activeDoneSp);
+            const w = 360;
+            const h = 150;
+            const padL = 32;
+            const padR = 14;
+            const padT = 14;
+            const padB = 26;
+            const plotW = w - padL - padR;
+            const plotH = h - padT - padB;
+            const xEnd = padL + plotW;
+            const yTop = padT;
+            const yBot = padT + plotH;
+            const actualX = padL + plotW * elapsedRatio;
+            const actualY = yTop + plotH * (1 - remainingSp / activeTotalSp);
+            return (
+              <div>
+                <svg viewBox={`0 0 ${w} ${h}`} style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label={t('reports_burndown_title')}>
+                  <line x1={padL} y1={yTop} x2={padL} y2={yBot} stroke="#CBD5E1" strokeWidth="1" />
+                  <line x1={padL} y1={yBot} x2={xEnd} y2={yBot} stroke="#CBD5E1" strokeWidth="1" />
+                  <line x1={padL} y1={yTop} x2={xEnd} y2={yBot} stroke="#94A3B8" strokeWidth="1.5" strokeDasharray="4 4" />
+                  <polyline
+                    fill="none"
+                    stroke="#2563EB"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    points={`${padL},${yTop} ${actualX.toFixed(1)},${actualY.toFixed(1)}`}
+                  />
+                  <circle cx={padL} cy={yTop} r="3.5" fill="#2563EB" />
+                  <circle cx={actualX} cy={actualY} r="4" fill="#16A34A" />
+                  <text x={padL - 6} y={yTop + 4} textAnchor="end" fontSize="10" fill="#64748B">{activeTotalSp}</text>
+                  <text x={padL - 6} y={yBot + 3} textAnchor="end" fontSize="10" fill="#64748B">0</text>
+                  <text x={padL} y={h - 6} textAnchor="start" fontSize="10" fill="#64748B">{activeSprint.startDate}</text>
+                  <text x={xEnd} y={h - 6} textAnchor="end" fontSize="10" fill="#64748B">{activeSprint.endDate} ({totalDays}d)</text>
+                </svg>
+                <div style={{ display: 'flex', gap: 14, fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
+                  <span>--- {isEn ? 'Ideal' : 'Lý tưởng'}</span>
+                  <span style={{ color: '#2563EB', fontWeight: 600 }}>— {isEn ? 'Actual remaining' : 'Thực tế còn lại'} ({remainingSp} SP)</span>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </div>
 

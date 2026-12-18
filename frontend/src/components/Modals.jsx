@@ -6,6 +6,7 @@ import { canManageProject, getLocalIsoDate, isProjectLeaderOwner, normalizeProje
 export default function Modals() {
   const {
     session,
+    route,
     activeModal,
     closeModal,
     projects,
@@ -58,6 +59,8 @@ export default function Modals() {
   }
 
   if (type === 'create-task' || type === 'edit-task') {
+    const contextProjectId =
+      route?.tab === 'project-detail' && route?.param ? route.param : selectedProjectId;
     return (
       <TaskFormModal
         mode={type}
@@ -69,7 +72,7 @@ export default function Modals() {
         epics={epics}
         members={members}
         repositories={repositories}
-        selectedProjectId={selectedProjectId}
+        selectedProjectId={contextProjectId}
         selectedSprintId={selectedSprintId}
         showToast={showToast}
         onSubmit={async (formData) => {
@@ -380,6 +383,12 @@ function TaskFormModal({
 
   const todayIso = getLocalIsoDate(0);
   const defaultDueIso = getLocalIsoDate(14);
+  const initialSprintCandidate = initialTask?.sprintId ?? selectedSprintId ?? '';
+  const validInitialSprintId = sprints.some(
+    (s) => s.projectId === defaultProjectId && s.id === initialSprintCandidate
+  )
+    ? initialSprintCandidate
+    : '';
   const [form, setForm] = useState({
     projectId: defaultProjectId,
     title: initialTask?.title || '',
@@ -387,7 +396,7 @@ function TaskFormModal({
     priority: initialTask?.priority || 'Medium',
     storyPoints: initialTask?.storyPoints || 3,
     assignee: initialTask?.assignee || initialMemberInfo.active[0]?.email || initialMemberInfo.active[0]?.name || '',
-    sprintId: initialTask?.sprintId ?? selectedSprintId ?? '',
+    sprintId: validInitialSprintId,
     epicId: initialTask?.epicId || '',
     dueDate: initialTask?.dueDate || defaultDueIso,
     repoId: initialTask?.repoId || '',

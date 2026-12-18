@@ -818,7 +818,9 @@ export function AppProvider({ children }) {
             events: Array.isArray(prev.events) ? prev.events : [],
             selectedProjectId,
             selectedSprintId:
-              prev.selectedSprintId && nextSprints.some((s) => s.id === prev.selectedSprintId)
+              prev.selectedSprintId === 'ALL' ||
+              prev.selectedSprintId === 'UNASSIGNED' ||
+              (prev.selectedSprintId && nextSprints.some((s) => s.id === prev.selectedSprintId))
                 ? prev.selectedSprintId
                 : nextSprints.find((s) => s.projectId === selectedProjectId)?.id || '',
           };
