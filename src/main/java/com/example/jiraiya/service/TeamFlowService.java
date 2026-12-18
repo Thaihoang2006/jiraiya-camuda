@@ -1496,8 +1496,8 @@ public class TeamFlowService {
     }
 
     /**
-     * Kiểm tra quy tắc đi từng bước (Sequential Camunda BPMN 5-Stage Lifecycle):
-     * TODO -> DOING -> IN_REVIEW -> TESTING -> DONE
+     * Kiểm tra quy tắc chuyển trạng thái theo luồng Jira:
+     * TODO -> DOING -> IN_REVIEW / DONE -> TESTING (có thể kéo lại DOING nếu chưa đạt)
      */
     public void validateSequentialTransition(String rawCurrent, String rawTarget) {
         String current = normalizeTaskStatus(rawCurrent);
@@ -1507,33 +1507,28 @@ public class TeamFlowService {
             return;
         }
 
-        // Camunda lock: đang chờ duyệt / cần sửa không được nhảy thẳng sang DONE mà không qua Review & QA Testing
-        if ("DONE".equals(target) && ("IN_REVIEW".equals(current) || "REWORK".equals(current))) {
-            throw new BusinessException("Nhiệm vụ này đang trong quy trình Camunda BPMN. Không thể tự ý chuyển trạng thái sang DONE mà phải qua Kiểm thử (TESTING) & phê duyệt!");
-        }
-
         boolean allowed = false;
         switch (current) {
             case "TODO":
                 allowed = "DOING".equals(target) || "BLOCKED".equals(target);
                 break;
             case "DOING":
-                allowed = "TODO".equals(target) || "IN_REVIEW".equals(target) || "BLOCKED".equals(target);
+                allowed = "TODO".equals(target) || "IN_REVIEW".equals(target) || "DONE".equals(target) || "BLOCKED".equals(target);
                 break;
             case "BLOCKED":
                 allowed = "TODO".equals(target) || "DOING".equals(target);
                 break;
             case "IN_REVIEW":
-                allowed = "TESTING".equals(target) || "REWORK".equals(target) || "DOING".equals(target);
+                allowed = "DONE".equals(target) || "TESTING".equals(target) || "REWORK".equals(target) || "DOING".equals(target);
                 break;
             case "REWORK":
-                allowed = "DOING".equals(target) || "IN_REVIEW".equals(target);
+                allowed = "DOING".equals(target) || "IN_REVIEW".equals(target) || "DONE".equals(target);
+                break;
+            case "DONE":
+                allowed = "TESTING".equals(target) || "DOING".equals(target) || "IN_REVIEW".equals(target) || "REWORK".equals(target);
                 break;
             case "TESTING":
                 allowed = "DONE".equals(target) || "DOING".equals(target) || "REWORK".equals(target);
-                break;
-            case "DONE":
-                allowed = "TESTING".equals(target) || "DOING".equals(target);
                 break;
             default:
                 allowed = false;
@@ -1541,15 +1536,15 @@ public class TeamFlowService {
 
         if (!allowed) {
             throw new BusinessException(String.format(
-                    "Không thể nhảy cóc trạng thái từ [%s] sang [%s]! Công việc phải đi từng bước: TODO -> DOING -> IN_REVIEW -> TESTING -> DONE.",
+                    "Không thể nhảy cóc trạng thái từ [%s] sang [%s]! Công việc phải đi đúng luồng: TODO -> DOING -> IN_REVIEW / DONE -> TESTING.",
                     current, target));
         }
     }
 
     /**
      * Kiểm tra phân quyền chi tiết khi chuyển trạng thái công việc trên request HTTP thực tế:
-     * - Bước thực hiện (TODO -> DOING -> IN_REVIEW): chỉ người được giao việc (Assignee).
-     * - Bước duyệt & nghiệm thu (IN_REVIEW -> TESTING -> DONE): chỉ Chủ dự án hoặc Phó dự án.
+     * - Bước thực hiện (TODO -> DOING -> IN_REVIEW / DONE): chỉ người được giao việc (Assignee).
+     * - Bước kiểm tra / không duyệt / kiểm thử (từ IN_REVIEW, DONE, TESTING): chỉ Chủ dự án hoặc Phó dự án.
      */
     private void validateStatusTransitionPermission(TaskItem existing, String currentStage, String targetStage) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -1581,7 +1576,7 @@ public class TeamFlowService {
 
         boolean isExecutionStep = ("TODO".equals(cur) && "DOING".equals(tgt))
                 || (("DOING".equals(cur) || "REWORK".equals(cur) || "BLOCKED".equals(cur))
-                    && ("IN_REVIEW".equals(tgt) || "DOING".equals(tgt) || "TODO".equals(tgt) || "BLOCKED".equals(tgt)));
+                    && ("IN_REVIEW".equals(tgt) || "DONE".equals(tgt) || "DOING".equals(tgt) || "TODO".equals(tgt) || "BLOCKED".equals(tgt)));
         boolean isReviewOrQaStep = "IN_REVIEW".equals(cur) || "TESTING".equals(cur) || "DONE".equals(cur);
 
         if (isExecutionStep) {
@@ -1593,11 +1588,11 @@ public class TeamFlowService {
             if (!isAssignee) {
                 throw new BusinessException("Chỉ người được giao công việc ("
                         + (assignedTo.isEmpty() ? "—" : assignedTo)
-                        + ") mới có quyền chuyển trạng thái thực hiện!");
+                        + ") mới có quyền chuyển trạng thái thực hiện hoặc đánh dấu Hoàn thành!");
             }
         } else if (isReviewOrQaStep) {
             if (!isProjectManagerAuth(existing.getProjectId(), auth)) {
-                throw new BusinessException("Chỉ Chủ dự án hoặc Phó dự án mới có quyền duyệt từ Chờ duyệt → Kiểm thử → Hoàn thành!");
+                throw new BusinessException("Chỉ Chủ dự án hoặc Phó dự án mới có quyền duyệt, chuyển Kiểm thử hoặc kéo lại Đang thực hiện!");
             }
         }
     }
@@ -1675,9 +1670,20 @@ public class TeamFlowService {
 
         boolean toDoing = "DOING".equals(nextStatus) || "REWORK".equals(nextStatus);
 
-        // 1. Thông báo cho thành viên phụ trách (4 sự kiện chính)
+        // 1. Thông báo cho thành viên phụ trách
         if (recipient != null && !recipient.isEmpty() && (actor.isEmpty() || !recipient.equalsIgnoreCase(actor))) {
-            if ("TESTING".equals(previousStatus) && toDoing) {
+            if ("DONE".equals(previousStatus) && toDoing) {
+                notificationService.createNotification(
+                        recipient,
+                        "Công việc chưa được duyệt, quay lại Đang thực hiện: " + key,
+                        "Task returned from Done to In Progress: " + key,
+                        "\"" + label + "\" chưa đạt yêu cầu và đã được kéo lại Đang thực hiện để sửa.",
+                        "\"" + label + "\" was moved back from Done to In Progress for updates.",
+                        "warning",
+                        key,
+                        "TASK"
+                );
+            } else if ("TESTING".equals(previousStatus) && toDoing) {
                 notificationService.createNotification(
                         recipient,
                         "Kiểm thử phát hiện lỗi: " + key,
@@ -1699,25 +1705,25 @@ public class TeamFlowService {
                         key,
                         "TASK"
                 );
-            } else if ("TESTING".equals(previousStatus) && "DONE".equals(nextStatus)) {
+            } else if ("DONE".equals(nextStatus) && ("TESTING".equals(previousStatus) || "IN_REVIEW".equals(previousStatus))) {
                 notificationService.createNotification(
                         recipient,
                         "Công việc đã hoàn thành: " + key,
-                        "Task passed QA: " + key,
-                        "\"" + label + "\" đã vượt qua kiểm thử và chuyển sang Hoàn thành.",
-                        "\"" + label + "\" passed QA and is now Done.",
+                        "Task approved as Done: " + key,
+                        "\"" + label + "\" đã được duyệt và hoàn thành.",
+                        "\"" + label + "\" was approved and marked Done.",
                         "success",
                         key,
                         "TASK"
                 );
-            } else if ("IN_REVIEW".equals(previousStatus) && "TESTING".equals(nextStatus)) {
+            } else if ("TESTING".equals(nextStatus)) {
                 notificationService.createNotification(
                         recipient,
-                        "Công việc đã được duyệt: " + key,
-                        "Task approved for QA: " + key,
-                        "\"" + label + "\" đã được duyệt và chuyển sang Kiểm thử.",
-                        "\"" + label + "\" was approved and moved to QA Testing.",
-                        "success",
+                        "Công việc được chuyển sang Kiểm thử: " + key,
+                        "Task moved to Testing: " + key,
+                        "\"" + label + "\" đang được kiểm thử.",
+                        "\"" + label + "\" was moved to Testing.",
+                        "info",
                         key,
                         "TASK"
                 );
@@ -1753,13 +1759,13 @@ public class TeamFlowService {
                         "info",
                         key
                 );
-            } else if (toDoing && ("IN_REVIEW".equals(previousStatus) || "TESTING".equals(previousStatus))) {
+            } else if (toDoing && ("IN_REVIEW".equals(previousStatus) || "TESTING".equals(previousStatus) || "DONE".equals(previousStatus))) {
                 notificationService.upsertTaskNotification(
                         mgr,
-                        "Kiểm thử / duyệt lỗi, quay lại Đang làm: " + key,
+                        "Đã kéo lại Đang thực hiện: " + key,
                         "Returned to In Progress: " + key,
-                        "\"" + label + "\" đã quay lại Đang làm để sửa.",
-                        "\"" + label + "\" returned to In Progress for fixes.",
+                        "\"" + label + "\" đã quay lại Đang làm để chỉnh sửa.",
+                        "\"" + label + "\" returned to In Progress for updates.",
                         "warning",
                         key
                 );
@@ -1773,13 +1779,13 @@ public class TeamFlowService {
                         "warning",
                         key
                 );
-            } else if ("TESTING".equals(previousStatus) && "DONE".equals(nextStatus)) {
+            } else if ("DONE".equals(nextStatus)) {
                 notificationService.upsertTaskNotification(
                         mgr,
-                        "Công việc đã hoàn thành: " + key,
-                        "Task completed: " + key,
-                        "\"" + label + "\" đã hoàn thành.",
-                        "\"" + label + "\" is now Done.",
+                        actorDisplay + " đã chuyển sang Hoàn thành (DONE): " + key,
+                        actorDisplay + " marked as Done: " + key,
+                        "\"" + label + "\" đã chuyển sang DONE. Hãy kiểm tra và kéo lại Đang thực hiện nếu chưa đạt.",
+                        "\"" + label + "\" was moved to Done. Review and return to In Progress if needed.",
                         "success",
                         key
                 );

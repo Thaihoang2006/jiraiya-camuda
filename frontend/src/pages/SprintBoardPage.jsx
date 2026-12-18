@@ -8,8 +8,8 @@ const BOARD_COLUMNS = [
   { id: STAGES.TODO, titleEn: 'TO DO', titleVi: 'TO DO' },
   { id: STAGES.DOING, titleEn: 'IN PROGRESS', titleVi: 'IN PROGRESS' },
   { id: STAGES.IN_REVIEW, titleEn: 'IN REVIEW', titleVi: 'IN REVIEW' },
-  { id: STAGES.TESTING, titleEn: 'TESTING', titleVi: 'TESTING' },
   { id: STAGES.DONE, titleEn: 'DONE', titleVi: 'DONE' },
+  { id: STAGES.TESTING, titleEn: 'TESTING', titleVi: 'TESTING' },
 ];
 
 export default function SprintBoardPage() {

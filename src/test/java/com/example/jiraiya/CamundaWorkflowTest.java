@@ -115,6 +115,10 @@ public class CamundaWorkflowTest {
     @Test
     @WithMockUser(username = "student", roles = {"STUDENT"})
     void testFullWorkflow_RejectionAndReworkPath() {
+        TaskItem t102 = teamFlowService.getTaskById("TSK-102");
+        if (t102 != null && !"DOING".equalsIgnoreCase(t102.getStatus())) {
+            teamFlowService.updateTaskStatus("TSK-102", "DOING");
+        }
         // 1. Khởi chạy nhiệm vụ TSK-102
         StartWorkflowRequest startReq = new StartWorkflowRequest(
                 "TSK-102", "PRJ-01", "https://github.com/teamflow/pr/2", "Nộp bài TSK-102");

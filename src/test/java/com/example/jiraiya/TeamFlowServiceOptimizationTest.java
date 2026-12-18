@@ -401,22 +401,22 @@ public class TeamFlowServiceOptimizationTest {
         assertThrows(BusinessException.class, () ->
                 teamFlowService.updateTask("NON-EXISTENT", new TaskWrapper()));
 
-        // Camunda Lock test: task in IN_REVIEW cannot be updated to DONE via updateTask
+        // Jira-style transition: IN_REVIEW -> DONE and DOING -> DONE are allowed
         TaskWrapper prepWrapper = new TaskWrapper();
         prepWrapper.setStatus("IN_REVIEW");
         teamFlowService.updateTask("TSK-102", prepWrapper);
 
-        TaskWrapper bypassWrapper = new TaskWrapper();
-        bypassWrapper.setStatus("DONE");
-        BusinessException exLock = assertThrows(BusinessException.class, () ->
-                teamFlowService.updateTask("TSK-102", bypassWrapper));
-        assertTrue(exLock.getMessage().contains("Camunda BPMN"));
+        TaskWrapper toDoneWrapper = new TaskWrapper();
+        toDoneWrapper.setStatus("DONE");
+        TaskItem doneFromReview = teamFlowService.updateTask("TSK-102", toDoneWrapper);
+        assertEquals("DONE", doneFromReview.getStatus());
+        assertEquals("DONE", doneFromReview.getResolution());
 
-        // Camunda Lock test: task in REWORK cannot be updated to DONE via updateTask
-        prepWrapper.setStatus("REWORK");
-        teamFlowService.updateTask("TSK-102", prepWrapper);
-        assertThrows(BusinessException.class, () ->
-                teamFlowService.updateTask("TSK-102", bypassWrapper));
+        // Leader/QA can move DONE -> TESTING or back to DOING if rejected
+        TaskWrapper toTestingWrapper = new TaskWrapper();
+        toTestingWrapper.setStatus("TESTING");
+        TaskItem testingFromDone = teamFlowService.updateTask("TSK-102", toTestingWrapper);
+        assertEquals("TESTING", testingFromDone.getStatus());
 
         // Normal update with all fields
         TaskWrapper fullUpdate = new TaskWrapper();
@@ -451,34 +451,35 @@ public class TeamFlowServiceOptimizationTest {
     }
 
     @Test
-    @DisplayName("updateTaskStatus enforces strict sequential transitions and Camunda lock")
+    @DisplayName("updateTaskStatus supports Jira-style DONE before TESTING and rejects skipping from TODO")
     void testUpdateTaskStatus() {
         // Non-existent
         assertThrows(BusinessException.class, () ->
                 teamFlowService.updateTaskStatus("NON-EXISTENT", "DONE"));
 
-        // TSK-103 is IN_REVIEW -> direct jump to DONE is rejected
-        BusinessException exLock = assertThrows(BusinessException.class, () ->
-                teamFlowService.updateTaskStatus("TSK-103", "DONE"));
-        assertTrue(exLock.getMessage().contains("Camunda BPMN"));
+        // TSK-103 is IN_REVIEW -> moving directly to DONE is allowed, and DONE can return to DOING or move to TESTING
+        TaskItem doneFromReview = teamFlowService.updateTaskStatus("TSK-103", "DONE");
+        assertEquals("DONE", doneFromReview.getStatus());
+        assertEquals("DONE", doneFromReview.getResolution());
 
-        // Rework back to DOING works
+        // Leader pulls DONE back to DOING (In Progress) when rejecting
         TaskItem doingTask = teamFlowService.updateTaskStatus("TSK-103", "DOING");
         assertEquals("DOING", doingTask.getStatus());
         assertEquals("UNRESOLVED", doingTask.getResolution());
 
-        // Direct skip DOING -> DONE is rejected (must go IN_REVIEW -> TESTING -> DONE)
-        assertThrows(BusinessException.class, () ->
-                teamFlowService.updateTaskStatus("TSK-103", "DONE"));
+        // Direct DOING -> DONE is allowed (Jira-style)
+        TaskItem doneFromDoing = teamFlowService.updateTaskStatus("TSK-103", "DONE");
+        assertEquals("DONE", doneFromDoing.getStatus());
+        assertEquals("TESTING", teamFlowService.updateTaskStatus("TSK-103", "TESTING").getStatus());
 
         // TSK-105 starts at TODO: skipping TODO -> DONE / IN_REVIEW / TESTING must throw BusinessException
         assertThrows(BusinessException.class, () -> teamFlowService.updateTaskStatus("TSK-105", "DONE"));
         assertThrows(BusinessException.class, () -> teamFlowService.updateTaskStatus("TSK-105", "IN_REVIEW"));
         assertThrows(BusinessException.class, () -> teamFlowService.updateTaskStatus("TSK-105", "TESTING"));
 
-        // Full sequential progression: TODO -> DOING -> IN_REVIEW -> TESTING -> DONE
+        // Full Jira progression: TODO -> DOING -> DONE -> TESTING -> DONE
         assertEquals("DOING", teamFlowService.updateTaskStatus("TSK-105", "DOING").getStatus());
-        assertEquals("IN_REVIEW", teamFlowService.updateTaskStatus("TSK-105", "IN_REVIEW").getStatus());
+        assertEquals("DONE", teamFlowService.updateTaskStatus("TSK-105", "DONE").getStatus());
         assertEquals("TESTING", teamFlowService.updateTaskStatus("TSK-105", "TESTING").getStatus());
         TaskItem doneTask = teamFlowService.updateTaskStatus("TSK-105", "DONE");
         assertEquals("DONE", doneTask.getStatus());

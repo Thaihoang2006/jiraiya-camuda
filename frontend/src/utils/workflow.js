@@ -1,4 +1,4 @@
-export const STAGE_ORDER = ['TODO', 'DOING', 'IN_REVIEW', 'TESTING', 'DONE'];
+export const STAGE_ORDER = ['TODO', 'DOING', 'IN_REVIEW', 'DONE', 'TESTING'];
 export const STAGES = {
   TODO: 'TODO',
   DOING: 'DOING',
@@ -22,9 +22,9 @@ export function normalizeWorkflowStage(rawStatus) {
 export function getNextWorkflowStage(rawStatus) {
   const cur = normalizeWorkflowStage(rawStatus);
   if (cur === 'TODO') return 'DOING';
-  if (cur === 'DOING' || cur === 'REWORK') return 'IN_REVIEW';
-  if (cur === 'IN_REVIEW') return 'TESTING';
-  if (cur === 'TESTING') return 'DONE';
+  if (cur === 'DOING' || cur === 'REWORK') return 'DONE';
+  if (cur === 'IN_REVIEW') return 'DONE';
+  if (cur === 'DONE') return 'TESTING';
   return null;
 }
 
@@ -52,12 +52,12 @@ export function getWorkflowStageLabel(stage, isEn = false) {
 
 const ALLOWED_MAP = {
   TODO: ['DOING', 'BLOCKED'],
-  DOING: ['TODO', 'IN_REVIEW', 'BLOCKED'],
+  DOING: ['TODO', 'IN_REVIEW', 'DONE', 'BLOCKED'],
   BLOCKED: ['TODO', 'DOING'],
-  IN_REVIEW: ['TESTING', 'REWORK', 'DOING'],
-  REWORK: ['DOING', 'IN_REVIEW'],
-  TESTING: ['DONE', 'DOING', 'REWORK'],
-  DONE: ['TESTING', 'DOING']
+  IN_REVIEW: ['DONE', 'TESTING', 'REWORK', 'DOING'],
+  REWORK: ['DOING', 'IN_REVIEW', 'DONE'],
+  DONE: ['TESTING', 'DOING', 'IN_REVIEW', 'REWORK'],
+  TESTING: ['DONE', 'DOING', 'REWORK']
 };
 
 export function validateTaskStepTransition(taskOrStatus, targetRawStatus, isEn = false) {
@@ -160,7 +160,7 @@ export function canUserTransitionTask(task, targetRawStatus, session, project, i
   const isExecutionStep =
     (current === 'TODO' && target === 'DOING') ||
     ((current === 'DOING' || current === 'REWORK' || current === 'BLOCKED') &&
-      (target === 'IN_REVIEW' || target === 'DOING' || target === 'TODO' || target === 'BLOCKED'));
+      (target === 'IN_REVIEW' || target === 'DONE' || target === 'DOING' || target === 'TODO' || target === 'BLOCKED'));
 
   if (isExecutionStep) {
     if (isTaskAssignee(task, session)) return { allowed: true };
@@ -169,7 +169,7 @@ export function canUserTransitionTask(task, targetRawStatus, session, project, i
       allowed: false,
       reason: isEn
         ? `Only the assignee (${who}) can move this task during execution.`
-        : `Chỉ người thực hiện (${who}) mới có quyền chuyển trạng thái từ Cần làm → Đang thực hiện → Chờ duyệt.`,
+        : `Chỉ người thực hiện (${who}) mới có quyền chuyển trạng thái thực hiện hoặc đánh dấu Hoàn thành.`,
     };
   }
 
@@ -178,8 +178,8 @@ export function canUserTransitionTask(task, targetRawStatus, session, project, i
     return {
       allowed: false,
       reason: isEn
-        ? 'Only the project owner or deputy lead can review, test, and mark tasks as Done.'
-        : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền duyệt từ Chờ duyệt → Kiểm thử → Hoàn thành.',
+        ? 'Only the project owner or deputy lead can review, test, or move tasks back to In Progress.'
+        : 'Chỉ Chủ dự án hoặc Phó dự án mới có quyền duyệt, chuyển Kiểm thử hoặc kéo lại Đang thực hiện.',
     };
   }
 
