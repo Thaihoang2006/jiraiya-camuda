@@ -202,88 +202,86 @@ export default function DashboardPage() {
       {/* Main Dashboard Grid (8 cols / 4 cols) */}
       <div className="sw-dashboard-grid">
         <div className="sw-col-8">
-          {/* Active Sprint Box */}
-          <div className="card" style={{ marginBottom: 16 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#1E293B' }}>
-                  {activeSprint ? cleanSprintName(activeSprint.name) : 'Sprint'}
-                </h3>
-                <span
-                  className="badge"
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 700,
-                    background:
-                      activeSprint?.status === 'ACTIVE'
-                        ? '#FEF3C7'
-                        : activeSprint?.status === 'COMPLETED'
-                          ? '#DCFCE7'
-                          : '#EFF6FF',
-                    color:
-                      activeSprint?.status === 'ACTIVE'
-                        ? '#B45309'
-                        : activeSprint?.status === 'COMPLETED'
-                          ? '#15803D'
-                          : '#1D4ED8',
-                    border:
-                      activeSprint?.status === 'ACTIVE'
-                        ? '1px solid #FCD34D'
-                        : activeSprint?.status === 'COMPLETED'
-                          ? '1px solid #86EFAC'
-                          : '1px solid #BFDBFE',
-                  }}
-                >
-                  {activeSprint?.status === 'ACTIVE'
-                    ? t('sprint_active')
-                    : activeSprint?.status === 'COMPLETED'
-                      ? isEn
-                        ? 'Completed'
-                        : 'Đã hoàn thành'
-                      : activeSprint
+          {/* Active Sprint Box (chỉ hiển thị khi có Sprint) */}
+          {activeSprint && (
+            <div className="card" style={{ marginBottom: 16 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#1E293B' }}>
+                    {cleanSprintName(activeSprint.name)}
+                  </h3>
+                  <span
+                    className="badge"
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      background:
+                        activeSprint.status === 'ACTIVE'
+                          ? '#FEF3C7'
+                          : activeSprint.status === 'COMPLETED'
+                            ? '#DCFCE7'
+                            : '#EFF6FF',
+                      color:
+                        activeSprint.status === 'ACTIVE'
+                          ? '#B45309'
+                          : activeSprint.status === 'COMPLETED'
+                            ? '#15803D'
+                            : '#1D4ED8',
+                      border:
+                        activeSprint.status === 'ACTIVE'
+                          ? '1px solid #FCD34D'
+                          : activeSprint.status === 'COMPLETED'
+                            ? '1px solid #86EFAC'
+                            : '1px solid #BFDBFE',
+                    }}
+                  >
+                    {activeSprint.status === 'ACTIVE'
+                      ? t('sprint_active')
+                      : activeSprint.status === 'COMPLETED'
                         ? isEn
-                          ? 'Planned'
-                          : 'Kế hoạch'
+                          ? 'Completed'
+                          : 'Đã hoàn thành'
                         : isEn
-                          ? 'None'
-                          : 'Chưa có'}
+                          ? 'Planned'
+                          : 'Kế hoạch'}
+                  </span>
+                </div>
+                <button type="button" className="btn btn-sm btn-secondary" onClick={() => navigate('sprint-board')}>
+                  {t('btn_open_sprint_board')}
+                </button>
+              </div>
+
+              <p style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 12 }}>
+                <strong>{isEn ? 'Goal:' : 'Mục tiêu:'}</strong> {activeSprint.goal || '—'}
+              </p>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4, fontWeight: 600 }}>
+                <span>
+                  {t('dash_sp_progress')}:{' '}
+                  <strong>
+                    {sprintDoneSP} / {sprintTotalSP} SP ({sprintPercent}%)
+                  </strong>
+                </span>
+                <span style={{ color: 'var(--color-royal)' }}>
+                  {sprintTasks.length} {isEn ? 'Issues' : 'công việc'}
                 </span>
               </div>
-              <button type="button" className="btn btn-sm btn-secondary" onClick={() => navigate('sprint-board')}>
-                {t('btn_open_sprint_board')}
-              </button>
+
+              <div style={{ height: 8, background: 'var(--border-color)', borderRadius: 4, overflow: 'hidden', marginBottom: 6 }}>
+                <div
+                  style={{
+                    width: `${sprintPercent}%`,
+                    height: '100%',
+                    background: 'linear-gradient(90deg, #3B82F6, #10B981)',
+                    borderRadius: 4,
+                    transition: 'width 0.3s ease',
+                  }}
+                />
+              </div>
             </div>
+          )}
 
-            <p style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 12 }}>
-              <strong>{isEn ? 'Goal:' : 'Mục tiêu:'}</strong> {activeSprint?.goal || '—'}
-            </p>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4, fontWeight: 600 }}>
-              <span>
-                {t('dash_sp_progress')}:{' '}
-                <strong>
-                  {sprintDoneSP} / {sprintTotalSP} SP ({sprintPercent}%)
-                </strong>
-              </span>
-              <span style={{ color: 'var(--color-royal)' }}>
-                {sprintTasks.length} {isEn ? 'Issues' : 'công việc'}
-              </span>
-            </div>
-
-            <div style={{ height: 8, background: 'var(--border-color)', borderRadius: 4, overflow: 'hidden', marginBottom: 6 }}>
-              <div
-                style={{
-                  width: `${sprintPercent}%`,
-                  height: '100%',
-                  background: 'linear-gradient(90deg, #3B82F6, #10B981)',
-                  borderRadius: 4,
-                  transition: 'width 0.3s ease',
-                }}
-              />
-            </div>
-          </div>
-
-          {/* Joined Projects */}
+          {/* Joined Projects (List View) */}
           <div className="card" style={{ marginBottom: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <h3 style={{ margin: 0, fontSize: 15 }}>{t('joined_projects_title')}</h3>
@@ -295,64 +293,83 @@ export default function DashboardPage() {
               </span>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {projects.map((p) => {
-                const pTasks = tasks.filter((item) => item.projectId === p.id);
-                const done = pTasks.filter((item) => normalizeWorkflowStage(item.status) === 'DONE').length;
-                const pct = pTasks.length > 0 ? Math.round((done / pTasks.length) * 100) : 0;
-                const isSelected = p.id === selectedProjectId;
-                return (
-                  <div
-                    key={p.id}
-                    onClick={() => {
-                      setSelectedProjectId(p.id);
-                      navigate('project-detail', p.id);
-                    }}
-                    style={{
-                      padding: '12px 14px',
-                      background: 'var(--bg-page)',
-                      border: `1px solid ${isSelected ? 'var(--color-royal)' : 'var(--border-color)'}`,
-                      borderRadius: 8,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span className="project-code-tag">{p.courseCode}</span>
-                        <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-heading)' }}>{p.name}</span>
-                      </div>
-                      <span className="badge badge-status-inprogress" style={{ fontSize: 11 }}>
-                        {t('tab_in_progress')}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>
-                      {p.courseName} · {isEn ? 'Role' : 'Vai trò'}:{' '}
-                      <strong>
-                        {(() => {
-                          const r = getUserProjectRole(p, session);
-                          if (r === 'LEADER') return t('role_leader');
-                          if (r === 'DEPUTY') return t('role_deputy');
-                          return t('role_member');
-                        })()}
-                      </strong>{' '}
-                      ·{' '}
-                      {isEn ? 'Due' : 'Hạn nộp'}: {p.dueDate || '2026-12-20'}
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: 600, marginBottom: 4 }}>
-                      <span style={{ color: 'var(--color-royal)' }}>
-                        {isEn ? 'Progress' : 'Tiến độ'}: {pct}%
-                      </span>
-                      <span style={{ color: 'var(--text-muted)' }}>
-                        {done}/{pTasks.length} {isEn ? 'done' : 'hoàn thành'}
-                      </span>
-                    </div>
-                    <div className="progress-bar-track" style={{ height: 5 }}>
-                      <div className="progress-bar-fill" style={{ width: `${pct}%` }} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            {projects.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: 18, color: 'var(--text-muted)', fontSize: 13 }}>
+                {isEn ? 'You have not joined any projects yet.' : 'Bạn chưa tham gia dự án nào.'}
+              </div>
+            ) : (
+              <div className="table-responsive">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>{isEn ? 'Code' : 'Mã'}</th>
+                      <th>{isEn ? 'Project' : 'Tên dự án'}</th>
+                      <th>{isEn ? 'Category' : 'Lĩnh vực'}</th>
+                      <th>{isEn ? 'Role' : 'Vai trò'}</th>
+                      <th>{isEn ? 'Progress' : 'Tiến độ'}</th>
+                      <th>{isEn ? 'Due' : 'Hạn nộp'}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {projects.map((p) => {
+                      const pTasks = tasks.filter((item) => item.projectId === p.id);
+                      const done = pTasks.filter((item) => normalizeWorkflowStage(item.status) === 'DONE').length;
+                      const pct = pTasks.length > 0 ? Math.round((done / pTasks.length) * 100) : 0;
+                      const isSelected = p.id === selectedProjectId;
+                      const role = getUserProjectRole(p, session);
+                      const roleLabel =
+                        role === 'LEADER'
+                          ? t('role_leader')
+                          : role === 'DEPUTY'
+                            ? t('role_deputy')
+                            : t('role_member');
+                      return (
+                        <tr
+                          key={p.id}
+                          onClick={() => {
+                            setSelectedProjectId(p.id);
+                            navigate('project-detail', p.id);
+                          }}
+                          style={{
+                            cursor: 'pointer',
+                            background: isSelected ? 'rgba(37, 99, 235, 0.05)' : undefined,
+                          }}
+                        >
+                          <td>
+                            <span className="project-code-tag">{p.courseCode || p.id}</span>
+                          </td>
+                          <td style={{ fontWeight: 700, color: 'var(--text-heading)' }}>{p.name}</td>
+                          <td style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>{p.courseName || '—'}</td>
+                          <td>
+                            <span
+                              className={`project-role-badge ${
+                                role === 'LEADER' ? 'role-leader' : role === 'DEPUTY' ? 'role-deputy' : 'role-member'
+                              }`}
+                            >
+                              {roleLabel}
+                            </span>
+                          </td>
+                          <td style={{ minWidth: 135 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>
+                              <span style={{ color: 'var(--color-royal)' }}>{pct}%</span>
+                              <span style={{ color: 'var(--text-muted)' }}>
+                                {done}/{pTasks.length}
+                              </span>
+                            </div>
+                            <div className="progress-bar-track" style={{ height: 5 }}>
+                              <div className="progress-bar-fill" style={{ width: `${pct}%` }} />
+                            </div>
+                          </td>
+                          <td style={{ fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                            {p.dueDate || '—'}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
           {/* My Assigned Issues */}
