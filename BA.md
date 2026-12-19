@@ -23,7 +23,44 @@ Một người dùng có thể giữ vai trò khác nhau ở từng dự án kh�
 
 ---
 
-## 2. Ma trận Phân quyền Chi tiết (Permission Matrix)
+## 2. Sơ đồ & Ma trận Phân quyền (Access Control & Permission Matrix)
+
+### 2.1. Sơ đồ Quyền truy cập theo Vai trò
+```mermaid
+flowchart LR
+    subgraph SYS["Vai trò Hệ thống (System Roles)"]
+        ADMIN["ROLE_ADMIN\nQuản trị hệ thống"]
+        LEC["ROLE_LECTURER\nGiảng viên"]
+        STU["ROLE_STUDENT\nSinh viên / Người dùng"]
+    end
+
+    subgraph PRJ["Vai trò trong từng Dự án (Project RBAC)"]
+        PEND["PENDING\nChưa đồng ý lời mời"]
+        MEM["MEMBER\nThành viên"]
+        DEP["DEPUTY\nPhó dự án"]
+        LEAD["LEADER\nChủ dự án"]
+    end
+
+    subgraph CAP["Phạm vi Truy cập & Thao tác"]
+        C_SYS["Toàn bộ dự án + Swagger Docs + Bảo mật"]
+        C_LEC["Xem tiến độ & báo cáo toàn bộ dự án"]
+        C_INV["Chỉ Đồng ý / Từ chối lời mời\n(Ẩn hoàn toàn dữ liệu dự án)"]
+        C_MEM["Xem Dự án, Sprint, Báo cáo, Tài nguyên\nLàm việc được giao + Sửa Link nguồn + Bình luận"]
+        C_DEP["Quản lý Sprint + Tạo/Giao/Xóa Công việc\nDuyệt & Kéo lại việc + Mời/Xóa Member + Tài nguyên"]
+        C_LEAD["Sửa/Xóa Dự án + Cấp/Thu hồi Phó dự án\nChuyển quyền Chủ dự án + Xóa Phó dự án"]
+    end
+
+    ADMIN --> C_SYS
+    LEC --> C_LEC
+    STU -->|"Tạo hoặc tham gia dự án"| PRJ
+
+    PEND --> C_INV
+    MEM --> C_MEM
+    DEP -->|"Kế thừa quyền Member +"| C_DEP
+    LEAD -->|"Kế thừa quyền Deputy +"| C_LEAD
+```
+
+### 2.2. Ma trận Phân quyền Chi tiết
 
 | Nhóm chức năng | Hành động cụ thể | Chủ dự án (`LEADER`) | Phó dự án (`DEPUTY`) | Thành viên (`MEMBER`) | Chưa đồng ý (`PENDING`) |
 | :--- | :--- | :---: | :---: | :---: | :---: |
@@ -82,6 +119,16 @@ Một người dùng có thể giữ vai trò khác nhau ở từng dự án kh�
    - Mọi nỗ lực thay đổi các trường quản lý (`title`, `description`, `assignedTo`, `priority`, `storyPoints`, `dueDate`, `sprintId`) từ API đều bị từ chối bằng `BusinessException`.
 
 ### BR-04: Vòng đời Công việc 4 Bước Chuẩn Jira (`TO DO → IN PROGRESS → TESTING → DONE`)
+```mermaid
+flowchart LR
+    TODO["1. TO DO\n(Cần làm)"] -->|"Assignee bắt đầu"| DOING["2. IN PROGRESS\n(Đang thực hiện)"]
+    DOING -->|"Assignee nộp kiểm tra"| TEST["3. TESTING\n(Kiểm thử)"]
+    DOING -->|"Assignee hoàn tất"| DONE["4. DONE\n(Hoàn thành)"]
+    TEST -->|"Leader / Deputy duyệt"| DONE
+    TEST -->|"Leader / Deputy không duyệt"| DOING
+    DONE -->|"Leader / Deputy kiểm tra chưa đạt"| DOING
+```
+
 Luồng chuẩn 4 cột trên Bảng Sprint & Quy trình duyệt: **`TODO` (Cần làm) → `DOING` (Đang thực hiện) → `TESTING` (Kiểm thử) → `DONE` (Hoàn thành)** (vẫn hỗ trợ trạng thái tương thích ngược `IN_REVIEW`, `BLOCKED`, `REWORK`):
 - Không cho phép nhảy cóc trực tiếp từ `TODO` sang `TESTING` hoặc `DONE`.
 - **Người được giao việc (`Assignee`)**: chuyển `TODO → DOING`, sau đó chuyển sang `TESTING` hoặc đánh dấu `DONE`.
