@@ -27,14 +27,20 @@ export default function ProjectDetailPage() {
     removeProjectMember,
   } = useApp();
   const { isEn, t } = useLanguage();
-  const [activeMemberMenuId, setActiveMemberMenuId] = useState(null);
+  const [memberMenu, setMemberMenu] = useState(null); // { id, top, right }
 
   useEffect(() => {
-    if (!activeMemberMenuId) return undefined;
-    const handleOutside = () => setActiveMemberMenuId(null);
-    document.addEventListener('click', handleOutside);
-    return () => document.removeEventListener('click', handleOutside);
-  }, [activeMemberMenuId]);
+    if (!memberMenu) return undefined;
+    const handleClose = () => setMemberMenu(null);
+    document.addEventListener('click', handleClose);
+    window.addEventListener('scroll', handleClose, true);
+    window.addEventListener('resize', handleClose);
+    return () => {
+      document.removeEventListener('click', handleClose);
+      window.removeEventListener('scroll', handleClose, true);
+      window.removeEventListener('resize', handleClose);
+    };
+  }, [memberMenu]);
 
   const projectId = route.param || selectedProjectId;
   const project = useMemo(
@@ -144,14 +150,25 @@ export default function ProjectDetailPage() {
             const canRemoveMember =
               canManage && !isSelf && roleUpper !== 'LEADER' && (isOwner || roleUpper !== 'DEPUTY');
             const hasActions = canToggleDeputy || canTransferLeader || canRemoveMember;
-            const menuOpen = activeMemberMenuId === m.id;
+            const menuOpen = memberMenu?.id === m.id;
             return (
               <div
                 key={m.id}
                 onClick={(e) => {
                   if (!hasActions) return;
                   e.stopPropagation();
-                  setActiveMemberMenuId((prev) => (prev === m.id ? null : m.id));
+                  if (menuOpen) {
+                    setMemberMenu(null);
+                    return;
+                  }
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const openAbove = rect.bottom + 150 > window.innerHeight && rect.top > 150;
+                  setMemberMenu({
+                    id: m.id,
+                    top: openAbove ? rect.top - 4 : rect.bottom + 4,
+                    openAbove,
+                    right: Math.max(12, window.innerWidth - rect.right),
+                  });
                 }}
                 title={hasActions ? (isEn ? 'Click to manage member' : 'Nhấn để thao tác với thành viên') : undefined}
                 style={{
@@ -188,15 +205,16 @@ export default function ProjectDetailPage() {
                   <div
                     onClick={(e) => e.stopPropagation()}
                     style={{
-                      position: 'absolute',
-                      top: 'calc(100% + 2px)',
-                      right: 8,
-                      zIndex: 40,
+                      position: 'fixed',
+                      top: memberMenu.top,
+                      right: memberMenu.right,
+                      transform: memberMenu.openAbove ? 'translateY(-100%)' : undefined,
+                      zIndex: 2500,
                       minWidth: 195,
                       background: '#FFFFFF',
                       border: '1px solid var(--border-color)',
                       borderRadius: 8,
-                      boxShadow: '0 10px 24px rgba(15, 23, 42, 0.14)',
+                      boxShadow: '0 12px 28px rgba(15, 23, 42, 0.18)',
                       padding: 6,
                       display: 'flex',
                       flexDirection: 'column',
@@ -209,7 +227,7 @@ export default function ProjectDetailPage() {
                         className="btn btn-sm btn-subtle"
                         style={{ justifyContent: 'flex-start', textAlign: 'left', fontSize: 12.5 }}
                         onClick={() => {
-                          setActiveMemberMenuId(null);
+                          setMemberMenu(null);
                           updateProjectMemberRole(project.id, m.id, roleUpper === 'DEPUTY' ? 'MEMBER' : 'DEPUTY');
                         }}
                       >
@@ -228,7 +246,7 @@ export default function ProjectDetailPage() {
                         className="btn btn-sm btn-subtle"
                         style={{ justifyContent: 'flex-start', textAlign: 'left', fontSize: 12.5, color: 'var(--color-royal)' }}
                         onClick={() => {
-                          setActiveMemberMenuId(null);
+                          setMemberMenu(null);
                           const ok = window.confirm(
                             isEn
                               ? `Transfer Project Owner role to "${m.name || m.email}"? You will become a regular member.`
@@ -246,7 +264,7 @@ export default function ProjectDetailPage() {
                         className="btn btn-sm btn-subtle"
                         style={{ justifyContent: 'flex-start', textAlign: 'left', fontSize: 12.5, color: '#DC2626' }}
                         onClick={() => {
-                          setActiveMemberMenuId(null);
+                          setMemberMenu(null);
                           const ok = window.confirm(
                             isEn
                               ? `Remove "${m.name || m.email}" from this project?`
