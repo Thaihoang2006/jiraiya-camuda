@@ -1587,24 +1587,43 @@ export function AppProvider({ children }) {
         let nextActiveMembers = prev.members;
         const nextProjects = prev.projects.map((p) => {
           if (p.id !== targetProjId) return p;
-          const updatedMembers = (Array.isArray(p.members) ? p.members : []).map((m) =>
-            m.id === memberId || String(m.email || '').toLowerCase() === String(memberId).toLowerCase()
-              ? {
-                  ...m,
-                  role: roleUpper,
-                  specialty:
-                    m.specialty === 'Thành viên' || m.specialty === 'Phó dự án'
-                      ? roleUpper === 'DEPUTY'
-                        ? 'Phó dự án'
+          let nextLeaderName = p.leaderName;
+          let nextLeaderUsername = p.leaderUsername;
+          const updatedMembers = (Array.isArray(p.members) ? p.members : []).map((m) => {
+            const isTarget =
+              m.id === memberId || String(m.email || '').toLowerCase() === String(memberId).toLowerCase();
+            if (isTarget) {
+              if (roleUpper === 'LEADER') {
+                nextLeaderName = m.name || nextLeaderName;
+                nextLeaderUsername = m.email || m.username || nextLeaderUsername;
+              }
+              return {
+                ...m,
+                role: roleUpper,
+                specialty:
+                  m.specialty === 'Thành viên' || m.specialty === 'Phó dự án'
+                    ? roleUpper === 'DEPUTY'
+                      ? 'Phó dự án'
+                      : roleUpper === 'LEADER'
+                        ? 'Trưởng nhóm'
                         : 'Thành viên'
-                      : m.specialty,
-                }
-              : m
-          );
+                    : m.specialty,
+              };
+            }
+            if (roleUpper === 'LEADER' && String(m.role || '').toUpperCase() === 'LEADER') {
+              return { ...m, role: 'MEMBER', specialty: 'Thành viên' };
+            }
+            return m;
+          });
           if (prev.selectedProjectId === targetProjId) {
             nextActiveMembers = updatedMembers;
           }
-          return { ...p, members: updatedMembers };
+          return {
+            ...p,
+            leaderName: nextLeaderName,
+            leaderUsername: nextLeaderUsername,
+            members: updatedMembers,
+          };
         });
         return {
           ...prev,

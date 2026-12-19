@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 import {
@@ -27,6 +27,14 @@ export default function ProjectDetailPage() {
     removeProjectMember,
   } = useApp();
   const { isEn, t } = useLanguage();
+  const [activeMemberMenuId, setActiveMemberMenuId] = useState(null);
+
+  useEffect(() => {
+    if (!activeMemberMenuId) return undefined;
+    const handleOutside = () => setActiveMemberMenuId(null);
+    document.addEventListener('click', handleOutside);
+    return () => document.removeEventListener('click', handleOutside);
+  }, [activeMemberMenuId]);
 
   const projectId = route.param || selectedProjectId;
   const project = useMemo(
@@ -132,20 +140,33 @@ export default function ProjectDetailPage() {
             const roleLabel =
               roleUpper === 'LEADER' ? t('role_leader') : roleUpper === 'DEPUTY' ? t('role_deputy') : t('role_member');
             const canToggleDeputy = isOwner && !isSelf && !isPending && roleUpper !== 'LEADER';
+            const canTransferLeader = isOwner && !isSelf && !isPending && roleUpper !== 'LEADER';
             const canRemoveMember =
               canManage && !isSelf && roleUpper !== 'LEADER' && (isOwner || roleUpper !== 'DEPUTY');
+            const hasActions = canToggleDeputy || canTransferLeader || canRemoveMember;
+            const menuOpen = activeMemberMenuId === m.id;
             return (
               <div
                 key={m.id}
+                onClick={(e) => {
+                  if (!hasActions) return;
+                  e.stopPropagation();
+                  setActiveMemberMenuId((prev) => (prev === m.id ? null : m.id));
+                }}
+                title={hasActions ? (isEn ? 'Click to manage member' : 'Nhấn để thao tác với thành viên') : undefined}
                 style={{
+                  position: 'relative',
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   flexWrap: 'wrap',
-                  padding: '8px 0',
+                  padding: '9px 8px',
                   borderBottom: '1px solid var(--border-subtle)',
+                  borderRadius: 6,
                   fontSize: 13,
                   gap: 8,
+                  cursor: hasActions ? 'pointer' : 'default',
+                  background: menuOpen ? 'rgba(37, 99, 235, 0.06)' : undefined,
                 }}
               >
                 <span>
@@ -158,43 +179,87 @@ export default function ProjectDetailPage() {
                     </span>
                   )}
                   <span className={`badge ${roleBadgeClass}`}>{roleLabel}</span>
-                  {canToggleDeputy && (
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-secondary"
-                      style={{ fontSize: 11.5, padding: '2px 7px' }}
-                      onClick={() =>
-                        updateProjectMemberRole(project.id, m.id, roleUpper === 'DEPUTY' ? 'MEMBER' : 'DEPUTY')
-                      }
-                    >
-                      {roleUpper === 'DEPUTY'
-                        ? isEn
-                          ? 'Revoke Deputy'
-                          : 'Thu hồi Phó'
-                        : isEn
-                          ? 'Make Deputy'
-                          : 'Cấp Phó'}
-                    </button>
-                  )}
-                  {canRemoveMember && (
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-subtle"
-                      style={{ color: '#DC2626', padding: '2px 7px' }}
-                      title={isEn ? 'Remove member' : 'Xóa thành viên'}
-                      onClick={() => {
-                        const ok = window.confirm(
-                          isEn
-                            ? `Remove "${m.name || m.email}" from this project?`
-                            : `Bạn có chắc muốn xóa thành viên "${m.name || m.email}" khỏi dự án?`
-                        );
-                        if (ok) removeProjectMember(project.id, m.id);
-                      }}
-                    >
-                      ✕
-                    </button>
+                  {hasActions && (
+                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>▾</span>
                   )}
                 </div>
+
+                {menuOpen && hasActions && (
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    style={{
+                      position: 'absolute',
+                      top: 'calc(100% + 2px)',
+                      right: 8,
+                      zIndex: 40,
+                      minWidth: 195,
+                      background: '#FFFFFF',
+                      border: '1px solid var(--border-color)',
+                      borderRadius: 8,
+                      boxShadow: '0 10px 24px rgba(15, 23, 42, 0.14)',
+                      padding: 6,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 4,
+                    }}
+                  >
+                    {canToggleDeputy && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-subtle"
+                        style={{ justifyContent: 'flex-start', textAlign: 'left', fontSize: 12.5 }}
+                        onClick={() => {
+                          setActiveMemberMenuId(null);
+                          updateProjectMemberRole(project.id, m.id, roleUpper === 'DEPUTY' ? 'MEMBER' : 'DEPUTY');
+                        }}
+                      >
+                        {roleUpper === 'DEPUTY'
+                          ? isEn
+                            ? 'Revoke Deputy'
+                            : 'Thu hồi Phó dự án'
+                          : isEn
+                            ? 'Make Deputy Lead'
+                            : 'Cấp Phó dự án'}
+                      </button>
+                    )}
+                    {canTransferLeader && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-subtle"
+                        style={{ justifyContent: 'flex-start', textAlign: 'left', fontSize: 12.5, color: 'var(--color-royal)' }}
+                        onClick={() => {
+                          setActiveMemberMenuId(null);
+                          const ok = window.confirm(
+                            isEn
+                              ? `Transfer Project Owner role to "${m.name || m.email}"? You will become a regular member.`
+                              : `Bạn có chắc muốn chuyển quyền Chủ dự án cho "${m.name || m.email}"?`
+                          );
+                          if (ok) updateProjectMemberRole(project.id, m.id, 'LEADER');
+                        }}
+                      >
+                        {isEn ? 'Transfer Owner' : 'Đổi chủ dự án'}
+                      </button>
+                    )}
+                    {canRemoveMember && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-subtle"
+                        style={{ justifyContent: 'flex-start', textAlign: 'left', fontSize: 12.5, color: '#DC2626' }}
+                        onClick={() => {
+                          setActiveMemberMenuId(null);
+                          const ok = window.confirm(
+                            isEn
+                              ? `Remove "${m.name || m.email}" from this project?`
+                              : `Bạn có chắc muốn kick "${m.name || m.email}" khỏi dự án?`
+                          );
+                          if (ok) removeProjectMember(project.id, m.id);
+                        }}
+                      >
+                        {isEn ? 'Kick from project' : 'Kick khỏi dự án'}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}
