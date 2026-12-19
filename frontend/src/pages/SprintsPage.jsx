@@ -14,6 +14,7 @@ export default function SprintsPage() {
     setSelectedSprintId,
     startSprint,
     deleteSprint,
+    updateTask,
     navigate,
     openModal,
     openDrawer,
@@ -24,6 +25,9 @@ export default function SprintsPage() {
   const [cycleFilter, setCycleFilter] = useState('all'); // 'all' | 'active' | 'future' | 'completed'
   const [viewMode, setViewMode] = useState('table'); // 'table' | 'cards'
   const [expandedIds, setExpandedIds] = useState(() => new Set(['SPR-02']));
+  const [draggedTaskId, setDraggedTaskId] = useState(null);
+  const [dragOverTarget, setDragOverTarget] = useState(null); // sprintId | 'UNASSIGNED' | null
+  const [selectedTaskToAdd, setSelectedTaskToAdd] = useState({});
 
   const allSprints = useMemo(
     () => sprints.filter((sp) => sp.projectId === selectedProjectId),
@@ -281,7 +285,31 @@ export default function SprintsPage() {
 
                       return (
                         <React.Fragment key={sp.id}>
-                          <tr style={{ borderBottom: '1px solid var(--border-color)', cursor: 'pointer' }}>
+                          <tr
+                            onDragOver={(e) => {
+                              if (!canManage) return;
+                              e.preventDefault();
+                              setDragOverTarget(sp.id);
+                            }}
+                            onDragLeave={() => {
+                              if (dragOverTarget === sp.id) setDragOverTarget(null);
+                            }}
+                            onDrop={async (e) => {
+                              if (!canManage) return;
+                              e.preventDefault();
+                              const taskId = e.dataTransfer.getData('text/plain') || draggedTaskId;
+                              setDragOverTarget(null);
+                              setDraggedTaskId(null);
+                              if (taskId) {
+                                await updateTask(taskId, { sprintId: sp.id });
+                              }
+                            }}
+                            style={{
+                              borderBottom: '1px solid var(--border-color)',
+                              cursor: 'pointer',
+                              background: dragOverTarget === sp.id ? 'rgba(37, 99, 235, 0.08)' : undefined,
+                            }}
+                          >
                             <td style={{ padding: '10px 10px' }} onClick={() => toggleExpand(sp.id)}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                                 <span style={{ fontSize: 10, color: 'var(--text-muted)', transform: expanded ? 'rotate(90deg)' : 'none', transition: 'transform 0.15s' }}>▶</span>
@@ -369,34 +397,162 @@ export default function SprintsPage() {
                           </tr>
 
                           {expanded && (
-                            <tr style={{ background: '#F8FAFC' }}>
-                              <td colSpan={5} style={{ padding: '12px 16px 16px 36px', borderBottom: '1px solid var(--border-color)' }}>
-                                <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 8 }}>
-                                  {isEn ? `Sprint issues (${spTasks.length})` : `Công việc trong Sprint (${spTasks.length})`}
-                                </div>
-                                {spTasks.map((item) => (
+                            <tr
+                              style={{
+                                background: dragOverTarget === sp.id ? 'rgba(37, 99, 235, 0.06)' : '#F8FAFC',
+                              }}
+                              onDragOver={(e) => {
+                                if (!canManage) return;
+                                e.preventDefault();
+                                setDragOverTarget(sp.id);
+                              }}
+                              onDragLeave={() => {
+                                if (dragOverTarget === sp.id) setDragOverTarget(null);
+                              }}
+                              onDrop={async (e) => {
+                                if (!canManage) return;
+                                e.preventDefault();
+                                const taskId = e.dataTransfer.getData('text/plain') || draggedTaskId;
+                                setDragOverTarget(null);
+                                setDraggedTaskId(null);
+                                if (taskId) {
+                                  await updateTask(taskId, { sprintId: sp.id });
+                                }
+                              }}
+                            >
+                              <td colSpan={5} style={{ padding: '12px 16px 16px 28px', borderBottom: '1px solid var(--border-color)' }}>
+                                {(() => {
+                                  const availableToAdd = projTasks.filter((item) => item.sprintId !== sp.id);
+                                  const pickedId = selectedTaskToAdd[sp.id] || availableToAdd[0]?.id || '';
+                                  return (
+                                    <div
+                                      style={{
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        alignItems: 'center',
+                                        flexWrap: 'wrap',
+                                        gap: 8,
+                                        marginBottom: 10,
+                                      }}
+                                    >
+                                      <div style={{ fontSize: 12, fontWeight: 700, color: '#475569' }}>
+                                        {isEn ? `Sprint issues (${spTasks.length})` : `Công việc trong chu kỳ (${spTasks.length})`}
+                                      </div>
+                                      {canManage && (
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                          {availableToAdd.length > 0 && (
+                                            <>
+                                              <select
+                                                className="form-control"
+                                                value={pickedId}
+                                                onChange={(e) =>
+                                                  setSelectedTaskToAdd((prev) => ({ ...prev, [sp.id]: e.target.value }))
+                                                }
+                                                style={{ width: 220, padding: '4px 8px', fontSize: 12 }}
+                                              >
+                                                {availableToAdd.map((cand) => (
+                                                  <option key={cand.id} value={cand.id}>
+                                                    {cand.id} · {cand.title}
+                                                  </option>
+                                                ))}
+                                              </select>
+                                              <button
+                                                type="button"
+                                                className="btn btn-sm btn-primary"
+                                                style={{ padding: '4px 10px', fontSize: 11.5 }}
+                                                onClick={() => pickedId && updateTask(pickedId, { sprintId: sp.id })}
+                                              >
+                                                + {isEn ? 'Add to Sprint' : 'Thêm vào chu kỳ'}
+                                              </button>
+                                            </>
+                                          )}
+                                          <button
+                                            type="button"
+                                            className="btn btn-sm btn-secondary"
+                                            style={{ padding: '4px 10px', fontSize: 11.5 }}
+                                            onClick={() =>
+                                              openModal('create-task', { projectId: selectedProjectId, sprintId: sp.id })
+                                            }
+                                          >
+                                            + {isEn ? 'New Task' : 'Tạo việc mới'}
+                                          </button>
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })()}
+                                {spTasks.length === 0 ? (
                                   <div
-                                    key={item.id}
-                                    onClick={() => openDrawer(item.id)}
                                     style={{
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'space-between',
-                                      padding: '6px 10px',
-                                      background: '#FFFFFF',
-                                      border: '1px solid var(--border-color)',
+                                      padding: 12,
+                                      textAlign: 'center',
+                                      fontSize: 12,
+                                      color: 'var(--text-muted)',
+                                      border: '1px dashed #CBD5E1',
                                       borderRadius: 6,
-                                      marginBottom: 4,
-                                      cursor: 'pointer',
+                                      background: '#FFFFFF',
                                     }}
                                   >
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                      <span className="issue-key">{item.id}</span>
-                                      <span style={{ fontSize: 12.5, fontWeight: 500 }}>{item.title}</span>
-                                    </div>
-                                    <span className="story-points-badge">{item.storyPoints} SP</span>
+                                    {isEn
+                                      ? 'No tasks in this sprint yet. Add a task above or drag one here.'
+                                      : 'Chưa có công việc nào. Chọn thêm bên trên hoặc kéo công việc thả vào đây.'}
                                   </div>
-                                ))}
+                                ) : (
+                                  spTasks.map((item) => (
+                                    <div
+                                      key={item.id}
+                                      draggable={canManage}
+                                      onDragStart={(e) => {
+                                        if (!canManage) return;
+                                        setDraggedTaskId(item.id);
+                                        e.dataTransfer.setData('text/plain', item.id);
+                                      }}
+                                      onDragEnd={() => {
+                                        setDraggedTaskId(null);
+                                        setDragOverTarget(null);
+                                      }}
+                                      onClick={() => openDrawer(item.id)}
+                                      style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        gap: 8,
+                                        padding: '6px 10px',
+                                        background: '#FFFFFF',
+                                        border: '1px solid var(--border-color)',
+                                        borderRadius: 6,
+                                        marginBottom: 4,
+                                        cursor: canManage ? 'grab' : 'pointer',
+                                      }}
+                                    >
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1 }}>
+                                        {canManage && (
+                                          <span style={{ color: '#94A3B8', fontSize: 12 }} title={isEn ? 'Drag to move' : 'Kéo để chuyển chu kỳ'}>
+                                            ⋮⋮
+                                          </span>
+                                        )}
+                                        <span className="issue-key">{item.id}</span>
+                                        <span style={{ fontSize: 12.5, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                          {item.title}
+                                        </span>
+                                      </div>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
+                                        <span className="story-points-badge">{item.storyPoints} SP</span>
+                                        {canManage && (
+                                          <button
+                                            type="button"
+                                            className="btn btn-sm btn-subtle"
+                                            style={{ padding: '2px 8px', fontSize: 11, color: '#DC2626' }}
+                                            title={isEn ? 'Remove from Sprint' : 'Kéo ra khỏi chu kỳ'}
+                                            onClick={() => updateTask(item.id, { sprintId: '' })}
+                                          >
+                                            ← {isEn ? 'Remove' : 'Gỡ khỏi chu kỳ'}
+                                          </button>
+                                        )}
+                                      </div>
+                                    </div>
+                                  ))
+                                )}
                               </td>
                             </tr>
                           )}
@@ -488,6 +644,121 @@ export default function SprintsPage() {
           )}
         </div>
       )}
+
+      {/* Dropzone & Quick Assign for Unassigned Tasks */}
+      {(() => {
+        const unassignedTasks = projTasks.filter((item) => !item.sprintId || String(item.sprintId).trim() === '');
+        const assignableSprints = allSprints.filter((sp) => sp.status !== 'COMPLETED');
+        return (
+          <div
+            className="card"
+            onDragOver={(e) => {
+              if (!canManage) return;
+              e.preventDefault();
+              setDragOverTarget('UNASSIGNED');
+            }}
+            onDragLeave={() => {
+              if (dragOverTarget === 'UNASSIGNED') setDragOverTarget(null);
+            }}
+            onDrop={async (e) => {
+              if (!canManage) return;
+              e.preventDefault();
+              const taskId = e.dataTransfer.getData('text/plain') || draggedTaskId;
+              setDragOverTarget(null);
+              setDraggedTaskId(null);
+              if (taskId) {
+                await updateTask(taskId, { sprintId: '' });
+              }
+            }}
+            style={{
+              marginTop: 18,
+              padding: 16,
+              border: dragOverTarget === 'UNASSIGNED' ? '2px dashed var(--color-royal)' : '1px solid var(--border-color)',
+              background: dragOverTarget === 'UNASSIGNED' ? 'rgba(37, 99, 235, 0.05)' : undefined,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: 'var(--text-title)' }}>
+                  {isEn ? `Unassigned Tasks (${unassignedTasks.length})` : `Công việc chưa vào chu kỳ (${unassignedTasks.length})`}
+                </h3>
+                <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>
+                  {canManage
+                    ? isEn
+                      ? 'Drag a task out of a sprint here to remove it, or drag/select below to add to a sprint.'
+                      : 'Kéo công việc từ chu kỳ thả vào đây để gỡ ra, hoặc kéo/chọn chu kỳ để thêm vào.'
+                    : isEn
+                      ? 'Tasks not yet assigned to any sprint.'
+                      : 'Danh sách công việc chưa được gán vào chu kỳ nào.'}
+                </p>
+              </div>
+            </div>
+
+            {unassignedTasks.length === 0 ? (
+              <div style={{ padding: 14, textAlign: 'center', fontSize: 12.5, color: 'var(--text-muted)', border: '1px dashed #CBD5E1', borderRadius: 6 }}>
+                {isEn ? 'All project tasks are currently assigned to sprints.' : 'Tất cả công việc đã được gán vào chu kỳ.'}
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {unassignedTasks.map((item) => (
+                  <div
+                    key={item.id}
+                    draggable={canManage}
+                    onDragStart={(e) => {
+                      if (!canManage) return;
+                      setDraggedTaskId(item.id);
+                      e.dataTransfer.setData('text/plain', item.id);
+                    }}
+                    onDragEnd={() => {
+                      setDraggedTaskId(null);
+                      setDragOverTarget(null);
+                    }}
+                    onClick={() => openDrawer(item.id)}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                      padding: '8px 12px',
+                      background: 'var(--bg-page)',
+                      border: '1px solid var(--border-color)',
+                      borderRadius: 6,
+                      cursor: canManage ? 'grab' : 'pointer',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1 }}>
+                      {canManage && <span style={{ color: '#94A3B8', fontSize: 12 }}>⋮⋮</span>}
+                      <span className="issue-key">{item.id}</span>
+                      <span style={{ fontSize: 13, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {item.title}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
+                      <span className="story-points-badge">{item.storyPoints || 3} SP</span>
+                      {canManage && assignableSprints.length > 0 && (
+                        <select
+                          className="form-control"
+                          value=""
+                          onChange={(e) => e.target.value && updateTask(item.id, { sprintId: e.target.value })}
+                          style={{ width: 170, padding: '4px 8px', fontSize: 12 }}
+                          aria-label={isEn ? 'Add to Sprint' : 'Thêm vào chu kỳ'}
+                        >
+                          <option value="">{isEn ? '+ Add to Sprint...' : '+ Thêm vào chu kỳ...'}</option>
+                          {assignableSprints.map((sp) => (
+                            <option key={sp.id} value={sp.id}>
+                              {cleanSprintName(sp.name)}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })()}
     </section>
   );
 }
