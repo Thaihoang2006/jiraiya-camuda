@@ -17,7 +17,6 @@ export default function WorkflowPage() {
   const { isEn, t } = useLanguage();
 
   const [inboxTab, setInboxTab] = useState('TESTING');
-  const [showLifecycle, setShowLifecycle] = useState(true);
 
   const projectTasks = useMemo(
     () => tasks.filter((item) => item.projectId === selectedProjectId),
@@ -44,124 +43,23 @@ export default function WorkflowPage() {
             ? reworkQueue
             : projectTasks;
 
-  const stages = [
-    {
-      num: 1,
-      bg: '#64748B',
-      title: isEn ? 'To Do' : 'Cần làm',
-      role: isEn ? 'Planned' : 'Gán việc',
-      roleStyle: { background: '#E2E8F0', color: '#475569' },
-      desc: isEn
-        ? 'Task is created and ready for the assignee to start.'
-        : 'Công việc được tạo và sẵn sàng để thành viên bắt đầu thực hiện.',
-    },
-    {
-      num: 2,
-      bg: '#0284C7',
-      title: isEn ? 'In Progress' : 'Đang thực hiện',
-      role: isEn ? 'Assignee' : 'Thành viên thực hiện',
-      roleStyle: { background: '#E0F2FE', color: '#0369A1' },
-      desc: isEn
-        ? 'Assignee implements the task and updates source link / progress.'
-        : 'Thành viên triển khai công việc và cập nhật link nguồn, tiến độ.',
-    },
-    {
-      num: 3,
-      bg: '#7C3AED',
-      title: isEn ? 'Testing' : 'Kiểm thử',
-      role: isEn ? 'Owner / Deputy Check' : 'Chủ / Phó dự án kiểm tra',
-      roleStyle: { background: '#EDE9FE', color: '#6D28D9' },
-      desc: isEn
-        ? 'Owner/Deputy tests the deliverable: approve to Done or return to In Progress.'
-        : 'Chủ/Phó dự án kiểm tra kết quả: đạt thì duyệt sang Hoàn thành, chưa đạt kéo lại Đang thực hiện.',
-    },
-    {
-      num: 4,
-      bg: '#16A34A',
-      title: isEn ? 'Done' : 'Hoàn thành',
-      role: isEn ? 'Verified & Done' : 'Hoàn tất',
-      roleStyle: { background: '#DCFCE7', color: '#15803D' },
-      desc: isEn
-        ? 'Task is verified and closed. Can still be pulled back to In Progress if needed.'
-        : 'Công việc đã hoàn thành và nghiệm thu. Vẫn có thể kéo lại Đang thực hiện nếu cần sửa.',
-    },
-  ];
-
   return (
     <section id="view-workflow" className="view-section">
       <div className="page-header" style={{ marginBottom: 16 }}>
         <div>
           <h1 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span>{t('workflow_title')}</span>
+            <span>{t('nav_workflow_inbox')}</span>
           </h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>{t('workflow_subtitle')}</p>
+          <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+            {isEn
+              ? 'Track and process tasks awaiting testing, completion verification, or rework.'
+              : 'Theo dõi và xử lý các công việc đang chờ kiểm thử, kiểm tra hoàn thành hoặc cần sửa lại.'}
+          </p>
         </div>
-      </div>
-
-      {/* 5-Stage Human-Friendly Lifecycle Stepper */}
-      <div className="card" style={{ padding: 20, marginBottom: 20 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
-          <div>
-            <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-title)', marginBottom: 2 }}>
-              {isEn ? '4-Stage Standard Task Lifecycle' : '4 Giai đoạn chuẩn của công việc'}
-            </h3>
-            <p style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-              {isEn
-                ? 'Every project task flows cleanly through To Do → In Progress → Testing → Done.'
-                : 'Mỗi nhiệm vụ đi theo luồng chuẩn Jira: Cần làm → Đang thực hiện → Kiểm thử → Hoàn thành.'}
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span className="badge" style={{ background: 'rgba(37, 59, 115, 0.08)', color: 'var(--color-royal)', fontWeight: 600, padding: '4px 10px' }}>
-              {isEn ? 'Scrum & Agile Standard' : 'Chuẩn Scrum & Agile'}
-            </span>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => setShowLifecycle((v) => !v)}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', fontSize: 12 }}
-            >
-              <span>{showLifecycle ? '▴' : '▾'}</span>
-              <span>{showLifecycle ? (isEn ? 'Collapse diagram' : 'Thu gọn sơ đồ') : isEn ? 'Show diagram' : 'Mở sơ đồ'}</span>
-            </button>
-          </div>
-        </div>
-
-        {showLifecycle && (
-          <div className="workflow-stepper">
-            {stages.map((st) => (
-              <div key={st.num} className="workflow-step-card">
-                <div className="workflow-step-header">
-                  <div className="workflow-step-number" style={{ background: st.bg }}>
-                    {st.num}
-                  </div>
-                  <div className="workflow-step-title">{st.title}</div>
-                </div>
-                <span className="workflow-step-role" style={st.roleStyle}>
-                  {st.role}
-                </span>
-                <p className="workflow-step-desc">{st.desc}</p>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Approval / QA Inbox */}
       <div className="card" id="workflow-inbox-items-container" style={{ padding: 20 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
-          <div>
-            <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-title)', marginBottom: 2 }}>
-              {t('nav_workflow_inbox')}
-            </h3>
-            <p style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-              {isEn
-                ? 'Track and process tasks awaiting review, QA testing, or rework.'
-                : 'Theo dõi và xử lý các công việc đang chờ xét duyệt, kiểm thử hoặc cần sửa lại.'}
-            </p>
-          </div>
-        </div>
 
         <div className="table-tabs" style={{ marginBottom: 14 }}>
           <button

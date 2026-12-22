@@ -171,25 +171,8 @@ export default function Topbar() {
                 openModal('global-search', { initialQuery: quickSearchText });
               }
             }}
-            style={{ cursor: 'text', paddingRight: 54 }}
+            style={{ cursor: 'text', paddingRight: 12 }}
           />
-          <kbd
-            style={{
-              position: 'absolute',
-              right: 8,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              fontSize: 10,
-              padding: '2px 5px',
-              borderRadius: 4,
-              background: 'rgba(0,0,0,0.06)',
-              color: 'var(--text-muted)',
-              border: '1px solid var(--border-subtle)',
-              pointerEvents: 'none',
-            }}
-          >
-            Ctrl K
-          </kbd>
         </div>
 
         {/* Quick Create Button */}

@@ -20,7 +20,6 @@ export default function ProjectsPage() {
 
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [search, setSearch] = useState('');
-  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
 
   const filteredProjects = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -138,23 +137,6 @@ export default function ProjectsPage() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <div className="view-mode-toggle-group">
-            <button
-              type="button"
-              className={`view-mode-btn ${viewMode === 'grid' ? 'active' : ''}`}
-              onClick={() => setViewMode('grid')}
-            >
-              <span>⊞</span> <span>{isEn ? 'Cards' : 'Thẻ'}</span>
-            </button>
-            <button
-              type="button"
-              className={`view-mode-btn ${viewMode === 'list' ? 'active' : ''}`}
-              onClick={() => setViewMode('list')}
-            >
-              <span>☰</span> <span>{isEn ? 'List' : 'Danh sách'}</span>
-            </button>
-          </div>
-
           <input
             type="text"
             className="form-control"
@@ -166,7 +148,7 @@ export default function ProjectsPage() {
         </div>
       </div>
 
-      {/* Projects Grid / List */}
+      {/* Projects List */}
       {filteredProjects.length === 0 ? (
         <div className="card" style={{ padding: 32, textAlign: 'center', marginBottom: 24 }}>
           <h3 style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-heading)', margin: '0 0 8px' }}>
@@ -179,7 +161,7 @@ export default function ProjectsPage() {
             {t('btn_create_project_new')}
           </button>
         </div>
-      ) : viewMode === 'list' ? (
+      ) : (
         <div className="card" style={{ padding: 16, marginBottom: 24 }}>
           <div className="table-responsive">
             <table className="table">
@@ -311,93 +293,6 @@ export default function ProjectsPage() {
             </table>
           </div>
         </div>
-      ) : (
-      <div className="projects-grid" id="projects-grid-container" style={{ marginBottom: 24 }}>
-        {filteredProjects.map((p) => {
-          const pTasks = tasks.filter((item) => item.projectId === p.id);
-          const doneCount = pTasks.filter((item) => normalizeWorkflowStage(item.status) === 'DONE').length;
-          const pct = pTasks.length > 0 ? Math.round((doneCount / pTasks.length) * 100) : p.progress || 0;
-          const projRole = getUserProjectRole(p, session);
-          const isOwner = isProjectLeaderOwner(p, session);
-          const isDeputy = projRole === 'DEPUTY';
-
-          return (
-            <div key={p.id} className="project-card">
-              <div className="project-card-header">
-                <span className="project-code-tag">{p.courseCode || p.id}</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span className={`project-role-badge ${projRole === 'LEADER' ? 'role-leader' : isDeputy ? 'role-deputy' : 'role-member'}`}>
-                    {projRole === 'LEADER' ? t('role_leader') : isDeputy ? t('role_deputy') : t('role_member')}
-                  </span>
-                  <span className="badge badge-status-inprogress" style={{ fontSize: 11 }}>
-                    {p.status === 'COMPLETED'
-                      ? t('tab_completed')
-                      : p.status === 'PLANNING'
-                        ? t('tab_planning')
-                        : t('tab_in_progress')}
-                  </span>
-                </div>
-              </div>
-
-              <h3 className="project-card-title">{p.name}</h3>
-              <div className="project-card-course">{p.courseName}</div>
-              <p className="project-card-desc">{p.description}</p>
-
-              <div style={{ marginTop: 12, marginBottom: 14 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 600, marginBottom: 5 }}>
-                  <span style={{ color: 'var(--color-royal)' }}>
-                    {isEn ? 'Progress' : 'Tiến độ'}: {pct}%
-                  </span>
-                  <span style={{ color: 'var(--text-muted)' }}>
-                    {doneCount}/{pTasks.length} {isEn ? 'tasks' : 'nhiệm vụ'}
-                  </span>
-                </div>
-                <div className="progress-bar-track" style={{ height: 6 }}>
-                  <div className="progress-bar-fill" style={{ width: `${pct}%` }} />
-                </div>
-              </div>
-
-              <div className="project-card-footer">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  {isOwner && (
-                    <>
-                      <button type="button" className="btn btn-sm btn-subtle" onClick={() => openModal('edit-project', p)}>
-                        {t('edit')}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-subtle"
-                        style={{ color: '#DC2626' }}
-                        onClick={() => {
-                          const ok = window.confirm(
-                            isEn
-                              ? `Are you sure you want to delete project "${p.name}"?`
-                              : `Bạn có chắc muốn xóa dự án "${p.name}"?`
-                          );
-                          if (ok) deleteProject(p.id);
-                        }}
-                      >
-                        {t('delete')}
-                      </button>
-                    </>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  className="btn btn-sm btn-primary"
-                  onClick={() => {
-                    setSelectedProjectId(p.id);
-                    navigate('project-detail', p.id);
-                  }}
-                >
-                  {t('enter_project')}
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
       )}
     </section>
   );

@@ -46,6 +46,7 @@ export default function Modals() {
     return (
       <GlobalSearchModal
         initialQuery={payload?.initialQuery || ''}
+        selectedProjectId={selectedProjectId}
         onClose={closeModal}
         tasks={tasks}
         projects={projects}
@@ -233,12 +234,27 @@ export default function Modals() {
   return null;
 }
 
-function GlobalSearchModal({ initialQuery = '', onClose, tasks, projects, repositories, openDrawer, navigate, t, isEn }) {
+function GlobalSearchModal({
+  initialQuery = '',
+  selectedProjectId,
+  onClose,
+  tasks,
+  projects,
+  repositories,
+  openDrawer,
+  navigate,
+  t,
+  isEn,
+}) {
   const [query, setQuery] = useState(initialQuery);
+  const [searchTab, setSearchTab] = useState('tasks'); // 'tasks' | 'projects' | 'repos'
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const matchedTasks = tasks
+    const scopedTasks = selectedProjectId
+      ? tasks.filter((item) => item.projectId === selectedProjectId)
+      : tasks;
+    const matchedTasks = scopedTasks
       .filter(
         (item) =>
           !q ||
@@ -246,15 +262,31 @@ function GlobalSearchModal({ initialQuery = '', onClose, tasks, projects, reposi
           item.title.toLowerCase().includes(q) ||
           (item.assignee || '').toLowerCase().includes(q)
       )
-      .slice(0, 6);
+      .slice(0, 8);
     const matchedProjects = projects
-      .filter((p) => !q || p.name.toLowerCase().includes(q) || p.courseCode.toLowerCase().includes(q))
-      .slice(0, 3);
-    const matchedRepos = repositories
+      .filter(
+        (p) =>
+          !q ||
+          p.name.toLowerCase().includes(q) ||
+          String(p.courseCode || '').toLowerCase().includes(q) ||
+          String(p.courseName || '').toLowerCase().includes(q)
+      )
+      .slice(0, 6);
+    const scopedRepos = selectedProjectId
+      ? repositories.filter((r) => r.projectId === selectedProjectId)
+      : repositories;
+    const matchedRepos = scopedRepos
       .filter((r) => !q || r.name.toLowerCase().includes(q))
-      .slice(0, 2);
+      .slice(0, 6);
     return { matchedTasks, matchedProjects, matchedRepos };
-  }, [query, tasks, projects, repositories]);
+  }, [query, tasks, projects, repositories, selectedProjectId]);
+
+  const activeItems =
+    searchTab === 'tasks'
+      ? results.matchedTasks
+      : searchTab === 'projects'
+        ? results.matchedProjects
+        : results.matchedRepos;
 
   return (
     <div className="global-search-modal-backdrop active" onClick={onClose}>
@@ -269,77 +301,114 @@ function GlobalSearchModal({ initialQuery = '', onClose, tasks, projects, reposi
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('search_placeholder')}
+            placeholder={
+              searchTab === 'tasks'
+                ? isEn
+                  ? 'Search tasks in current project...'
+                  : 'Tìm công việc trong dự án hiện tại...'
+                : searchTab === 'projects'
+                  ? isEn
+                    ? 'Search projects...'
+                    : 'Tìm dự án...'
+                  : isEn
+                    ? 'Search resources...'
+                    : 'Tìm tài nguyên...'
+            }
             style={{ flex: 1, border: 'none', outline: 'none', fontSize: 14 }}
           />
           <button type="button" className="btn btn-subtle btn-sm" onClick={onClose}>
-            Esc
+            ✕
           </button>
         </div>
 
-        <div style={{ maxHeight: 400, overflowY: 'auto', padding: 10 }}>
-          {results.matchedTasks.map((task) => (
-            <div
-              key={task.id}
-              className="search-result-item"
-              onClick={() => {
-                onClose();
-                openDrawer(task.id);
-              }}
-            >
-              <span className="issue-key">{task.id}</span>
-              <div style={{ flex: 1 }}>
-                <div className="search-result-title">{task.title}</div>
-                <div className="search-result-meta">
-                  {task.assignee} · {task.status}
+        <div className="table-tabs" style={{ padding: '8px 14px 0', marginBottom: 0, borderBottom: '1px solid var(--border-color)' }}>
+          <button
+            type="button"
+            className={`tab-btn ${searchTab === 'tasks' ? 'active' : ''}`}
+            onClick={() => setSearchTab('tasks')}
+          >
+            {isEn ? 'Tasks' : 'Công việc'} ({results.matchedTasks.length})
+          </button>
+          <button
+            type="button"
+            className={`tab-btn ${searchTab === 'projects' ? 'active' : ''}`}
+            onClick={() => setSearchTab('projects')}
+          >
+            {isEn ? 'Projects' : 'Dự án'} ({results.matchedProjects.length})
+          </button>
+          <button
+            type="button"
+            className={`tab-btn ${searchTab === 'repos' ? 'active' : ''}`}
+            onClick={() => setSearchTab('repos')}
+          >
+            {isEn ? 'Resources' : 'Tài nguyên'} ({results.matchedRepos.length})
+          </button>
+        </div>
+
+        <div style={{ maxHeight: 380, overflowY: 'auto', padding: 10 }}>
+          {searchTab === 'tasks' &&
+            results.matchedTasks.map((task) => (
+              <div
+                key={task.id}
+                className="search-result-item"
+                onClick={() => {
+                  onClose();
+                  openDrawer(task.id);
+                }}
+              >
+                <span className="issue-key">{task.id}</span>
+                <div style={{ flex: 1 }}>
+                  <div className="search-result-title">{task.title}</div>
+                  <div className="search-result-meta">
+                    {task.assignee} · {task.status}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))}
 
-          {results.matchedProjects.map((proj) => (
-            <div
-              key={proj.id}
-              className="search-result-item"
-              onClick={() => {
-                onClose();
-                navigate('project-detail', proj.id);
-              }}
-            >
-              <span className="badge badge-gray" style={{ fontSize: 10.5 }}>PRJ</span>
-              <div style={{ flex: 1 }}>
-                <div className="search-result-title">{proj.name}</div>
-                <div className="search-result-meta">
-                  {proj.courseCode} · {proj.courseName}
+          {searchTab === 'projects' &&
+            results.matchedProjects.map((proj) => (
+              <div
+                key={proj.id}
+                className="search-result-item"
+                onClick={() => {
+                  onClose();
+                  navigate('project-detail', proj.id);
+                }}
+              >
+                <span className="badge badge-gray" style={{ fontSize: 10.5 }}>PRJ</span>
+                <div style={{ flex: 1 }}>
+                  <div className="search-result-title">{proj.name}</div>
+                  <div className="search-result-meta">
+                    {proj.courseCode} · {proj.courseName}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))}
 
-          {results.matchedRepos.map((repo) => (
-            <div
-              key={repo.id}
-              className="search-result-item"
-              onClick={() => {
-                onClose();
-                navigate('repo-detail', repo.id);
-              }}
-            >
-              <span className="badge badge-blue" style={{ fontSize: 10.5 }}>GIT</span>
-              <div style={{ flex: 1 }}>
-                <div className="search-result-title">{repo.name}</div>
-                <div className="search-result-meta">{repo.provider}</div>
+          {searchTab === 'repos' &&
+            results.matchedRepos.map((repo) => (
+              <div
+                key={repo.id}
+                className="search-result-item"
+                onClick={() => {
+                  onClose();
+                  navigate('repo-detail', repo.id);
+                }}
+              >
+                <span className="badge badge-blue" style={{ fontSize: 10.5 }}>LINK</span>
+                <div style={{ flex: 1 }}>
+                  <div className="search-result-title">{repo.name}</div>
+                  <div className="search-result-meta">{repo.provider}</div>
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
 
-          {results.matchedTasks.length === 0 &&
-            results.matchedProjects.length === 0 &&
-            results.matchedRepos.length === 0 && (
-              <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
-                {isEn ? 'No matching items found.' : 'Không tìm thấy kết quả phù hợp.'}
-              </div>
-            )}
+          {activeItems.length === 0 && (
+            <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
+              {isEn ? 'No matching items found.' : 'Không tìm thấy kết quả phù hợp.'}
+            </div>
+          )}
         </div>
       </div>
     </div>
