@@ -147,7 +147,10 @@ export default function DashboardPage() {
       )}
 
       {/* 4 Summary Stat Cards */}
-      <div className="stats-row">
+      <div
+        className="stats-row"
+        style={!activeSprint ? { gridTemplateColumns: 'repeat(2, 1fr)' } : undefined}
+      >
         <div className="stat-box" style={{ cursor: 'pointer' }} onClick={() => navigate('projects')}>
           <div className="stat-box-title">
             <span>{t('active_projects_stat')}</span>
@@ -160,29 +163,33 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="stat-box" style={{ cursor: 'pointer' }} onClick={() => navigate('sprint-board')}>
-          <div className="stat-box-title">
-            <span>{t('sprint_completion_stat')}</span>
-          </div>
-          <div className="stat-box-number" style={{ color: '#1E293B' }}>
-            {sprintDoneSP} / {sprintTotalSP} <small style={{ fontSize: 14 }}>SP</small>
-          </div>
-          <div className="stat-box-hint" style={{ color: '#64748B' }}>
-            {sprintTasks.length} {isEn ? 'sprint issues' : 'công việc trong Sprint'}
-          </div>
-        </div>
+        {activeSprint && (
+          <>
+            <div className="stat-box" style={{ cursor: 'pointer' }} onClick={() => navigate('sprint-board')}>
+              <div className="stat-box-title">
+                <span>{t('sprint_completion_stat')}</span>
+              </div>
+              <div className="stat-box-number" style={{ color: '#1E293B' }}>
+                {sprintDoneSP} / {sprintTotalSP} <small style={{ fontSize: 14 }}>SP</small>
+              </div>
+              <div className="stat-box-hint" style={{ color: '#64748B' }}>
+                {sprintTasks.length} {isEn ? 'sprint issues' : 'công việc trong Sprint'}
+              </div>
+            </div>
 
-        <div className="stat-box" style={{ cursor: 'pointer' }} onClick={() => navigate('sprints')}>
-          <div className="stat-box-title">
-            <span>{t('sprint_progress_stat')}</span>
-          </div>
-          <div className="stat-box-number" style={{ color: '#1E293B' }}>
-            {sprintPercent}%
-          </div>
-          <div className="stat-box-hint" style={{ color: '#64748B' }}>
-            {activeSprint ? `${cleanSprintName(activeSprint.name)} · ${activeSprint.endDate}` : '—'}
-          </div>
-        </div>
+            <div className="stat-box" style={{ cursor: 'pointer' }} onClick={() => navigate('sprints')}>
+              <div className="stat-box-title">
+                <span>{t('sprint_progress_stat')}</span>
+              </div>
+              <div className="stat-box-number" style={{ color: '#1E293B' }}>
+                {sprintPercent}%
+              </div>
+              <div className="stat-box-hint" style={{ color: '#64748B' }}>
+                {`${cleanSprintName(activeSprint.name)} · ${activeSprint.endDate}`}
+              </div>
+            </div>
+          </>
+        )}
 
         <div className="stat-box" style={{ cursor: 'pointer' }} onClick={() => navigate('issues')}>
           <div className="stat-box-title">

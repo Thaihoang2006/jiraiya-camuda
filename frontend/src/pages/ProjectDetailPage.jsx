@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 import {
@@ -49,10 +50,10 @@ export default function ProjectDetailPage() {
   );
 
   useEffect(() => {
-    if (project?.id && project.id !== selectedProjectId) {
-      setSelectedProjectId(project.id);
+    if (route.param) {
+      setSelectedProjectId(route.param);
     }
-  }, [project?.id, selectedProjectId, setSelectedProjectId]);
+  }, [route.param, setSelectedProjectId]);
 
   if (!project) return null;
 
@@ -201,83 +202,85 @@ export default function ProjectDetailPage() {
                   )}
                 </div>
 
-                {menuOpen && hasActions && (
-                  <div
-                    onClick={(e) => e.stopPropagation()}
-                    style={{
-                      position: 'fixed',
-                      top: memberMenu.top,
-                      right: memberMenu.right,
-                      transform: memberMenu.openAbove ? 'translateY(-100%)' : undefined,
-                      zIndex: 2500,
-                      minWidth: 195,
-                      background: '#FFFFFF',
-                      border: '1px solid var(--border-color)',
-                      borderRadius: 8,
-                      boxShadow: '0 12px 28px rgba(15, 23, 42, 0.18)',
-                      padding: 6,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 4,
-                    }}
-                  >
-                    {canToggleDeputy && (
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-subtle"
-                        style={{ justifyContent: 'flex-start', textAlign: 'left', fontSize: 12.5 }}
-                        onClick={() => {
-                          setMemberMenu(null);
-                          updateProjectMemberRole(project.id, m.id, roleUpper === 'DEPUTY' ? 'MEMBER' : 'DEPUTY');
-                        }}
-                      >
-                        {roleUpper === 'DEPUTY'
-                          ? isEn
-                            ? 'Revoke Deputy'
-                            : 'Thu hồi Phó dự án'
-                          : isEn
-                            ? 'Make Deputy Lead'
-                            : 'Cấp Phó dự án'}
-                      </button>
-                    )}
-                    {canTransferLeader && (
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-subtle"
-                        style={{ justifyContent: 'flex-start', textAlign: 'left', fontSize: 12.5, color: 'var(--color-royal)' }}
-                        onClick={() => {
-                          setMemberMenu(null);
-                          const ok = window.confirm(
-                            isEn
-                              ? `Transfer Project Owner role to "${m.name || m.email}"? You will become a regular member.`
-                              : `Bạn có chắc muốn chuyển quyền Chủ dự án cho "${m.name || m.email}"?`
-                          );
-                          if (ok) updateProjectMemberRole(project.id, m.id, 'LEADER');
-                        }}
-                      >
-                        {isEn ? 'Transfer Owner' : 'Đổi chủ dự án'}
-                      </button>
-                    )}
-                    {canRemoveMember && (
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-subtle"
-                        style={{ justifyContent: 'flex-start', textAlign: 'left', fontSize: 12.5, color: '#DC2626' }}
-                        onClick={() => {
-                          setMemberMenu(null);
-                          const ok = window.confirm(
-                            isEn
-                              ? `Remove "${m.name || m.email}" from this project?`
-                              : `Bạn có chắc muốn kick "${m.name || m.email}" khỏi dự án?`
-                          );
-                          if (ok) removeProjectMember(project.id, m.id);
-                        }}
-                      >
-                        {isEn ? 'Kick from project' : 'Kick khỏi dự án'}
-                      </button>
-                    )}
-                  </div>
-                )}
+                {menuOpen && hasActions &&
+                  createPortal(
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      style={{
+                        position: 'fixed',
+                        top: memberMenu.top,
+                        right: memberMenu.right,
+                        transform: memberMenu.openAbove ? 'translateY(-100%)' : undefined,
+                        zIndex: 9999,
+                        minWidth: 195,
+                        background: '#FFFFFF',
+                        border: '1px solid var(--border-color)',
+                        borderRadius: 8,
+                        boxShadow: '0 12px 28px rgba(15, 23, 42, 0.18)',
+                        padding: 6,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 4,
+                      }}
+                    >
+                      {canToggleDeputy && (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-subtle"
+                          style={{ justifyContent: 'flex-start', textAlign: 'left', fontSize: 12.5 }}
+                          onClick={() => {
+                            setMemberMenu(null);
+                            updateProjectMemberRole(project.id, m.id, roleUpper === 'DEPUTY' ? 'MEMBER' : 'DEPUTY');
+                          }}
+                        >
+                          {roleUpper === 'DEPUTY'
+                            ? isEn
+                              ? 'Revoke Deputy'
+                              : 'Thu hồi Phó dự án'
+                            : isEn
+                              ? 'Make Deputy Lead'
+                              : 'Cấp Phó dự án'}
+                        </button>
+                      )}
+                      {canTransferLeader && (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-subtle"
+                          style={{ justifyContent: 'flex-start', textAlign: 'left', fontSize: 12.5, color: 'var(--color-royal)' }}
+                          onClick={() => {
+                            setMemberMenu(null);
+                            const ok = window.confirm(
+                              isEn
+                                ? `Transfer Project Owner role to "${m.name || m.email}"? You will become a regular member.`
+                                : `Bạn có chắc muốn chuyển quyền Chủ dự án cho "${m.name || m.email}"?`
+                            );
+                            if (ok) updateProjectMemberRole(project.id, m.id, 'LEADER');
+                          }}
+                        >
+                          {isEn ? 'Transfer Owner' : 'Đổi chủ dự án'}
+                        </button>
+                      )}
+                      {canRemoveMember && (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-subtle"
+                          style={{ justifyContent: 'flex-start', textAlign: 'left', fontSize: 12.5, color: '#DC2626' }}
+                          onClick={() => {
+                            setMemberMenu(null);
+                            const ok = window.confirm(
+                              isEn
+                                ? `Remove "${m.name || m.email}" from this project?`
+                                : `Bạn có chắc muốn kick "${m.name || m.email}" khỏi dự án?`
+                            );
+                            if (ok) removeProjectMember(project.id, m.id);
+                          }}
+                        >
+                          {isEn ? 'Kick from project' : 'Kick khỏi dự án'}
+                        </button>
+                      )}
+                    </div>,
+                    document.body
+                  )}
               </div>
             );
           })}

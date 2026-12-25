@@ -126,7 +126,13 @@ export default function Topbar() {
             id="global-project-context-select"
             className="project-context-select"
             value={selectedProjectId || ''}
-            onChange={(e) => setSelectedProjectId(e.target.value)}
+            onChange={(e) => {
+              const nextId = e.target.value;
+              setSelectedProjectId(nextId);
+              if (route.page === 'project-detail' && nextId) {
+                navigate('project-detail', nextId);
+              }
+            }}
             aria-label="Select project"
           >
             {projects.length === 0 && (

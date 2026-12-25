@@ -4073,8 +4073,8 @@ html[data-theme="jiraiya"] .nav-item.active {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    flex-wrap: nowrap;
+    gap: 8px 12px;
+    flex-wrap: wrap;
     background: #FAFCFE;
 }
 .drawer-header-left {
@@ -4083,8 +4083,8 @@ html[data-theme="jiraiya"] .nav-item.active {
     gap: 6px;
     min-width: 0;
     flex: 1 1 auto;
-    flex-wrap: nowrap;
-    overflow: hidden;
+    flex-wrap: wrap;
+    overflow: visible;
 }
 .drawer-issue-key {
     font-weight: 700;

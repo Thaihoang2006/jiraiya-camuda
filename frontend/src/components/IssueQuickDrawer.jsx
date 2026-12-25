@@ -141,15 +141,17 @@ export default function IssueQuickDrawer() {
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
+                title={t('quick_edit')}
                 onClick={() => openModal('edit-task', task)}
               >
-                {t('quick_edit')}
+                {t('edit')}
               </button>
             )}
             {canManage && (
               <button
                 type="button"
                 className="btn btn-danger btn-sm"
+                title={t('delete')}
                 disabled={submitting}
                 onClick={async () => {
                   const ok = window.confirm(
@@ -170,12 +172,13 @@ export default function IssueQuickDrawer() {
             <button
               type="button"
               className="btn btn-secondary btn-sm"
+              title={t('open_full_detail')}
               onClick={() => {
                 closeDrawer();
                 navigate('issue-detail', task.id);
               }}
             >
-              {t('open_full_detail')} ↗
+              {isEn ? 'Detail ↗' : 'Chi tiết ↗'}
             </button>
             <button
               type="button"
