@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 import { THEME_OPTIONS, useTheme } from '../context/ThemeContext';
 import { getInitials } from '../utils/workflow';
+import { api } from '../services/api';
 
 export default function SettingsPage() {
   const {
@@ -32,7 +33,7 @@ export default function SettingsPage() {
     setAvatarPreview(session?.avatar || '');
   }, [session, isEn]);
 
-  const updateAvatarInSession = (nextAvatar) => {
+  const updateAvatarInSession = async (nextAvatar) => {
     setAvatarPreview(nextAvatar || '');
     setSession((prev) => {
       const updated = {
@@ -46,6 +47,16 @@ export default function SettingsPage() {
       }
       return updated;
     });
+    try {
+      await api.updateAvatar(nextAvatar || '');
+      return true;
+    } catch (err) {
+      showToast(
+        err?.message || (isEn ? 'Failed to save avatar to server.' : 'Không thể lưu ảnh đại diện lên máy chủ.'),
+        'error'
+      );
+      return false;
+    }
   };
 
   const handleAvatarFileChange = (e) => {
@@ -63,7 +74,7 @@ export default function SettingsPage() {
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
-      img.onload = () => {
+      img.onload = async () => {
         try {
           const maxSize = 256;
           const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
@@ -75,11 +86,11 @@ export default function SettingsPage() {
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, w, h);
           const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
-          updateAvatarInSession(dataUrl);
-          showToast(isEn ? 'Avatar updated' : 'Đã cập nhật ảnh đại diện', 'success');
+          const ok = await updateAvatarInSession(dataUrl);
+          if (ok) showToast(isEn ? 'Avatar updated' : 'Đã cập nhật ảnh đại diện', 'success');
         } catch {
-          updateAvatarInSession(String(reader.result || ''));
-          showToast(isEn ? 'Avatar updated' : 'Đã cập nhật ảnh đại diện', 'success');
+          const ok = await updateAvatarInSession(String(reader.result || ''));
+          if (ok) showToast(isEn ? 'Avatar updated' : 'Đã cập nhật ảnh đại diện', 'success');
         }
       };
       img.onerror = () => {
@@ -198,9 +209,9 @@ export default function SettingsPage() {
                   type="button"
                   className="btn btn-subtle btn-sm"
                   style={{ fontSize: 11, color: '#DC2626', padding: '2px 8px' }}
-                  onClick={() => {
-                    updateAvatarInSession(null);
-                    showToast(isEn ? 'Avatar removed' : 'Đã xóa ảnh đại diện', 'info');
+                  onClick={async () => {
+                    const ok = await updateAvatarInSession(null);
+                    if (ok) showToast(isEn ? 'Avatar removed' : 'Đã xóa ảnh đại diện', 'info');
                   }}
                 >
                   {isEn ? 'Remove' : 'Xóa ảnh'}

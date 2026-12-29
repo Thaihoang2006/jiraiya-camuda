@@ -45,14 +45,20 @@ public class CustomUserDetailsService implements UserDetailsService {
         private final String fullName;
         private final String studentId;
         private final String department;
+        private volatile String avatarUrl;
 
         public UserInfo(String username, String passwordHash, String role, String fullName, String studentId, String department) {
+            this(username, passwordHash, role, fullName, studentId, department, null);
+        }
+
+        public UserInfo(String username, String passwordHash, String role, String fullName, String studentId, String department, String avatarUrl) {
             this.username = username;
             this.passwordHash = passwordHash;
             this.role = role.startsWith("ROLE_") ? role : "ROLE_" + role;
             this.fullName = fullName;
             this.studentId = studentId;
             this.department = department;
+            this.avatarUrl = avatarUrl;
         }
 
         public String getUsername() { return username; }
@@ -61,6 +67,8 @@ public class CustomUserDetailsService implements UserDetailsService {
         public String getFullName() { return fullName; }
         public String getStudentId() { return studentId; }
         public String getDepartment() { return department; }
+        public String getAvatarUrl() { return avatarUrl; }
+        public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
     }
 
     /**
@@ -96,7 +104,8 @@ public class CustomUserDetailsService implements UserDetailsService {
                         a.getRole(),
                         a.getFullName(),
                         a.getStudentId(),
-                        a.getDepartment()
+                        a.getDepartment(),
+                        a.getAvatarUrl()
                 );
                 userStore.put(a.getUsernameKey(), info);
             }
@@ -125,6 +134,7 @@ public class CustomUserDetailsService implements UserDetailsService {
                         info.getStudentId(),
                         info.getDepartment()
                 );
+                entity.setAvatarUrl(info.getAvatarUrl());
                 entityManager.merge(entity);
             });
         } catch (Exception ex) {
@@ -135,6 +145,35 @@ public class CustomUserDetailsService implements UserDetailsService {
     public UserInfo findUserInfo(String username) {
         if (username == null) return null;
         return userStore.get(username.toLowerCase());
+    }
+
+    /**
+     * Cập nhật ảnh đại diện người dùng và lưu bền vững vào bảng auth_accounts để không bị mất sau khi đăng xuất.
+     */
+    public UserInfo updateUserAvatar(String username, String avatarUrl) {
+        if (username == null || username.trim().isEmpty()) {
+            return null;
+        }
+        String cleanUsername = username.trim();
+        String key = cleanUsername.toLowerCase();
+        String normalizedAvatar = (avatarUrl == null || avatarUrl.trim().isEmpty()) ? null : avatarUrl.trim();
+        UserInfo info = userStore.get(key);
+        if (info == null) {
+            info = new UserInfo(
+                    cleanUsername,
+                    GOOGLE_OAUTH2_PASSWORD_HASH,
+                    "ROLE_STUDENT",
+                    cleanUsername,
+                    "",
+                    "",
+                    normalizedAvatar
+            );
+            userStore.put(key, info);
+        } else {
+            info.setAvatarUrl(normalizedAvatar);
+        }
+        persistAccount(key, info);
+        return info;
     }
 
     /**

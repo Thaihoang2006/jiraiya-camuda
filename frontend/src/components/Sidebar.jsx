@@ -124,96 +124,8 @@ export default function Sidebar() {
     setSidebarCollapsed,
     mobileSidebarOpen,
     setMobileSidebarOpen,
-    showToast,
   } = useApp();
-  const { isEn, t } = useLanguage();
-  const { theme, setXianxiaLevel } = useTheme();
-
-  const elixirKey = `jiraiya_xianxia_elixir_${session?.username || 'guest'}`;
-  const resetBaseKey = `jiraiya_xianxia_reset_${session?.username || 'guest'}`;
-  const [elixirQi, setElixirQi] = useState(() => Number(localStorage.getItem(elixirKey) || 0));
-  const [resetBaseSp, setResetBaseSp] = useState(() => Number(localStorage.getItem(resetBaseKey) || 0));
-
-  useEffect(() => {
-    setElixirQi(Number(localStorage.getItem(elixirKey) || 0));
-    setResetBaseSp(Number(localStorage.getItem(resetBaseKey) || 0));
-  }, [elixirKey, resetBaseKey]);
-
-  const doneSp = useMemo(
-    () =>
-      tasks
-        .filter((item) => normalizeWorkflowStage(item.status) === 'DONE')
-        .reduce((sum, item) => sum + Number(item.storyPoints || 3), 0),
-    [tasks]
-  );
-
-  const totalQi = Math.max(0, doneSp - resetBaseSp) + elixirQi;
-  const realmIdx = useMemo(() => {
-    let idx = 0;
-    for (let i = 0; i < XIANXIA_REALMS.length; i++) {
-      if (totalQi >= XIANXIA_REALMS[i].min) idx = i;
-    }
-    return idx;
-  }, [totalQi]);
-
-  useEffect(() => {
-    setXianxiaLevel(realmIdx);
-  }, [realmIdx, setXianxiaLevel]);
-
-  const currentRealm = XIANXIA_REALMS[realmIdx];
-  const nextRealm = XIANXIA_REALMS[realmIdx + 1] || null;
-  const realmProgress = nextRealm
-    ? Math.min(100, Math.round(((totalQi - currentRealm.min) / (nextRealm.min - currentRealm.min)) * 100))
-    : 100;
-
-  const prevRealmRef = useRef(realmIdx);
-  useEffect(() => {
-    if (theme === 'green' && realmIdx > prevRealmRef.current) {
-      window.dispatchEvent(
-        new CustomEvent('jiraiya-xianxia-breakthrough', {
-          detail: {
-            level: realmIdx,
-            titleVi: currentRealm.vi,
-            titleEn: currentRealm.en,
-          },
-        })
-      );
-      showToast?.(
-        isEn
-          ? `⚡ Realm Breakthrough! Entered ${currentRealm.en}`
-          : `⚡ ĐỘT PHÁ CẢNH GIỚI! Đã bước vào ${currentRealm.vi}`,
-        'success'
-      );
-    }
-    prevRealmRef.current = realmIdx;
-  }, [realmIdx, theme, currentRealm, isEn, showToast]);
-
-  const handleConsumeElixir = () => {
-    const next = elixirQi + 1;
-    setElixirQi(next);
-    localStorage.setItem(elixirKey, String(next));
-  };
-
-  const handleSwordForm = () => {
-    window.dispatchEvent(
-      new CustomEvent('jiraiya-xianxia-sword-rain', {
-        detail: { level: realmIdx },
-      })
-    );
-  };
-
-  const handleResetCultivation = () => {
-    setElixirQi(0);
-    setResetBaseSp(doneSp);
-    localStorage.setItem(elixirKey, '0');
-    localStorage.setItem(resetBaseKey, String(doneSp));
-    prevRealmRef.current = 0;
-    setXianxiaLevel(0);
-    showToast?.(
-      isEn ? '↺ Cultivation reset to Qi Condensation.' : '↺ Đã tán công trọng tu về Luyện Khí Kỳ.',
-      'info'
-    );
-  };
+  const { t } = useLanguage();
 
   const activeNavId =
     route.tab === 'project-detail'
@@ -266,43 +178,6 @@ export default function Sidebar() {
             ))}
           </ul>
         </div>
-
-        {theme === 'green' && !sidebarCollapsed && (
-          <div className="xianxia-sect-card">
-            <div className="xianxia-sect-header">
-              <span>⛩️ {isEn ? 'Jade Sword Sect' : 'Thanh Ngọc Kiếm Tông'}</span>
-              <span className="xianxia-realm-badge">{isEn ? currentRealm.en : currentRealm.vi}</span>
-            </div>
-            <div className="xianxia-sect-meta">
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {activeProject?.name || (isEn ? 'Inner Sect' : 'Nội Môn')}
-              </span>
-              <span>
-                {totalQi}
-                {nextRealm ? `/${nextRealm.min}` : '+'} {isEn ? 'Qi' : 'Khí'}
-              </span>
-            </div>
-            <div className="xianxia-qi-track">
-              <div className="xianxia-qi-fill" style={{ width: `${realmProgress}%` }} />
-            </div>
-            <div className="xianxia-sect-actions">
-              <button type="button" className="xianxia-mini-btn" onClick={handleConsumeElixir}>
-                💊 {isEn ? 'Elixir +1' : 'Luyện Đan'}
-              </button>
-              <button type="button" className="xianxia-mini-btn" onClick={handleSwordForm}>
-                ⚔️ {isEn ? 'Sword Rain' : 'Vạn Kiếm'}
-              </button>
-              <button
-                type="button"
-                className="xianxia-mini-btn xianxia-reset-btn"
-                onClick={handleResetCultivation}
-                title={isEn ? 'Reset level' : 'Reset cấp'}
-              >
-                ↺
-              </button>
-            </div>
-          </div>
-        )}
 
         <div className="sidebar-footer">
           <div className="sidebar-user-card" onClick={() => navigate('settings')} style={{ cursor: 'pointer' }}>

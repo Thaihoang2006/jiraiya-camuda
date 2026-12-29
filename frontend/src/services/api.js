@@ -71,6 +71,13 @@ class TeamFlowApiClient {
     return this.request('/api/auth/me');
   }
 
+  updateAvatar(avatar) {
+    return this.request('/api/auth/avatar', {
+      method: 'PUT',
+      body: JSON.stringify({ avatar: avatar || '' }),
+    });
+  }
+
   getProjects() { return this.request('/api/projects'); }
   createProject(data) { return this.request('/api/projects', { method: 'POST', body: JSON.stringify(data) }); }
   updateProject(id, data) { return this.request(`/api/projects/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(data) }); }

@@ -574,6 +574,32 @@ export function AppProvider({ children }) {
     }
   }, [workspace]);
 
+  // Đồng bộ avatar đã lưu trong MySQL khi đăng nhập (Google OAuth2 / JWT) hoặc tải lại trang
+  useEffect(() => {
+    if (!session?.email || !api.getToken()) return undefined;
+    let cancelled = false;
+    api
+      .getMe()
+      .then((me) => {
+        if (cancelled || !me) return;
+        const serverAvatar = me.avatar || null;
+        setSession((prev) => {
+          if (!prev || prev.avatar === serverAvatar) return prev;
+          const updated = { ...prev, avatar: serverAvatar };
+          try {
+            localStorage.setItem(SESSION_KEY, JSON.stringify(updated));
+          } catch {
+            // ignore
+          }
+          return updated;
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.email]);
+
   useEffect(() => {
     const handleHashChange = () => {
       const parsed = parseHashRoute();
@@ -648,7 +674,7 @@ export function AppProvider({ children }) {
       role: res.role || 'ROLE_STUDENT',
       studentId: res.studentId || '',
       department: res.department || '',
-      avatar: null,
+      avatar: res.avatar || null,
       provider: 'local',
     };
     api.setToken(res.token);

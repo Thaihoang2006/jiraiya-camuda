@@ -27,6 +27,9 @@ public class AuthResponse implements Serializable {
     @Schema(description = "Khoa / Chuyên ngành", example = "Công nghệ phần mềm")
     private String department;
 
+    @Schema(description = "Ảnh đại diện người dùng (Data URL hoặc URL ảnh)")
+    private String avatar;
+
     public AuthResponse() {}
 
     public AuthResponse(String token, String username, String role, String fullName, String studentId, String department) {
@@ -59,4 +62,7 @@ public class AuthResponse implements Serializable {
 
     public String getDepartment() { return department; }
     public void setDepartment(String department) { this.department = department; }
+
+    public String getAvatar() { return avatar; }
+    public void setAvatar(String avatar) { this.avatar = avatar; }
 }

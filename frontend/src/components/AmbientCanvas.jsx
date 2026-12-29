@@ -22,16 +22,6 @@ const THEME_CONFIGS = {
     size: [3, 7],
     hasWindStreaks: false
   },
-  green: {
-    kind: 'xianxia',
-    count: 38,
-    colors: ['#0F766E', '#10B981', '#34D399', '#5EEAD4', '#FBBF24'],
-    speedY: [0.45, 1.15],
-    speedX: [0.45, 1.35],
-    size: [5, 12],
-    hasWindStreaks: true,
-    windColor: 'rgba(20, 184, 166, 0.28)'
-  },
   cherry: {
     kind: 'sparkle',
     count: 20,
@@ -1260,7 +1250,7 @@ export default function AmbientCanvas() {
   }, [theme, ambientEnabled]);
 
   const showChristmasDecor = theme === 'christmas' && ambientEnabled;
-  const showXianxiaDecor = theme === 'green' && ambientEnabled;
+  const showXianxiaDecor = false;
   const bulbColors = ['#EF4444', '#FBBF24', '#22C55E', '#38BDF8'];
 
   return (

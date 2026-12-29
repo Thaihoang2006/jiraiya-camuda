@@ -11,7 +11,10 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+
+import java.util.Map;
 
 /**
  * Hợp đồng REST API cho phân hệ Xác thực (/api/auth):
@@ -41,4 +44,8 @@ public interface AuthRest {
     @GetMapping("/me")
     @Operation(summary = "Lấy thông tin người dùng đang đăng nhập", description = "Đọc dữ liệu từ SecurityContext hoặc Bearer Token")
     ResponseEntity<AuthResponse> getCurrentUser();
+
+    @PutMapping("/avatar")
+    @Operation(summary = "Cập nhật ảnh đại diện người dùng", description = "Lưu ảnh đại diện vào MySQL theo tài khoản đang đăng nhập")
+    ResponseEntity<AuthResponse> updateAvatar(@RequestBody Map<String, String> request);
 }

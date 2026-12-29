@@ -3,6 +3,7 @@ package com.example.jiraiya.entity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 
 /**
@@ -33,6 +34,10 @@ public class AuthAccount {
 
     @Column(length = 120)
     private String department;
+
+    @Lob
+    @Column(name = "avatar_url", columnDefinition = "LONGTEXT")
+    private String avatarUrl;
 
     public AuthAccount() {}
 
@@ -66,4 +71,7 @@ public class AuthAccount {
 
     public String getDepartment() { return department; }
     public void setDepartment(String department) { this.department = department; }
+
+    public String getAvatarUrl() { return avatarUrl; }
+    public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
 }

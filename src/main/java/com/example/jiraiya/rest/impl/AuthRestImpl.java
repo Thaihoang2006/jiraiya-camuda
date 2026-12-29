@@ -19,6 +19,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 /**
  * Controller phục vụ xác thực bảo mật hệ thống:
  * - Đăng nhập tài khoản (cấp JWT Token)
@@ -68,6 +70,7 @@ public class AuthRestImpl implements AuthRest {
                 info.getStudentId(),
                 info.getDepartment()
         );
+        response.setAvatar(info.getAvatarUrl());
         return ResponseEntity.ok(response);
     }
 
@@ -137,6 +140,52 @@ public class AuthRestImpl implements AuthRest {
                 info != null ? info.getStudentId() : "",
                 info != null ? info.getDepartment() : ""
         );
+        response.setAvatar(info != null ? info.getAvatarUrl() : null);
+        return ResponseEntity.ok(response);
+    }
+
+    @Override
+    @PutMapping("/avatar")
+    public ResponseEntity<AuthResponse> updateAvatar(@RequestBody Map<String, String> request) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
+            throw new ValidationException("Người dùng chưa đăng nhập!");
+        }
+
+        String avatar = request != null ? request.get("avatar") : null;
+        if (avatar != null && !avatar.trim().isEmpty()) {
+            String trimmed = avatar.trim();
+            if (trimmed.length() > 500_000) {
+                throw new ValidationException("Dung lượng ảnh đại diện quá lớn!");
+            }
+            boolean validScheme = trimmed.startsWith("data:image/")
+                    || trimmed.startsWith("https://")
+                    || trimmed.startsWith("http://");
+            if (!validScheme) {
+                throw new ValidationException("Định dạng ảnh đại diện không hợp lệ!");
+            }
+            avatar = trimmed;
+        } else {
+            avatar = null;
+        }
+
+        String username = auth.getName();
+        CustomUserDetailsService.UserInfo info = userDetailsService.updateUserAvatar(username, avatar);
+        String role = "ROLE_STUDENT";
+        for (GrantedAuthority ga : auth.getAuthorities()) {
+            role = ga.getAuthority();
+            break;
+        }
+
+        AuthResponse response = new AuthResponse(
+                "",
+                username,
+                role,
+                info != null ? info.getFullName() : username,
+                info != null ? info.getStudentId() : "",
+                info != null ? info.getDepartment() : ""
+        );
+        response.setAvatar(info != null ? info.getAvatarUrl() : null);
         return ResponseEntity.ok(response);
     }
 }
