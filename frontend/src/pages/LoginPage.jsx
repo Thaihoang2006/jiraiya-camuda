@@ -5,8 +5,9 @@ import ThemePopover from '../components/ThemePopover';
 
 export default function LoginPage() {
   const { loginWithGoogle, loginWithCredentials, registerAccount } = useApp();
-  const { lang, setLanguage, t } = useLanguage();
+  const { lang, setLanguage, isEn, t } = useLanguage();
 
+  const [showLocalAuth, setShowLocalAuth] = useState(false);
   const [mode, setMode] = useState('login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -152,150 +153,12 @@ export default function LoginPage() {
               </span>
             </div>
             <h2 className="auth-card-title">
-              {mode === 'login' ? t('login_title') : t('register_title')}
+              {showLocalAuth && mode === 'register' ? t('register_title') : t('login_title')}
             </h2>
             <p className="auth-card-subtitle">
-              {mode === 'login' ? t('login_desc') : t('register_desc')}
+              {showLocalAuth && mode === 'register' ? t('register_desc') : t('login_desc')}
             </p>
           </div>
-
-          <div className="auth-tabs" role="tablist">
-            <button
-              type="button"
-              id="tab-auth-login"
-              className={`auth-tab-btn ${mode === 'login' ? 'active' : ''}`}
-              onClick={() => switchMode('login')}
-            >
-              {t('auth_tab_login')}
-            </button>
-            <button
-              type="button"
-              id="tab-auth-register"
-              className={`auth-tab-btn ${mode === 'register' ? 'active' : ''}`}
-              onClick={() => switchMode('register')}
-            >
-              {t('auth_tab_register')}
-            </button>
-          </div>
-
-          {errorMsg && (
-            <div className="auth-error-alert" role="alert">
-              {errorMsg}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {mode === 'register' && (
-              <div>
-                <label className="auth-field-label" htmlFor="auth-fullname">
-                  {t('auth_fullname_label')} *
-                </label>
-                <input
-                  id="auth-fullname"
-                  type="text"
-                  className="auth-input-field"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder={t('auth_fullname_placeholder')}
-                  autoComplete="name"
-                />
-              </div>
-            )}
-
-            <div>
-              <label className="auth-field-label" htmlFor="auth-username">
-                {t('auth_username_label')} *
-              </label>
-              <input
-                id="auth-username"
-                type="text"
-                className="auth-input-field"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder={t('auth_username_placeholder')}
-                autoComplete="username"
-              />
-            </div>
-
-            <div>
-              <label className="auth-field-label" htmlFor="auth-password">
-                {t('auth_password_label')} *
-              </label>
-              <input
-                id="auth-password"
-                type="password"
-                className="auth-input-field"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={t('auth_password_placeholder')}
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              />
-            </div>
-
-            {mode === 'register' && (
-              <>
-                <div>
-                  <label className="auth-field-label" htmlFor="auth-confirm-password">
-                    {t('auth_confirm_password_label')} *
-                  </label>
-                  <input
-                    id="auth-confirm-password"
-                    type="password"
-                    className="auth-input-field"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder={t('auth_confirm_password_placeholder')}
-                    autoComplete="new-password"
-                  />
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                  <div>
-                    <label className="auth-field-label" htmlFor="auth-student-id">
-                      {t('auth_student_id_label')}
-                    </label>
-                    <input
-                      id="auth-student-id"
-                      type="text"
-                      className="auth-input-field"
-                      value={studentId}
-                      onChange={(e) => setStudentId(e.target.value)}
-                      placeholder={t('auth_student_id_placeholder')}
-                    />
-                  </div>
-                  <div>
-                    <label className="auth-field-label" htmlFor="auth-department">
-                      {t('auth_department_label')}
-                    </label>
-                    <input
-                      id="auth-department"
-                      type="text"
-                      className="auth-input-field"
-                      value={department}
-                      onChange={(e) => setDepartment(e.target.value)}
-                      placeholder={t('auth_department_placeholder')}
-                    />
-                  </div>
-                </div>
-              </>
-            )}
-
-            <button
-              type="submit"
-              id="btn-auth-submit"
-              className="auth-submit-btn"
-              disabled={submitting}
-              style={{ marginTop: 4 }}
-            >
-              {submitting
-                ? t('auth_submitting')
-                : mode === 'login'
-                  ? t('auth_btn_login')
-                  : t('auth_btn_register')}
-            </button>
-          </form>
-
-          <div className="auth-divider">{t('auth_or_divider')}</div>
 
           <button
             type="button"
@@ -308,17 +171,18 @@ export default function LoginPage() {
               justifyContent: 'center',
               gap: 12,
               width: '100%',
-              padding: '11px 16px',
-              borderRadius: 8,
-              border: '1px solid #CBD5E1',
+              padding: '13px 16px',
+              borderRadius: 10,
+              border: '1.5px solid var(--color-royal)',
               background: '#FFFFFF',
               color: '#0F172A',
-              fontWeight: 600,
-              fontSize: 14,
+              fontWeight: 700,
+              fontSize: 14.5,
               textDecoration: 'none',
-              boxShadow: '0 2px 6px rgba(15, 23, 42, 0.06)',
+              boxShadow: '0 4px 14px rgba(37, 99, 235, 0.14)',
               transition: 'all 0.2s ease',
               cursor: 'pointer',
+              marginBottom: 8,
             }}
           >
             <svg width="20" height="20" viewBox="0 0 24 24">
@@ -340,7 +204,194 @@ export default function LoginPage() {
               />
             </svg>
             <span>{t('btn_google_login')}</span>
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 600,
+                padding: '2px 8px',
+                borderRadius: 999,
+                background: 'rgba(37, 99, 235, 0.1)',
+                color: 'var(--color-royal)',
+              }}
+            >
+              {isEn ? 'Recommended' : 'Khuyên dùng'}
+            </span>
           </button>
+
+          <div className="auth-divider">{t('auth_or_divider')}</div>
+
+          <button
+            type="button"
+            id="btn-toggle-local-auth"
+            onClick={() => {
+              setShowLocalAuth((prev) => !prev);
+              setErrorMsg('');
+            }}
+            style={{
+              width: '100%',
+              padding: '9px 12px',
+              borderRadius: 8,
+              border: '1px solid #E2E8F0',
+              background: showLocalAuth ? '#F8FAFC' : 'transparent',
+              color: '#475569',
+              fontSize: 13,
+              fontWeight: 600,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              marginBottom: showLocalAuth ? 14 : 0,
+              transition: 'all 0.15s ease',
+            }}
+          >
+            <span>
+              {isEn
+                ? 'Sign in / Register with email & password'
+                : 'Đăng nhập / Đăng ký bằng tài khoản nội bộ'}
+            </span>
+            <span style={{ fontSize: 11 }}>{showLocalAuth ? '▴' : '▾'}</span>
+          </button>
+
+          {showLocalAuth && (
+            <>
+              <div className="auth-tabs" role="tablist">
+                <button
+                  type="button"
+                  id="tab-auth-login"
+                  className={`auth-tab-btn ${mode === 'login' ? 'active' : ''}`}
+                  onClick={() => switchMode('login')}
+                >
+                  {t('auth_tab_login')}
+                </button>
+                <button
+                  type="button"
+                  id="tab-auth-register"
+                  className={`auth-tab-btn ${mode === 'register' ? 'active' : ''}`}
+                  onClick={() => switchMode('register')}
+                >
+                  {t('auth_tab_register')}
+                </button>
+              </div>
+
+              {errorMsg && (
+                <div className="auth-error-alert" role="alert">
+                  {errorMsg}
+                </div>
+              )}
+
+              <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {mode === 'register' && (
+                  <div>
+                    <label className="auth-field-label" htmlFor="auth-fullname">
+                      {t('auth_fullname_label')} *
+                    </label>
+                    <input
+                      id="auth-fullname"
+                      type="text"
+                      className="auth-input-field"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder={t('auth_fullname_placeholder')}
+                      autoComplete="name"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label className="auth-field-label" htmlFor="auth-username">
+                    {t('auth_username_label')} *
+                  </label>
+                  <input
+                    id="auth-username"
+                    type="text"
+                    className="auth-input-field"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder={t('auth_username_placeholder')}
+                    autoComplete="username"
+                  />
+                </div>
+
+                <div>
+                  <label className="auth-field-label" htmlFor="auth-password">
+                    {t('auth_password_label')} *
+                  </label>
+                  <input
+                    id="auth-password"
+                    type="password"
+                    className="auth-input-field"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={t('auth_password_placeholder')}
+                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  />
+                </div>
+
+                {mode === 'register' && (
+                  <>
+                    <div>
+                      <label className="auth-field-label" htmlFor="auth-confirm-password">
+                        {t('auth_confirm_password_label')} *
+                      </label>
+                      <input
+                        id="auth-confirm-password"
+                        type="password"
+                        className="auth-input-field"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder={t('auth_confirm_password_placeholder')}
+                        autoComplete="new-password"
+                      />
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                      <div>
+                        <label className="auth-field-label" htmlFor="auth-student-id">
+                          {t('auth_student_id_label')}
+                        </label>
+                        <input
+                          id="auth-student-id"
+                          type="text"
+                          className="auth-input-field"
+                          value={studentId}
+                          onChange={(e) => setStudentId(e.target.value)}
+                          placeholder={t('auth_student_id_placeholder')}
+                        />
+                      </div>
+                      <div>
+                        <label className="auth-field-label" htmlFor="auth-department">
+                          {t('auth_department_label')}
+                        </label>
+                        <input
+                          id="auth-department"
+                          type="text"
+                          className="auth-input-field"
+                          value={department}
+                          onChange={(e) => setDepartment(e.target.value)}
+                          placeholder={t('auth_department_placeholder')}
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                <button
+                  type="submit"
+                  id="btn-auth-submit"
+                  className="auth-submit-btn"
+                  disabled={submitting}
+                  style={{ marginTop: 4 }}
+                >
+                  {submitting
+                    ? t('auth_submitting')
+                    : mode === 'login'
+                      ? t('auth_btn_login')
+                      : t('auth_btn_register')}
+                </button>
+              </form>
+            </>
+          )}
 
           <p style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'center', marginTop: 14 }}>
             {t('security_note')}
